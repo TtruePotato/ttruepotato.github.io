@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교육결과증빙 사용설명서</title>
+</head>
+<body style="margin:24px auto;padding:0 12px;background:#FFFDF5;">
+<div style="max-width:752px;margin:0 auto 8px;font-family:'Pretendard','맑은 고딕',Malgun Gothic,sans-serif;">
+  <a style="display:inline-block;background:#fff;color:#000;font-weight:800;text-decoration:none;border:3px solid #000;border-right-width:6px;border-bottom-width:6px;padding:6px 14px;margin:0 8px 8px 0;" href="../">← 도구 목록</a><a style="display:inline-block;background:#FFDE59;color:#000;font-weight:800;text-decoration:none;border:3px solid #000;border-right-width:6px;border-bottom-width:6px;padding:6px 14px;margin:0 8px 8px 0;" href="../교육결과증빙.html">▶ 교육결과증빙 열기</a>
+</div>
+<div style="max-width:752px;margin:0 auto;padding:0 8px 8px 0;font-family:'Pretendard','맑은 고딕',Malgun Gothic,sans-serif;color:#111;line-height:1.75;font-size:15px;">
+
+  <div style="background:#FFDE59;border:3px solid #000;border-right-width:8px;border-bottom-width:8px;border-radius:6px;padding:20px 24px;margin:8px 0 24px;">
+    <div style="margin-bottom:10px;"><span style="display:inline-block;background:#000;color:#fff;font-size:12px;font-weight:800;padding:2px 10px;border-radius:4px;letter-spacing:0.05em;">사용설명서</span></div>
+    <div style="font-size:26px;font-weight:800;color:#000;letter-spacing:-0.02em;line-height:1.35;">교육결과(증빙자료) 사용설명서</div>
+    <div style="font-size:14px;font-weight:700;color:#000;margin-top:8px;">- 이수증 PDF를 읽어 이수현황 엑셀에 이수기관·과정명·이수번호·이수일자 자동 입력 -</div>
+  </div>
+
+  <p><b>교육결과(증빙자료)</b>는 직원들이 낸 <b>이수증 PDF</b>를 한꺼번에 읽어, 이수현황 엑셀에서 <b>성명이 같은 행</b>에 이수기관·과정명·이수번호·이수일자를 채워 주는 도구입니다. 예전 엑셀 매크로(교육결과(증빙자료).xlsm)와 똑같은 규칙으로 동작하며, pdftotext.exe나 매크로 허용 없이 브라우저에서 바로 씁니다.</p>
+
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#FFF3B0;padding:14px 18px;margin:24px 0;font-size:14px;"><b>주소</b>: <b>https://ttruepotato.github.io/교육결과증빙.html</b> (크롬·엣지)<br>엑셀과 PDF는 <b>이 PC 안에서만</b> 읽습니다. 어디에도 올라가지 않습니다.</div>
+
+  <h2 style="font-size:21px;font-weight:800;color:#000;letter-spacing:-0.02em;margin:48px 0 16px;padding-bottom:6px;border-bottom:4px solid #000;">0. 준비: 이수현황 엑셀</h2>
+
+  <ul>
+    <li>쓰던 <b>교육결과(증빙자료).xlsm</b>을 그대로 쓰면 됩니다(.xlsx도 됨). 양식이 없으면 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[📄 빈 양식 받기]</span>로 받으세요.</li>
+    <li><b>A2</b>: 제목 (예: 2026년 공직자 안보 교육과정 이수 현황) — 여기서 필터 키워드를 뽑습니다.</li>
+    <li><b>4행</b>: 머리글, <b>5행부터</b>: 명단. <b>E열 = 성명</b>(PDF의 이름과 글자가 똑같아야 찾습니다).</li>
+    <li>채워지는 칸: <b>F 이수기관 · G 과정명 · I 이수번호 · J 이수일자</b> (H 교육시간은 그대로).</li>
+  </ul>
+
+  <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#A0E7E5;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 1. 엑셀 열기</h2>
+
+  <ul>
+    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[📁 1. 이수현황 엑셀 열기]</span>로 엑셀을 고르거나 창에 끌어다 놓습니다. 왼쪽에 명단이 보입니다.</li>
+    <li>시트가 여러 개면 위쪽 [시트]에서 고릅니다(처음엔 엑셀에서 마지막으로 보던 시트).</li>
+    <li><b>필터 키워드</b>가 A2 제목에서 자동으로 들어갑니다. 예: '2026년 공직자 안보 교육과정 이수 현황' → <b>공직자 안보</b>. 다르면 직접 고치세요.</li>
+  </ul>
+
+  <h2 style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.02em;background:#2F6FE0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 2. 이수증 PDF 넣기</h2>
+
+  <ul>
+    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[📑 2. 이수증 PDF 넣기]</span>로 PDF를 <b>여러 개 한꺼번에</b> 고릅니다(끌어다 놓아도 됨). 한 PDF에 여러 사람 이수증이 들어 있어도 됩니다.</li>
+    <li>과정명에 필터 키워드가 들어간 이수증만 입력합니다(띄어쓰기는 무시). 키워드를 비우면 진행하지 않습니다.</li>
+    <li>끝나면 매크로와 같은 결과 창(매칭 및 입력·키워드 불일치로 제외·이름을 찾지 못함 건수)이 뜨고, 채운 칸은 <b>노란색</b>으로 보입니다.</li>
+    <li>오른쪽 <b>처리 기록</b>에 이수증마다 결과가 나옵니다. 'N행 입력' 줄을 누르면 그 행으로 갑니다.</li>
+    <li>PDF를 더 넣으면 이어서 채웁니다. 잘못 넣었으면 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[↩ 입력 모두 취소]</span>.</li>
+  </ul>
+
+  <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+    <tr style="background:#000;">
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;width:230px;color:#fff;font-weight:800;">이수증 모양</th>
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;color:#fff;font-weight:800;">읽는 방법</th>
+    </tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>연수원형</b> (이름 다음 줄에 생년월일 85.03.12)</td><td style="border:1px solid #000;padding:10px 12px;">이름 = 생년월일 윗줄, 이수번호 = '제 ○○-…호' 줄, 과정명 = '과정명' 줄의 ')' 뒤~'(' 앞, 이수기관 = 이수번호의 '제 ' 뒤~첫 '-' 앞, 이수일자 = 연수기간 끝날</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>평가정보원형</b> (2026-CES…-… 문서번호로 시작)</td><td style="border:1px solid #000;padding:10px 12px;">이름 = '성 명 :', 과정명 = '과 정 :', 이수기관 = '소 속 :' 값, 이수번호 = 문서번호, 이수일자 = '기 간 :' 끝날(없으면 발급일)</td></tr>
+  </table>
+
+  <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#FF6B6B;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 3. 결과 엑셀 저장</h2>
+
+  <ul>
+    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[💾 3. 결과 엑셀 저장]</span>을 누르면 저장할 곳을 묻습니다(묻지 않는 브라우저는 다운로드 폴더).</li>
+    <li>원래 파일에서 <b>채운 칸만</b> 바꿔 씁니다. 서식·교육방법 목록·인쇄 설정·매크로 단추까지 그대로 남습니다(.xlsm은 .xlsm으로).</li>
+  </ul>
+
+  <div>
+    <div style="display:inline-block;font-weight:800;font-size:16px;margin-bottom:10px;background:#FFDE59;border:2px solid #000;padding:0 8px;">자주 묻는 질문</div>
+    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 엑셀 매크로와 결과가 같나요?</div>
+      <div style="padding:10px 14px;">같습니다. 매크로(Module1)를 그대로 옮겼고, 시험용 이수증(두 가지 모양·여러 명·키워드 불일치·동명이인 등)으로 실제 매크로를 돌린 결과와 칸 하나하나 대조해 모두 같았습니다.</div>
+    </div>
+    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. '시트에서 이름을 찾지 못함'이 나와요.</div>
+      <div style="padding:10px 14px;">E열 성명과 PDF 이름이 글자까지 같아야 합니다(앞뒤 공백·오타 확인). 처리 기록에서 어느 이름인지 볼 수 있습니다.</div>
+    </div>
+    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 같은 이름이 두 명이면?</div>
+      <div style="padding:10px 14px;">매크로와 똑같이 한 행에만 들어갑니다(E6부터 아래로 내려가며 처음 찾은 행, E5는 맨 마지막에 확인). 처리 기록의 행 번호를 보고 직접 확인하세요.</div>
+    </div>
+    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. '글자 없음(스캔본)'이 나와요.</div>
+      <div style="padding:10px 14px;">종이를 스캔한 PDF는 글자 정보가 없어 읽을 수 없습니다. 원본(교육 사이트에서 받은) PDF를 받으세요.</div>
+    </div>
+    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. '텍스트 추출 실패'가 나와요.</div>
+      <div style="padding:10px 14px;">PDF가 손상되었거나 열기 암호가 걸린 파일입니다.</div>
+    </div>
+  </div>
+
+  <div style="background:#FFFDF5;border:2px dashed #000;padding:14px 18px;margin-top:32px;font-size:13.5px;color:#333;">엑셀·PDF는 PC 안에서만 읽으며 어디로도 보내지 않습니다. (2026. 12. 3. 엑셀 매크로와 대조: 결과 일치)</div>
+
+</div>
+
+<script>
+fetch('../version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
+  document.querySelectorAll('[data-dl]').forEach(a => { const i = j[a.dataset.dl]; if (i && i.download) a.href = i.download; });
+}).catch(() => {});
+</script>
+</body>
+</html>

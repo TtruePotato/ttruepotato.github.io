@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교육결과(증빙자료)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --ink:#111; --yellow:#FFDE59; --mint:#A0E7E5; --blue:#2F6FE0; --coral:#FF6B6B; --paper:#FFFDF5; --green:#28a745; --teal:#0f766e; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 14px/1.45 'Pretendard','맑은 고딕','Malgun Gothic',sans-serif; color: var(--ink); background: var(--paper); display: flex; flex-direction: column; }
+  header, .bar { padding: 9px 14px; border-bottom: 3px solid var(--ink); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  header { background: var(--yellow); }
+  .bar { background: var(--mint); }
+  h1 { margin: 0 8px 0 0; font-size: 20px; font-weight: 800; white-space: nowrap; }
+  button, .btn { font: inherit; font-weight: 800; cursor: pointer; border: 3px solid var(--ink); border-right-width: 5px; border-bottom-width: 5px; background: #fff; padding: 5px 12px; border-radius: 4px; white-space: nowrap; color: var(--ink); display: inline-block; }
+  button:active, .btn:active { transform: translate(2px,2px); border-right-width: 3px; border-bottom-width: 3px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .primary { background: var(--blue); color: #fff; } .b-green { background: var(--green); color: #fff; } .b-coral { background: var(--coral); color: #fff; } .b-teal { background: var(--teal); color: #fff; }
+  #status { color: blue; font-weight: 700; }
+  #status.err { color: #d00; }
+  select, input[type=text] { font: inherit; padding: 5px 8px; border: 3px solid var(--ink); border-radius: 4px; background: #fff; }
+  #kw { width: 220px; font-weight: 800; }
+  .lbl { font-weight: 800; white-space: nowrap; }
+  .hint { color: #334155; font-size: 12.5px; }
+  .spacer { flex: 1; }
+  a.manual { font-weight: 800; color: var(--ink); white-space: nowrap; }
+  #progWrap { height: 6px; background: #eee; } #prog { height: 100%; width: 0; background: var(--green); transition: width .2s; }
+  main { flex: 1; min-height: 0; display: flex; gap: 8px; padding: 8px; }
+  .panel { min-height: 0; overflow: auto; border: 3px solid var(--ink); border-right-width: 6px; border-bottom-width: 6px; background: #fff; }
+  #gridWrap { flex: 1.6; }
+  #logWrap { flex: 1; display: flex; flex-direction: column; }
+  .ptitle { position: sticky; top: 0; z-index: 2; background: var(--ink); color: #fff; font-weight: 800; padding: 5px 10px; display: flex; gap: 8px; align-items: center; }
+  .ptitle small { font-weight: 600; opacity: .8; }
+  table { border-collapse: collapse; width: 100%; }
+  th { position: sticky; top: 31px; z-index: 1; background: #d0e4f7; font-weight: 800; padding: 5px 4px; border: 1px solid #aaa; white-space: nowrap; font-size: 13px; }
+  td { border: 1px solid #ccc; padding: 3px 5px; font-size: 13px; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  td.rn { color: #888; text-align: right; background: #f6f6f6; font-size: 12px; }
+  td.new { background: #fff3bf; font-weight: 700; }
+  tr.flash td { outline: 2px solid var(--coral); }
+  #log td { white-space: normal; word-break: keep-all; max-width: none; }
+  #log tr.ok td:last-child { color: #15803d; font-weight: 800; }
+  #log tr.skip td:last-child { color: #a16207; font-weight: 800; }
+  #log tr.miss td:last-child, #log tr.fail td { color: #d00; font-weight: 800; }
+  #log tr.ok { cursor: pointer; }
+  .empty { padding: 40px 20px; text-align: center; color: #666; line-height: 1.8; }
+  .drop { outline: 4px dashed var(--blue); outline-offset: -8px; }
+  dialog { border: 3px solid var(--ink); border-right-width: 7px; border-bottom-width: 7px; padding: 16px 18px; width: min(560px, 94vw); }
+  dialog::backdrop { background: rgba(0,0,0,.3); }
+  dialog .btns { display: flex; gap: 6px; justify-content: flex-end; margin-top: 12px; }
+  #msgText { white-space: pre-wrap; line-height: 1.6; }
+  @media (max-width: 1100px) { main { flex-direction: column; } #gridWrap { flex: 1.4; } #logWrap { flex: 1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>교육결과(증빙자료)</h1>
+  <label class="btn primary" for="pickX">📁 1. 이수현황 엑셀 열기</label>
+  <input type="file" id="pickX" accept=".xlsx,.xlsm" hidden>
+  <button id="btnBlank">📄 빈 양식 받기</button>
+  <span class="lbl" id="sheetLbl" hidden>시트:</span><select id="sheetSel" hidden></select>
+  <span id="status">대기 중...</span>
+  <span class="spacer"></span>
+  <a class="manual" href="https://ttruepotato.github.io/설명서/교육결과증빙.html" target="_blank">사용설명서</a>
+</header>
+<div class="bar">
+  <span class="lbl">🔑 필터 키워드</span>
+  <input type="text" id="kw" autocomplete="off" placeholder="예: 안보">
+  <span class="hint" id="titleHint">엑셀을 열면 A2 제목에서 자동으로 뽑습니다. 과정명에 이 낱말이 들어간 이수증만 입력합니다.</span>
+  <span class="spacer"></span>
+  <label class="btn b-teal" for="pickP">📑 2. 이수증 PDF 넣기</label>
+  <input type="file" id="pickP" accept=".pdf" multiple hidden>
+  <button class="b-green" id="btnSave" disabled>💾 3. 결과 엑셀 저장</button>
+  <button id="btnUndo" disabled>↩ 입력 모두 취소</button>
+</div>
+<div id="progWrap"><div id="prog"></div></div>
+<main>
+  <div class="panel" id="gridWrap">
+    <div class="ptitle"><span id="gridTitle">이수현황</span><small id="gridSub"></small></div>
+    <div class="empty" id="gridEmpty">① [1. 이수현황 엑셀 열기]로 이수현황 엑셀(.xlsx·.xlsm)을 여세요. 양식이 없으면 [빈 양식 받기].<br>② 필터 키워드를 확인하고 [2. 이수증 PDF 넣기]로 이수증 PDF를 고르세요(여러 개 한꺼번에).<br>③ 성명이 같은 행의 이수기관·과정명·이수번호·이수일자가 채워지면 [3. 결과 엑셀 저장].<br><br>파일을 이 창에 끌어다 놓아도 됩니다. 엑셀과 PDF는 이 PC 안에서만 읽고 어디에도 올리지 않습니다.</div>
+    <table id="grid" hidden><thead></thead><tbody></tbody></table>
+  </div>
+  <div class="panel" id="logWrap">
+    <div class="ptitle"><span>처리 기록</span><small id="logSub"></small></div>
+    <table id="log"><thead><tr><th>파일</th><th>성명</th><th>과정명</th><th>결과</th></tr></thead><tbody></tbody></table>
+  </div>
+</main>
+<dialog id="dlgMsg"><div id="msgText"></div><div class="btns"><button id="msgOk">확인</button></div></dialog>
+
+<script>
+/* 교육결과(증빙자료) 웹판 핵심 규칙 — 엑셀 매크로(Module1) 그대로 옮김
+ * 화면(template.html)과 점검용 node 시험에서 같이 쓴다.
+ */
+(function (root) {
+  "use strict";
+  // VBA Trim 은 앞뒤 '공백(스페이스)'만 지운다
+  const vTrim = (s) => String(s).replace(/^ +| +$/g, "");
+  const noSp = (s) => String(s).split(" ").join("");
+  // VBScript 정규식의 \s 는 [ \f\n\r\t\v] 만
+  const S = "[ \\f\\n\\r\\t\\v]";
+  // VBA Like "##.##.##*"
+  const likeBirth = (s) => /^[0-9]{2}\.[0-9]{2}\.[0-9]{2}/.test(s);
+  // VBA Like "제*호"
+  const likeJeHo = (s) => s.length >= 2 && s[0] === "제" && s[s.length - 1] === "호";
+  const RE_PERIOD = new RegExp("(\\d{4}\\.\\d{2}\\.\\d{2}\\.?)" + S + "*~" + S + "*(\\d{4}\\.\\d{2}\\.\\d{2}\\.?)", "i");
+  const RE_DOCNO = /^\d{4}-[A-Za-z0-9]+-[A-Za-z0-9]+$/i;
+  const RE_ISSUE = new RegExp("(\\d{4})" + S + "*년" + S + "*(\\d{1,2})" + S + "*월" + S + "*(\\d{1,2})" + S + "*일", "i");
+  const RE_TITLE = new RegExp("^" + S + "*(?:\\d{4}" + S + "*년" + S + "*)?(.+?)" + S + "*교육" + S + "*과정" + S + "*이수" + S + "*현황" + S + "*$", "i");
+
+  // "2025년 감염병 교육과정 이수 현황" -> "감염병" (안 맞으면 제목 그대로)
+  function extractKeywordFromTitle(title) {
+    const m = RE_TITLE.exec(title);
+    return m ? vTrim(m[1]) : title;
+  }
+
+  // pdftotext 결과 글 → 줄 배열 (VBA: vbCr 제거 후 vbLf로 나눔)
+  const toLines = (text) => String(text).split("\r").join("").split("\n");
+
+  function hasBirthDateAnchor(lines) {
+    return lines.some((l) => likeBirth(noSp(vTrim(l))));
+  }
+
+  // ---------------------------------------------------------------- 포맷 A
+  function findNextAnchor(lines, start) {
+    for (let k = start; k < lines.length; k++) if (likeBirth(noSp(vTrim(lines[k])))) return k - 1;
+    return lines.length - 1;
+  }
+  function findLineByPattern(lines, s, e, fn) {
+    for (let k = s; k <= e; k++) if (fn(noSp(vTrim(lines[k])))) return k;
+    return -1;
+  }
+  function findLineByKeyword(lines, s, e, kw) {
+    for (let k = s; k <= e; k++) if (noSp(vTrim(lines[k])).includes(kw)) return k;
+    return -1;
+  }
+  function buildCourseBlock(lines, s, e) {
+    let r = "";
+    for (let m = s; m <= e; m++) {
+      const cl = noSp(vTrim(lines[m]));
+      if (m > s && (cl.includes("연수기간") || cl.includes("이수시간"))) break;
+      r += " " + vTrim(lines[m]);
+    }
+    return vTrim(r);
+  }
+  function extractTrainingEndDate(lines, s, e) {
+    for (let j = s; j <= e; j++) {
+      let t = noSp(lines[j]);
+      if (t.includes("연수기간")) {
+        if (j + 1 <= e) t += noSp(lines[j + 1]);
+        if (j + 2 <= e) t += noSp(lines[j + 2]);
+        const m = RE_PERIOD.exec(t);
+        if (m) return m[2];
+      }
+    }
+    return "";
+  }
+  // F열: "제 OO기관-2026-1234호" → "OO기관"
+  function parseIsuNumber(raw) {
+    const p = raw.indexOf("제 ");
+    if (p < 0) return "";
+    const t = raw.slice(p + 2);
+    const e = t.indexOf("-");
+    return e >= 0 ? t.slice(0, e) : t;
+  }
+  // G열: 첫 ")" 뒤부터 다음 "(" 앞까지
+  function parseCourseName(raw) {
+    const p = raw.indexOf(")");
+    if (p < 0) return raw;
+    const t = vTrim(raw.slice(p + 1));
+    const e = t.indexOf("(");
+    return e >= 0 ? vTrim(t.slice(0, e)) : t;
+  }
+
+  function recordsA(lines, keyword) {
+    const out = [];
+    const ck = noSp(keyword);
+    for (let i = 0; i < lines.length; i++) {
+      if (!likeBirth(noSp(vTrim(lines[i])))) continue;
+      const next = findNextAnchor(lines, i + 1);
+      const name = i - 1 >= 0 ? vTrim(lines[i - 1]) : "";
+      const isuIdx = findLineByPattern(lines, i + 1, next, likeJeHo);
+      const rawIsu = isuIdx >= 0 ? vTrim(lines[isuIdx]) : "";
+      const cIdx = findLineByKeyword(lines, i + 1, next, "과정명");
+      const courseLine = cIdx >= 0 ? vTrim(lines[cIdx]) : "";
+      const block = cIdx >= 0 ? buildCourseBlock(lines, cIdx, next) : "";
+      if (ck !== "" && !noSp(block).includes(ck)) {
+        out.push({ fmt: "A", name, course: block || courseLine, skip: "keyword" });
+        continue;
+      }
+      const end = extractTrainingEndDate(lines, i, next);
+      out.push({
+        fmt: "A", name, course: parseCourseName(courseLine),
+        fill: { I: rawIsu, G: parseCourseName(courseLine), F: parseIsuNumber(rawIsu), J: end },
+      });
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- 포맷 B
+  function isKnownLabelLineB(c) {
+    return ["소속:", "직급:", "성명:", "과정:", "기간:"].some((p) => c.startsWith(p));
+  }
+  function extractLabelValueB(lines, s, e, label) {
+    const esc = (c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp("^" + [...label].map((c) => esc(c) + S + "*").join("") + ":" + S + "*(.*)$", "i");
+    let idx = -1, val = "";
+    for (let k = s; k <= e; k++) {
+      const m = re.exec(vTrim(lines[k]));
+      if (m) { idx = k; val = vTrim(m[1]); break; }
+    }
+    if (idx === -1) return "";
+    if (val !== "") return val;
+    let r = "";
+    for (let k = idx + 1; k <= e; k++) {
+      const nl = vTrim(lines[k]);
+      if (nl === "") continue;
+      if (isKnownLabelLineB(noSp(nl))) break;
+      r += " " + nl;
+    }
+    return vTrim(r);
+  }
+  function extractPeriodEndDateB(lines, s, e) {
+    for (let k = s; k <= e; k++) {
+      const c = noSp(vTrim(lines[k]));
+      if (c.startsWith("기간:")) { const m = RE_PERIOD.exec(c); if (m) return m[2]; }
+    }
+    return "";
+  }
+  function extractIssueDateB(lines, s, e) {
+    for (let k = s; k <= e; k++) {
+      const m = RE_ISSUE.exec(lines[k]);
+      if (m) return m[1] + "." + String(+m[2]).padStart(2, "0") + "." + String(+m[3]).padStart(2, "0");
+    }
+    return "";
+  }
+  function findDocumentNumberB(lines, s, e) {
+    for (let k = s; k <= e; k++) if (RE_DOCNO.test(vTrim(lines[k]))) return vTrim(lines[k]);
+    return "";
+  }
+  function oneRecordB(lines, s, e, keyword, out) {
+    const name = extractLabelValueB(lines, s, e, "성명");
+    if (name === "") return;
+    const course = extractLabelValueB(lines, s, e, "과정");
+    const ck = noSp(keyword);
+    if (ck !== "" && !noSp(course).includes(ck)) { out.push({ fmt: "B", name, course, skip: "keyword" }); return; }
+    let end = extractPeriodEndDateB(lines, s, e);
+    if (end === "") end = extractIssueDateB(lines, s, e);
+    const isu = findDocumentNumberB(lines, s, e);
+    const org = extractLabelValueB(lines, s, e, "소속");
+    const fill = { I: isu, G: course, J: end };
+    if (org !== "") fill.F = org;
+    out.push({ fmt: "B", name, course, fill });
+  }
+  function recordsB(lines, keyword) {
+    const out = [];
+    const anchors = [];
+    lines.forEach((l, i) => { if (RE_DOCNO.test(vTrim(l))) anchors.push(i); });
+    if (!anchors.length) { oneRecordB(lines, 0, lines.length - 1, keyword, out); return out; }
+    anchors.forEach((a, r) => oneRecordB(lines, a, r < anchors.length - 1 ? anchors[r + 1] - 1 : lines.length - 1, keyword, out));
+    return out;
+  }
+
+  // 글 한 파일 → 레코드 목록. 각 레코드: {fmt, name, course, fill?:{F,G,I,J}, skip?:'keyword'}
+  function parseText(text, keyword) {
+    const lines = toLines(text);
+    return hasBirthDateAnchor(lines) ? recordsA(lines, keyword) : recordsB(lines, keyword);
+  }
+
+  // ---------------------------------------------------------------- 이름 찾기 (Range.Find LookAt:=xlWhole, 대소문자 무시)
+  // Find 는 E5 '다음' 칸부터 찾고 마지막에 E5 를 본다. * ? 는 와일드카드, ~ 는 그 다음 글자를 그대로.
+  function findPattern(what) {
+    let re = "", s = String(what);
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === "~" && i + 1 < s.length) { re += s[++i].replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); continue; }
+      if (c === "*") re += "[\\s\\S]*"; else if (c === "?") re += "[\\s\\S]"; else re += c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+    return new RegExp("^" + re + "$", "i");
+  }
+  // names: [{row, text}] (E5..마지막 행, 행 순서). 찾은 행 번호 또는 0
+  function findName(names, what) {
+    if (!names.length) return 0;
+    const re = findPattern(what);
+    const order = names.slice(1).concat(names.slice(0, 1));
+    for (const n of order) if (n.text !== "" && re.test(n.text)) return n.row;
+    if (what === "") { for (const n of order) if (n.text === "") return n.row; }
+    return 0;
+  }
+
+  // ---------------------------------------------------------------- PDF 글자 줄 만들기 (pdftotext -raw 와 같은 줄 나눔)
+  // items: pdf.js getTextContent().items
+  function itemsToLines(items) {
+    const out = [];
+    let line = "", prev = null;
+    for (const it of items) {
+      if (it.str === undefined) continue;
+      const x = it.transform[4], y = it.transform[5];
+      const fs = Math.hypot(it.transform[2], it.transform[3]) || Math.abs(it.transform[3]) || 10;
+      if (it.str !== "" && prev) {
+        const same = Math.abs(y - prev.y) < 0.5 * prev.fs && x > prev.xe - 0.2 * prev.fs;
+        if (!same) { out.push(line); line = ""; }
+        else if (x - prev.xe > 0.1 * prev.fs && !line.endsWith(" ") && !it.str.startsWith(" ")) line += " ";
+      }
+      if (it.str !== "") { line += it.str; prev = { y, xe: x + it.width, fs }; }
+      if (it.hasEOL) { out.push(line); line = ""; prev = null; }
+    }
+    if (line) out.push(line);
+    return out.map((s) => s.replace(/\s+$/, "")).filter((s) => s.trim() !== "");
+  }
+
+  const api = { vTrim, extractKeywordFromTitle, parseText, hasBirthDateAnchor, toLines, parseIsuNumber, parseCourseName, findName, itemsToLines };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.EduCore = api;
+})(typeof self !== "undefined" ? self : this);
+
+</script>
+<script>
+(() => {
+  "use strict";
+  const JSZIP_URL = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+  const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/";
+  const BLANK_B64 = "UEsDBBQABgAIAAAAIQBBN4LPbgEAAAQFAAATAAgCW0NvbnRlbnRfVHlwZXNdLnhtbCCiBAIooAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsVMluwjAQvVfqP0S+Vomhh6qqCBy6HFsk6AeYeJJYJLblGSj8fSdmUVWxCMElUWzPWybzPBit2iZZQkDjbC76WU8kYAunja1y8T39SJ9FgqSsVo2zkIs1oBgN7+8G07UHTLjaYi5qIv8iJRY1tAoz58HyTulCq4g/QyW9KuaqAvnY6z3JwlkCSyl1GGI4eINSLRpK3le8vFEyM1Ykr5tzHVUulPeNKRSxULm0+h9J6srSFKBdsWgZOkMfQGmsAahtMh8MM4YJELExFPIgZ4AGLyPdusq4MgrD2nh8YOtHGLqd4662dV/8O4LRkIxVoE/Vsne5auSPC/OZc/PsNMilrYktylpl7E73Cf54GGV89W8spPMXgc/oIJ4xkPF5vYQIc4YQad0A3rrtEfQcc60C6Anx9FY3F/AX+5QOjtQ4OI+c2gCXd2EXka469QwEgQzsQ3Jo2PaMHPmr2w7dnaJBH+CW8Q4b/gIAAP//AwBQSwMEFAAGAAgAAAAhALVVMCP0AAAATAIAAAsACAJfcmVscy8ucmVscyCiBAIooAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACskk1PwzAMhu9I/IfI99XdkBBCS3dBSLshVH6ASdwPtY2jJBvdvyccEFQagwNHf71+/Mrb3TyN6sgh9uI0rIsSFDsjtnethpf6cXUHKiZylkZxrOHEEXbV9dX2mUdKeSh2vY8qq7iooUvJ3yNG0/FEsRDPLlcaCROlHIYWPZmBWsZNWd5i+K4B1UJT7a2GsLc3oOqTz5t/15am6Q0/iDlM7NKZFchzYmfZrnzIbCH1+RpVU2g5abBinnI6InlfZGzA80SbvxP9fC1OnMhSIjQS+DLPR8cloPV/WrQ08cudecQ3CcOryPDJgosfqN4BAAD//wMAUEsDBBQABgAIAAAAIQBSiL+OKgMAAK8GAAAPAAAAeGwvd29ya2Jvb2sueG1srFXPa9tIFL4X+j8MOrVQRTPSyLJEnBJbMg20S9jtj2OYSON4iKQRo7GtEAo9lGWPvRRa2O290MPSTaF/U2r/D/vGtuxkcwnZCnnGT2/0zfe99+Zp93FT5GjKVS1k2bPIDrYQL1OZifKkZ714PrS7Fqo1KzOWy5L3rDNeW4/37t/bnUl1eizlKQKAsu5ZY62ryHHqdMwLVu/IipfgGUlVMA2mOnHqSnGW1WPOdZE7LsYdp2CitFYIkboNhhyNRMpjmU4KXuoViOI500C/HouqbtGK9DZwBVOnk8pOZVEBxLHIhT5bglqoSKODk1IqdpyD7Ib4qFFwd+BHMAxuuxO4bmxViFTJWo70DkA7K9I39BPsEHItBM3NGNwOiTqKT4XJ4YaV6tyRVWeD1dmCEfy/0QiU1rJWIgjeHdH8DTfX2tsdiZy/XJUuYlX1CytMpnIL5azWSSY0z3pWAKac8e0DUKUmVX8icvC6Qei5lrO3KedDhQBWc3WoxJSlZ3AmLATnga/QFx/ezj99OVr8/m3x/vPRjy/f52//NK83KmozcKgVgv8H8VNg8RubAidQnq1L9gA27R6dd/xBNxy4no2xR2wa9xM79PepTXDQj10/HroJeQ3xUp0olWyix2udBrNnURB1w/WMNa2H4Ggisu3+53h9wXYY/2dofa+NDnOiXwo+q7cRMSZqXokykzMIWLfTBTlnrW0TF8zZ0vtKZHoMS0JMN8+ecHEyBsrED8xCSL2h1rOuUYpXlIZw2Wa4Rsm5wmnZPIDbckblMuFkB83/upj/8QFys/j4+Wjx/uPlt3eP0OX3vy8v3jyYf3o3/3rx458LMB5CLzPtxyTBlKOKDBV1kBGj3WnRU5anUAdmWq4MCXZDs4I3+mmtlzOaKAEqCMX7AQ6pjRPPt2k3dO0u9Vx7QGM38YMkTvq+yaPpkdHP6BRQasSP2uZrWI6Z0s8VS0+hZf/KR31WQ8WtBAHfq2RjQkPsJfu25w2oTYNhYHeH2Lc9GtCBT/sJVN+WbD5Lp3c7pi51WoKDq511XcNwchsDHq0/O6jmeu26Rtxpw71B2/sXAAD//wMAUEsDBBQABgAIAAAAIQCBPpSX8wAAALoCAAAaAAgBeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHMgogQBKKAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsUk1LxDAQvQv+hzB3m3YVEdl0LyLsVesPCMm0KdsmITN+9N8bKrpdWNZLLwNvhnnvzcd29zUO4gMT9cErqIoSBHoTbO87BW/N880DCGLtrR6CRwUTEuzq66vtCw6acxO5PpLILJ4UOOb4KCUZh6OmIkT0udKGNGrOMHUyanPQHcpNWd7LtOSA+oRT7K2CtLe3IJopZuX/uUPb9gafgnkf0fMZCUk8DXkA0ejUISv4wUX2CPK8/GZNec5rwaP6DOUcq0seqjU9fIZ0IIfIRx9/KZJz5aKZu1Xv4XRC+8opv9vyLMv072bkycfV3wAAAP//AwBQSwMEFAAGAAgAAAAhAB8s7RwuEgAAJX0AABgAAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWycVF1r2zAUfR/sPxi9x478kdQhbtkawgqjjGUfz4p8E4tKViYpTbqy/74rxXYLHSMtxJEs6Zx777lHnl8dlYzuwVih24rQeEwiaLmuRbutyPdvy9EFiaxjbc2kbqEiD2DJ1eX7d/ODNne2AXARMrS2Io1zu1mSWN6AYjbWO2hxZ6ONYg5fzTaxOwOsDiAlk3Q8niSKiZacGGbmHA692QgOC833Clp3IjEgmcP8bSN2tmdT/Bw6xczdfjfiWu2QYi2kcA+BlESKz262rTZsLbHuI80Zj44Gfyk+WR8mrL+IpAQ32uqNi5E5OeX8svwyKRPGB6aX9Z9FQ/PEwL3wDXyiSt+WEi0GrvSJLHsj2WQg83KZ2V7UFXlcTLOPiwktR0WZFaN8UaDHxkU2KqZFXhTLKb1e5n/I5Tz45IuJ0IxwyxT2YOXtRklyOa8Fdt9XHBnYVORDOvuclmEnoH4IONiOwc8jx9YrkMAdYAaURL+1VivOJNx6e0pcG6PxvaXXWt95yA0eHPssAsxHYtyJe7gGicdvKB63v0JwP8eUkiHy83mfxTJcA6ymhg3bS3et5U9Ru6YiJenXvurDJxDbxmE6k7jwpFxLZMD/SAl/PdGV7BjGQ4eOs2nhb+iDNynu8711WnXcQZEBjR0NaBw7NC3js9HYwoDGsUfncXpu7LxDTwd0WrwidfwIheA49sEpKnRe3ahwAOPYgbNXZO47fRId1e1Vfxb51KWuP73E9Eljb5ShO42oazg18j+Nor3WdJJdoHL/jpoEc/wFAAD//wAAAP//lF1tjt02EryKMQeIR3rfgW1gYz2RNvYSRmAk+yPrhe3NXn9FsjKvWkU63b+ClItNllot1qNIzZtvv3/+/H359P3Tuzdfv/zv1de3T/PTq2//+fTvb2+fpp+n7X9+/75h55/m09O7N78Wwj8KY/vX09Or7Z++bfCf76bpzes/3715/Ss4v4BzfnoN5L0giyB3QVZBkiBZkA+CfGTk9ab0Re6xJ/fw0/T06tf/fvv+5Y/8+V+/lUswvcgvLd4+sfrnnXhlnCzjvTJ2F3BRxtnGuCvjYhmrMmbLSMq4WUZWxtUyPijjYBkfG2Pa/vO4YXbX7J/gEOX4EsUkbLvwen/+MGGlxduny8ut+EsDro97cw8s+yb3PbDugbQHcgNuL718aMDxBfjYgFojRuI5LLG0MBIbQBL3wLJvct8D6x5IeyA3gCQ2gCQ2QCVewhJLCyOxASRxDyz7Jvc9sO6BtAdyA0hiA0hiA1TidSdxG/32FGpPlfXL1z8+1adKe77+8P4tgYzyBpDyPbA0YHp+udfugqyCJEFyQ0h9A0g92kylJ3MT38IZLi2MzgaQzj2wNIB1CrIKkgTJDSGdDSCdDdAsb31Hn0e1iREKhJQKskiruyCrIEmQDIS0AiGxQDpqt3kx+PSdShOrtiGsdo8saLUZkL8MxF2hVaGkUAbEilt/rLghHcVdP/TDei2uaae4Iax4jyzS6i7IKkgSJANhta0vVtuQjtpDPL+lic1vQ1jtHlmmfau7IKsgSZAMhNW2yKy2IR21cfNXTMxObUNY7R5ZpNVdkFWQJEgGwmpbX6y2IR21cedUPP5OrXgncB76F2l1F2QVJAmSgbBasVDgdNTGTdQkLgoI51Z8lLS6C7IKkgTJQFituClwOmqNn9qmpPqr7cdPKTFUkzgqQRYg5rncmhG0KisplAGxYjFX4HQUG3vlUyxGahInJcgCxCiG6XlMTquykkIZECsWQwVOR7FxVD7FYqkm8VSCLEAeP5jugqyCJEEyEFYrtgocVTsbX+VSW5uYmQgI1a8gi7S6C7IKkgTJQEgtEHo2A+moNb7Kp1Z81Sy+SpAFyDZtvvgqhVaFEqDHTZGBsGCxVeB0BBtb5RMstmoWWyXIAsQIxmLQ4xqsykqAWHBrx4LFWaFVR7BxVj7B4qxmcVaCLECM4NaMoFVZCRALbu1YsJgrtOoINubKJ1jM1SzmSpAFiBGM1STOsEAJDVlwI7Fg8Vdo1RFs/JVPsPirbZm1OC5+YsniFDhGcCOZDAuUtGEGxIrFY4HTUWw8lk+xeKxZlqoEWYAYxa2ZUSxQ0oYZECsWnwVOR3HcZ83is4BwjmXpChyjGD6Lb2qBknSXgbBgsVngdATHbdYsNgsIC5YVK3CMYNgsFixQku4yEBYsLgucjuC4y5rFZQFhwbJ0BY4RjIUpFixQku4yEBYsRgscFXyIG63axBgtICRYkAUIC1ZoVShJdxkICQZCXgtIR3Dcax3EawFhwbKGBY4R3Ej81FJWku4yEBYsXgucjuC41zqI1wLCgmUJCxwjWL2WspJ0l4GwYPFa4HQEx73WQbwWEBYsq1jgGMHqtZSVpLsMhAWL1wKnIzjutQ7itYCwYFnIAscIVq+lrCTdZSAsWLwWOB3Bca91EK8FhAWL1wLHCFavpawk3WUgLFisFjgdwXGrdRCrBYQFy3IWOEawWi1lJekuA2HB4rTA6QiOO62DOC0gLFicFjhGsDotZSXpLgNhweK0wOkIjjutgzgtICxYnBY4RrA6LWUl6S4DYcHitMDpCI47rYM4LSAsWJwWOEawOi1lJekuA2HB4rTAUcHHuNOqTYzTAkKCBVmAsGCFVoWSdJeBkGAg5LSAdATHndZRnBYQFixOCxwjWJ2WspJ0l4GwYHFa4HQEx53WUZwWEBYsTgscI1idlrKSdJeBsGBxWuB0BMed1lGcFhAWLE4LHCNYnZayknSXgbBgcVrgdATHndZRnBYQFixOCxwjWJ2WspJ0l4GwYHFa4HQEx53WUZwWEBYsTgscI1idlrKSdJeBsGBxWuB0BMed1lGcFhAWLE4LHCNYnZayknSXgbBgcVrgdATHndZRnBYQFixOCxwjWJ2WspJ0l4GwYHFa4HQEx53WUZwWEBYsTgscI1idlrKSdJeBsGBxWuB0BMed1lGcFhAWLE4LHCNYnZayknSXgbBgcVrgqOBT3GnVJnaXaAliluLBeVyCBQgLVmhVKEl3GQgJBsIbRtuQOoLjTuskTgsIZViQBYgRrE5LWUm6y0BYsDgtcDqC407rJE4LCAsWpwWOEaxOS1lJustAWLA4LXA6guNO6yROCwgLFqcFjhGsTktZSbrLQFiwOC1wOoLjTuskTgsICxanBY4RrE5LWUm6y0BYsDgtcDqC407rJE4LCAsWpwWOEaxOS1lJustAWLA4LXA6guNO6yROCwgLFqcFjhGsTktZSbrLQFiwOC1wOoLjTuskTgsICxanBY4RrE5LWUm6y0BYsDgtcDqC407rJE4LCAsWpwWOEaxOS1lJustAWLA4LXA6guNO6yROCwgLFqcFjhGsTktZSbrLQFiwOC1wVPA57rRqE3tYRZwWOOS0gLBghVaFknSXgZBgIHxuZeS0znGnVZtYwfsVrPfgsGCxVXeQ6BqsCiXpLgNhweK0wOlkOO60zuK0gNAtLcgCxGRYnZayknSXgbBgcVrgdATHndZZnBYQFixOCxwjWJ2WspJ0l4GwYHFa4HQEx53WWZwWEBYsTgscI1idlrKSdJeBsGBxWuB0BMed1lmcFhAWLE4LHCNYnZayknSXgbBgcVrgdATHndZZnBYQFixOCxwjWJ2WspJ0l4GwYHFa4HQEx53WWZwWEBYsTgscI1idlrKSQhkQKxarBU5HcdhqLefma2grMCP2RGrY1yznZiI4OiEm+iVsIpba5O0TRWfERg/P2MulTY8cnRAbPTw9Lpc2F3F0Qmz08Fy0XNqDn6MTYqOHH/zLpT1lOTohNnr4Kbtc2iONoxNio4cfaculPT84OiE2evj5sVxarXJ0Qmz0eK1epFYZsdHjtXqRWmXERL/Ga7U2MbXKiI3+qNXjz1vq//YY03KVUmXEBn+Uqje4VOp1VKnXR6V6g0uh1hi4UHbkj0L1Bpc6vY7q9PqoU29wKdMaozvyR5l6g0uVXkdVen1UqTe4FGmN0R35o0i9waVGr4TYhD5q1BtcSvQ6mk5vjxJ1Bq8tTIUyYkZ+C1dobWGDjybTW7hCawsbfFSht3CF1hY2+GgqvYUrtLawwUcVegtXaG1hg48m0lu4QmsLG3xUobdwhdYWNvhoGr2FK7S2sMFHFXoLV2htYYOPKnR6Dpdoa2LCG8gU6fQcrtLWZBd/VKfTc7hQW5Nd/FGpTs/hWm1NdvFH1To9h8u1NdnFHxXs9Byu2NZkF39Us9NzuGhbk138UdlOz+G6bU128UeVOz2HS7c12cUfFe/0HK7e1mQXf1i/9NUX5xQ74Zsq9PvAQLZ+6ydL2lfY3PHFCE/48Entchc/Xr/4rogZ/7B+t/WQv74T4x6/2OGpRkFKduOP1y++nWHGP6zf+lmJ4PUXUzzh4xS96x+vX3z7wYx/WL/1swnB8Ys1nvDxhd744/WL7xqY8Q/rt34WIDh+McgTPi7QGT99XcB7f+LsPo+fIXt/1nPvsfHjqLyJP5x/6zHzYHz5LTvhsHrv+sTrFwfBzfiH8289RB0cv/yinXAUuzf++PyLU85m/MP5tx4QDo5fftdOOGbcG398/sURXjP+4fxbj78Gxy+/biccou2NPz7/4oCqGf9w/qVDq976xXlQjs+Qrd96ljJ2fXD80sQf1m89uhiMr/WLA5Cd619PCgbj6/yL84a9+PH5F2f5zPUZzr/1HFxw/Dr/4jRdb/zx+Rcn1cz4h/NvPeUVHL/Ovzgr1ht/fP7FOSwz/uH8W88wBcev8y9OQnXGT0ehvPWLU0Y8foZs/dYTOrHx41CPiT+s33ogJhhf6xfHanrXJz7/4siKGf9w/q3HPYLj1/kXh0Z644/PvziQYcY/nH/rYYbg+HX+xZGI3vjj8y+OG5jxD+ffulU/OH6df7Hhvzf++PyLzfRm/MP5lzbYe+sXu9k5PkO2fuu+79j1wVZxE39Yv3WbdTC+1i82a3euf93VHIyv8y/2Rvfix+df7Ds212c4/9Y9u8Hx6/yLnb+98cfnX+yqNeMfzr91R2pw/Dr/Yl9rb/zx+Rd7Rs34h/Nv3W8ZHL/Ov9i12Rk/bdv8m/rdPhOHPwwwlS2C4xeyTNxKxUfc7nkfcbtTfcQfvjTmMW73ji/idl/4iFs2fcQtUy5i2dLiI3ozU7ae+CJ6M1M2hPgiejNTtmn4InozU7ZK+CJ6M1M2MLgils0IPqI3M2WTgC+iNzPl5b0vojcz5aW6L6I3M+VltytieXHtI3ozU14x+yJ6M1Ne/foiejNTXsn6InozU16V+iI6MzOXd56eiHN5eekjOjMzl9eJvojOzMzlBZ8vojMzc3nl5ovozMxcXoK5IpZXUz6iNzMvfzio+wnqxzQ8l1c8vq69mSkvXXwRvZkpr0F8Eb2ZKS8mXBHLGwYf0ZuZsubvi+jNTFmF90X0Zqasi/siejNTVqp9Eb2ZKWvHrohlXdhH9GamLMv6InozUxZKfRG9mSlLl76I3syUxURXxLIq6CN6M1PW6XwRvZkpK2e+iN7MlLUsX0RvZsrqki+iNzNlvccVsazl+IjezJSlFF9Eb2bK4oYvojczZbnBF9GbmbIA4IpY1gN8RG9myvE6X0RvZspxLl9Eb2bK8SFfRG9mygEaX0RvZrxrAHM5s+Lq2rsGMJeTJL6I3syU8x2+iN7MlFMXvojezJSTD66I3jWA2bsGMJfDBb6uvZkpm/59Eb2ZKZvxfRG9mSmb5H0RvZnxrgHMZWv6D7t+/fj7qP8HAAD//wAAAP//dFHbasMwDP0VY/raNU7S3EgCbbZBxwqDwd691mlMXStTnHUX9u9TwtbRQf1goyPJOjonPyjcqUoZ07EN9NYVXPAyP6EMVV3whZ/d+XxW5rO/8jJvG7DK6c0DshqsW22HXubeW1VwCxXYV4WdBjs0bqWTT9Joegk5m3We+uk3unOcSWPguDTS7sevuwaOK9v2bq26Tu5oDM0bwBtEwDPwZeRdzbNKpFT0hlmvid9nGAs/qKpoOhdJNA2j8Ha6CINguhTBtahiESWx+CIBasBDb6QoJ/eTMKNrns9OWD4750y6/NuPxCF+a4k7TcsaVZOu3lWUjidJvDj1YuGFnKHeNZdyDtqhK55z9gzOweE3apTcKhyiwBuPEKnvpX6SRpysAHcpSUYMvB6V61vWylbho/4gGVPOALWybnSn4C2gQ6nJAcwG2XC1FaP9R8B91yjlym8AAAD//wMAUEsDBBQABgAIAAAAIQBsE4GrnQYAAI8aAAATAAAAeGwvdGhlbWUvdGhlbWUxLnhtbOxZXYsbNxR9L/Q/DPPu+GtmbC/xBntsZ9tkk5B1UvIo27JHWc3IjOTdmBAoCYVCS6E0LX0p9C0PpW0ggb6kv2bblDYt+Qu90oxtaS13k3QDackalhnN0dXRvVdHX2fP3Yqpc4BTTljSdMtnSq6DkyEbkWTSdK/1e4W663CBkhGiLMFNd465e2773XfOoi0R4Rg7UD/hW6jpRkJMt4pFPoRixM+wKU7g25ilMRLwmk6KoxQdgt2YFiulUlCMEUlcJ0ExmL08HpMhdv766NNnDz52txfWuxSaSASXBUOa7knb2KiisKP9skTwOQ9p6hwg2nShoRE77ONbwnUo4gI+NN2S+nOL22eLaCuvRMWGulq9nvrL6+UVRvsV1WY6GSwb9TzfC1pL+wpAxTquW+sG3WBpTwHQcAg9zbjoNv12o93xc6wGyh4ttju1TrVs4DX71TXOLV/+DLwCZfa9NXyvF4IXDbwCZXjf4pNaJfQMvAJl+GANXyu1Ol7NwCtQREmyv4Yu+UE1XPR2CRkzumOFN3yvV6vkxlcoyIZldskmxiwRm3ItRjdZ2gOABFIkSOKI+RSP0RDSOESUDFLiXCSTCBJvihLGobhUKfVKVfgvf556Uh5BWxhptSUvYMLXiiQfhw9TMhVN932w6mqQ50++f/7kkfP8ycOju4+P7v50dO/e0d0fM1tGxR2UTPSKzx58/uc3Hzp/PPr22f0v7Xiu43/94ZNffv7CDoTOrrzw9KuHvz1++PTrz37/7r4F3krRQIf3SYy5cwkfOldZDH1TXjCZ40H6cjX6ESJGDRSBbYvprogM4KU5ojZcG5vOu56CwNiA52c3Da57UToTxNLyhSg2gLuM0TZLrQ64INvSPNyfJRN74+lMx11F6MDWdogSI7Td2RSUldhMhhE2aF6hKBFoghMsHPmN7WNs6d0NQgy/7pJhyjgbC+cGcdqIWF3SJwMjkVaVdkgMcZnbCEKoDd/sXnfajNp63cEHJhIGBKIW8n1MDTeeRzOBYpvJPoqp7vCLSEQ2knvzdKjjulxApCeYMqc7wpzb6lxOob9a0C+AuNjDvkvnsYlMBdm32byIGNORHbYfRiieWjmTJNKx7/F9SFHkXGHCBt9l5giR7xAHlGwM93WCjXCfLATXQFd1SqsEkV9mqSWW5zEzx+OcjhFWKgOyb6h5TJITpf2YqPtvRT2blY6Leisl1qG1c0zKN+H+gwLeQbPkCoYxsz6BvdXvt/rt/u/1e9NYPn3VXgk1aPhqta7W7vHGpfuYULon5hRf5Gr1zmF6GvWgUG0r1N5yuZWbRvCYbxQM3CRFqo6TMvEBEdFehKawxC+rjeiE56Yn3JkyDit/Vaz2xPiYbbV/mMW7bJTtWMtluTvNxIMjsSov+cty2G2IDB3UVruwpXm1r52o3fKCgKz7MiS0xkwSVQuJ2qIQovBPJFTPToVFw8KiLs0vQrWI4tIVQG0ZFVg/ObDqarq+l50EwKYKUTySccoOBRbRlcE51UhvcibVMwAWE4sMWEW6Iblu7J7sXZZqLxBpg4SWbiYJLQ0jNMJ5dupHJ6cZ68YqpAY96YrFaFjRqNVfR6yliBzTBproSkET57DpBlUfjseGaNp0x7Dzh8d4CrnD5boX0Qmcnw1Fmg34V1GWacpFB/Eoc7gSnUwNYiJw6lASN13Z/WU20ERpiOJWroAgvLHkGiArbxo5CLoZZDwe46HQw66VSE9nr6DwmVZYv6rqrw6WNdkMwr0XjQ6dAZ2lVxGkmF8rSweOCIcDoHLmzRGBE82lkK3y79jElMuufqSocigrR3QaoXxG0cU8gysRXdJRb0sfaG95n8Gh6y4cTOQE+69n3ZOnauk5TTRXc6ahKnLWtIvp65vkNVarSdRglUm32jbwldY1FloHiWqdJU6YdV9gQtCorRozqEnG6zIsNTsvNamd4oJA80SwwW/LOcLqiVed+aHe8ayVE8RiXakSX9196LcTbHATxKMD58AzKrgKJdw9pAgWfdlJciYbMERuiXyNCE/OLCVN93bJb3lhxQ8LpbrfLXhVr1So+61qoeX71XLXL5c67codmFhEFJf97N6lB+dRdJ7fvqjytRuYeHHkdmbI4iJTNyxFRVzdwJQrthuYvrxhcR0ConM7qPQa1UY7KDSqrV7B67TrhUYYtAudIKx1ep3Qrzd6d1znQIG9VjX0gm69EJTDsOAFJUm/3ijUvEql5dVa9a7XupMvY6DnmXzkvgD3Kl7bfwMAAP//AwBQSwMEFAAGAAgAAAAhAESbK41mBQAAOxgAAA0AAAB4bC9zdHlsZXMueG1s1Fhbb+NEFH5H4j9YrsQDWteX2M5lkyxJU0srLWilFgkJUOU442S0tieMJ1WyCKmviAe0EjwBEg9I/ABe+UVs+Q+cmbHjSdu0bkK70Idmbj7nO5c558zpPlumiXaOaI5J1tPtQ0vXUBaRCc6mPf3T08Bo6VrOwmwSJiRDPX2Fcv1Z//33ujlbJehkhhDTgESW9/QZY/OOaebRDKVhfkjmKIOdmNA0ZDClUzOfUxROcv5RmpiOZflmGuJMlxQ6aVSHSBrSV4u5EZF0HjI8xglmK0FL19Ko83yaERqOE4C6tN0w0pa2Tx1tSUsmYvUanxRHlOQkZodA1yRxjCN0HW7bbJthVFECyrtRsj3TcjZkX9IdKbkmReeYm0/vd7NFGqQs1yKyyBiYc72kyZ3nk57u2romjXJEJqCmM+ND7eDJwYF1Zjz9Qhnz9Q++WhD21JA/sH9mfHRm6Ga/axac+t2YZApDCzjylX43f62dhwlgsPn5iCSEagw8AziKlSxMkTzx9vc3l79caH/98evbH37kh+MwxclKbjri61lIc3A0SdBp8zXhZgWFFIPRBSzJexNBi+88HjvbetcCqyqn03FPDwJL/N1DEY1tejdVFY+5IUpD+5XcD8u15HjVsN9/d/nTxVUH2kEQxWMfR5A970g9ETcvZM37sAvpne/6Vma33XXhjzkEDZwk68DX4GEIFvpdyBEM0SyAiVaMT1dzCEIZpDMZMsS5O05PabiyHa/+BzlJ8ISjmB6J0Fc40tA98o+bnMy42MDZBC0RxGXfFdQVwBBmJSzxAzKOCZ1Aqi7DO5dSLvW7CYoZUKV4OuO/jMw5D8IYpLN+d4LDKcnChEfu8gv1S0jxkM17OptBNi6j9VVknEXBodZ5gUVAqXUcIJeIa52XwtWXLUUTvEjrSFdPf4UiwSwRSpITrsDP4g3bLGMl7UJhxSMnz8B8CE5XDKUd5KTfDRM8zVKUQbJDlOGIp9AIpkjmt2Xc726Qldlc0nW20tXC+TxZBcBfcJczgFDNhsK1qvmgxFEtvaSEoYiJQpHn+ftCVTTQ2E8DpqpxqX9F9XYTwN1f99oy3tUItSQr6Dv7aQ7K8S2+s6avGptXgA9ipyvcFHfZZDkjFL8Gv1P8uKZnK0ptbxEaKtnSaJtCFzPh4XBI+Hvp4eV8P8haPqM4e3VKAiwKbR5Zr19ODry49P5dMsDtFTg/WaRjRAPxbOK18k2S/buy3Ii9hk+v1V9Cr2A9iNdd4ycD2sMY+E6DNv9nBnUVZ9wWRa5p+L/njLWhP7pzKDdmb5B73Z/anvkuVbStBLglqMhI+LCppnaY3qa7vSznVjEFYmpVGcJEJroy0m5y56+bKlU8bnLYBhluw7uGLMpEKAyVCn2jPl9XkRp/Dff0y2///PvNz9rn1pcaeKdEz92RdhYYyvavZRPFsgwYePyfGMl/5d43oglSPggKwkD18rcLpVgZL3DCcCbrTd4eu/EDTTX7GsXIawaDgTM0Gp7tGe5RY2QMfCswrGZ7YA285shvHgkUVZUMGpgsq7eJaFAx3iQVr5a1TsBkExSHi4Sdrjd7ejX+WLygAFRx6iU+J0yQ6OnV+AV/gtpVMwiYp3QhXsHcEuprmCstCMSzVzliijNwFi3ZixyenPCrLSgGCxwPm+3RceAYLWvYMtwG8oy2NxwZnns0HI2CtuVYIHvRToZO7x59XtGYhneE7XbyBLrBtNBVIftJtdbTlYmUXogEsFXsbccH89iWETQs23D9sGW0/IZnBJ7tjHx3eOwFnoLd27EfbJm2LTvLHLzXYThFCc5KU5cGVlfBxjC9RQiztIRZdf37/wAAAP//AwBQSwMEFAAGAAgAAAAhAKU1aLJYAQAACwQAABQAAAB4bC9zaGFyZWRTdHJpbmdzLnhtbKRTT0vDMBy9C36HkLtLLThE0uwwELx50A9Q2mwtrEltMnE3Bx0MvMxDccImepJ5qvsDO+wTtel3MK7iTS85JuG9vPd+74dbd1EP3NJEhJw58LhhQUCZx/2QdR14fXV+dAqBkC7z3R5n1IEDKmCLHB5gISTQWCYcGEgZnyEkvIBGrmjwmDL90uFJ5Ep9TLpIxAl1fRFQKqMesi2riSI3ZBB4vM+k/teGoM/Cmz5t/14QLEKCJVFPebkcYyQJjgOtQYbeZQI6nMkLXyMhkINYC2O8zdmPEYgIRt/omqHYTNTsrcwX5TIz4VHztRpPi21erO/NebSparo14nl/rLKFUTJ7L+XHyEzGUM1SI4b001BDPWL1MCtyIyXFaqdeM9NA9j1R8516mZjEYlt2sxyloFht1PtQkwGVjcvVGtRua62gbiWopmn1/GcZTv5dE6SXmXwBAAD//wMAUEsDBBQABgAIAAAAIQA7bTJLwQAAAEIBAAAjAAAAeGwvd29ya3NoZWV0cy9fcmVscy9zaGVldDEueG1sLnJlbHOEj8GKwjAURfcD/kN4e5PWhQxDUzciuFXnA2L62gbbl5D3FP17sxxlwOXlcM/lNpv7PKkbZg6RLNS6AoXkYxdosPB72i2/QbE46twUCS08kGHTLr6aA05OSonHkFgVC7GFUST9GMN+xNmxjgmpkD7m2UmJeTDJ+Ysb0Kyqam3yXwe0L0617yzkfVeDOj1SWf7sjn0fPG6jv85I8s+ESTmQYD6iSDnIRe3ygGJB63f2nmt9DgSmbczL8/YJAAD//wMAUEsDBBQABgAIAAAAIQCh+IvPQQAAANwAAAAnAAAAeGwvcHJpbnRlclNldHRpbmdzL3ByaW50ZXJTZXR0aW5nczEuYmluYmCgDDCyMDDeARrBv5+BiZGBk2EWtwkHAwMjAztDBBMTkI5gYgbKOjKYUGgPNu2MQEEmIGYEMbAAAAAAAP//AwBQSwMEFAAGAAgAAAAhABVnnbo/AQAAUQIAABEACAFkb2NQcm9wcy9jb3JlLnhtbCCiBAEooAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHySUUvDMBSF3wX/Q8l7m6QbU0LbgcqeHAhOFN9CcrcFmzQk0W7/3rTdagfDx3vPyXfPvaRYHnSd/IDzqjElohlBCRjRSGV2JXrbrNJ7lPjAjeR1Y6BER/BoWd3eFMIy0Th4cY0FFxT4JJKMZ8KWaB+CZRh7sQfNfRYdJorbxmkeYul22HLxxXeAc0IWWEPgkgeOO2BqRyI6IaUYkfbb1T1ACgw1aDDBY5pR/OcN4LS/+qBXJk6twtHGnU5xp2wpBnF0H7wajW3bZu2sjxHzU/yxfn7tV02V6W4lAFWFFEw44KFxVYGnRTxczX1YxxtvFciHY9Sv9KTo4w4QkEkMwIa4Z+V99vi0WaEqJzlJCU3JbEPu2Txn8/lnN/LifRdoaOjT4P+Ji5TmPfGOEcLoYkI8A4bcl5+g+gUAAP//AwBQSwMEFAAGAAgAAAAhAKoOsOrQAQAAOQMAABAACAFkb2NQcm9wcy9hcHAueG1sIKIEASigAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAnJNBaxQxFMfvgt9hyEnBbmarlLJkUmSr9KC4sNteJWbe7AZnkiFJh11PCh6KeuhFaKl6FzyIrtDPtM58B9/M0O2s9eTtvff/8+eXl4TtzbM0KMA6ZXRE+r2QBKCliZWeRuRw8nhrlwTOCx2L1GiIyAIc2eO3b7GRNTlYr8AFGKFdRGbe5wNKnZxBJlwPZY1KYmwmPLZ2Sk2SKAn7Rh5noD3dDsMdCnMPOoZ4K18HkjZxUPj/DY2NrPnc0WSRIzBnD/M8VVJ4PCV/qqQ1ziQ+eDSXkDLaFRnSjUEeW+UXPGS027KxFCkMMZgnInXA6PWAHYColzYSyjrOCj8oQHpjA6de4dq2SfBCOKhxIlIIq4T2iFXb2qap09x5y8uLD9Wbb+X7T9W7S0bR0o6bsuvu1uoB7zcGLDaNdUCLgsIm5ET5FNyzZCSs/wdzv8vcMLTELU6/F5Sfl+XJWXX2tjr/+rz6eL76dXovWF1+Xy1f3ym/nJY/lr9/LrG5e+MUzWqQ5y+CoclyoRcorKsnSr90h/nE7AsPV2vfHLLxTFiI8abW17IesAPcuE3rkOFM6CnEV56bQv1IjtqfwPs7vfB+iPffmTF6/eb5HwAAAP//AwBQSwECLQAUAAYACAAAACEAQTeCz24BAAAEBQAAEwAAAAAAAAAAAAAAAAAAAAAAW0NvbnRlbnRfVHlwZXNdLnhtbFBLAQItABQABgAIAAAAIQC1VTAj9AAAAEwCAAALAAAAAAAAAAAAAAAAAKcDAABfcmVscy8ucmVsc1BLAQItABQABgAIAAAAIQBSiL+OKgMAAK8GAAAPAAAAAAAAAAAAAAAAAMwGAAB4bC93b3JrYm9vay54bWxQSwECLQAUAAYACAAAACEAgT6Ul/MAAAC6AgAAGgAAAAAAAAAAAAAAAAAjCgAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHNQSwECLQAUAAYACAAAACEAHyztHC4SAAAlfQAAGAAAAAAAAAAAAAAAAABWDAAAeGwvd29ya3NoZWV0cy9zaGVldDEueG1sUEsBAi0AFAAGAAgAAAAhAGwTgaudBgAAjxoAABMAAAAAAAAAAAAAAAAAuh4AAHhsL3RoZW1lL3RoZW1lMS54bWxQSwECLQAUAAYACAAAACEARJsrjWYFAAA7GAAADQAAAAAAAAAAAAAAAACIJQAAeGwvc3R5bGVzLnhtbFBLAQItABQABgAIAAAAIQClNWiyWAEAAAsEAAAUAAAAAAAAAAAAAAAAABkrAAB4bC9zaGFyZWRTdHJpbmdzLnhtbFBLAQItABQABgAIAAAAIQA7bTJLwQAAAEIBAAAjAAAAAAAAAAAAAAAAAKMsAAB4bC93b3Jrc2hlZXRzL19yZWxzL3NoZWV0MS54bWwucmVsc1BLAQItABQABgAIAAAAIQCh+IvPQQAAANwAAAAnAAAAAAAAAAAAAAAAAKUtAAB4bC9wcmludGVyU2V0dGluZ3MvcHJpbnRlclNldHRpbmdzMS5iaW5QSwECLQAUAAYACAAAACEAFWeduj8BAABRAgAAEQAAAAAAAAAAAAAAAAArLgAAZG9jUHJvcHMvY29yZS54bWxQSwECLQAUAAYACAAAACEAqg6w6tABAAA5AwAAEAAAAAAAAAAAAAAAAAChMAAAZG9jUHJvcHMvYXBwLnhtbFBLBQYAAAAADAAMACYDAACnMwAAAAA=";
+  const C = window.EduCore;
+  const $ = (id) => document.getElementById(id);
+  const COLS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+
+  let book = null;   // { name, ext, zip, worksheets:[{name, path, xml}], sst:[], activeIdx }
+  let cur = null;    // 고른 시트 { idx, cells: Map(ref→글자), lastRow }
+  const edits = new Map(); // 시트 경로 → Map(ref → 값, "" = 지움)
+  let lastFlash = null;
+
+  function msg(t) { $("msgText").textContent = t; $("dlgMsg").showModal(); }
+  $("msgOk").onclick = () => $("dlgMsg").close();
+  function setStatus(t, err) { $("status").textContent = t; $("status").className = err ? "err" : ""; }
+  const prog = (p) => { $("prog").style.width = (p * 100) + "%"; };
+  const loadScript = (() => { const m = new Map(); return (url) => { if (!m.has(url)) m.set(url, new Promise((res, rej) => { const s = document.createElement("script"); s.src = url; s.onload = res; s.onerror = () => { m.delete(url); rej(new Error("도구를 불러오지 못했습니다 (인터넷 연결 확인)")); }; document.head.appendChild(s); })); return m.get(url); }; })();
+  let pdfjsP = null;
+  const getPdfjs = () => (pdfjsP = pdfjsP || import(PDFJS + "build/pdf.min.mjs").then((m) => { m.GlobalWorkerOptions.workerSrc = PDFJS + "build/pdf.worker.min.mjs"; return m; }).catch((e) => { pdfjsP = null; throw new Error("PDF 읽기 도구를 불러오지 못했습니다 (인터넷 연결 확인)"); }));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---------------------------------------------------------------- 엑셀(xlsx·xlsm) 읽기 — 원본 파일을 그대로 두고 칸만 고쳐 쓰기 위해 직접 읽는다
+  const parseXml = (s) => {
+    const d = new DOMParser().parseFromString(s, "application/xml");
+    if (d.getElementsByTagName("parsererror").length) throw new Error("엑셀 내부 구조를 읽지 못했습니다");
+    return d;
+  };
+  const kids = (el, name) => Array.from(el.getElementsByTagNameNS("*", name));
+  const joinPath = (base, target) => {
+    if (target.startsWith("/")) return target.slice(1);
+    const parts = base.split("/").slice(0, -1);
+    for (const p of target.split("/")) { if (p === "..") parts.pop(); else if (p !== ".") parts.push(p); }
+    return parts.join("/");
+  };
+  const relsPath = (p) => { const i = p.lastIndexOf("/"); return p.slice(0, i + 1) + "_rels/" + p.slice(i + 1) + ".rels"; };
+  async function readRels(zip, partPath) {
+    const f = zip.file(relsPath(partPath));
+    const m = new Map();
+    if (!f) return m;
+    for (const r of kids(parseXml(await f.async("string")), "Relationship")) m.set(r.getAttribute("Id"), { type: r.getAttribute("Type") || "", target: joinPath(partPath, r.getAttribute("Target") || "") });
+    return m;
+  }
+  // 칸 글자: 공유 문자열·직접 문자열·숫자 (rPh = 일본어 읽기 표기는 뺀다)
+  const runText = (el) => kids(el, "t").filter((t) => !(t.parentNode && t.parentNode.localName === "rPh")).map((t) => t.textContent).join("");
+  function cellText(c, sst) {
+    const t = c.getAttribute("t") || "n";
+    const v = kids(c, "v")[0];
+    if (t === "inlineStr") { const is = kids(c, "is")[0]; return is ? runText(is) : ""; }
+    if (!v) return "";
+    const s = v.textContent;
+    if (t === "s") return sst[+s] ?? "";
+    if (t === "b") return s === "1" ? "TRUE" : "FALSE";
+    return s;
+  }
+  const splitRef = (ref) => { const m = /^([A-Z]+)(\d+)$/.exec(ref); return m ? { col: m[1], row: +m[2] } : null; };
+  const colNum = (L) => [...L].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+
+  function readSheet(ws) {
+    const doc = parseXml(ws.xml);
+    const cells = new Map();
+    let lastRow = 0;
+    for (const c of kids(doc, "c")) {
+      const ref = c.getAttribute("r"); if (!ref) continue;
+      const p = splitRef(ref); if (!p) continue;
+      cells.set(ref, cellText(c, book.sst));
+      // Range.End(xlUp): 값·수식이 있는 칸을 '차 있음'으로 본다
+      if (p.col === "E" && (kids(c, "v").length || kids(c, "is").length || kids(c, "f").length) && p.row > lastRow) lastRow = p.row;
+    }
+    return { cells, lastRow };
+  }
+
+  async function openBook(file) {
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    if (ext !== "xlsx" && ext !== "xlsm") return msg("엑셀(.xlsx·.xlsm) 파일만 열 수 있습니다.\n(.xls는 엑셀에서 '다른 이름으로 저장' → .xlsx로 바꿔 주세요)");
+    if (hasEdits() && !confirm("저장하지 않은 입력이 있습니다. 새 엑셀을 열까요?")) return;
+    setStatus("엑셀 읽는 중...");
+    try {
+      await loadScript(JSZIP_URL);
+      const zip = await JSZip.loadAsync(await file.arrayBuffer());
+      const root = await readRels(zip, "");
+      let wbPath = null;
+      for (const r of root.values()) if (/\/officeDocument$/.test(r.type)) wbPath = r.target;
+      if (!wbPath || !zip.file(wbPath)) throw new Error("엑셀 통합 문서를 찾지 못했습니다");
+      const wbDoc = parseXml(await zip.file(wbPath).async("string"));
+      const rels = await readRels(zip, wbPath);
+      let sst = [];
+      for (const r of rels.values()) if (/\/sharedStrings$/.test(r.type) && zip.file(r.target)) sst = kids(parseXml(await zip.file(r.target).async("string")), "si").map(runText);
+      const all = kids(wbDoc, "sheet").map((s) => {
+        const rid = s.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || s.getAttribute("r:id");
+        const r = rels.get(rid);
+        return { name: s.getAttribute("name"), path: r && r.target, isWs: !!(r && /\/worksheet$/.test(r.type) && zip.file(r.target)) };
+      });
+      const worksheets = [];
+      for (const s of all) if (s.isWs) worksheets.push({ name: s.name, path: s.path, xml: await zip.file(s.path).async("string") });
+      if (!worksheets.length) throw new Error("워크시트가 없습니다");
+      const view = kids(wbDoc, "workbookView")[0];
+      const act = all[+(view && view.getAttribute("activeTab")) || 0];
+      const activeIdx = Math.max(0, worksheets.findIndex((w) => act && w.path === act.path));
+      book = { name: file.name, ext, zip, worksheets, sst, activeIdx };
+      edits.clear();
+      // 키워드: 첫 번째 시트 A2 제목에서 (매크로 GetFilterKeyword)
+      const title = C.vTrim(readSheetOnce(worksheets[0]).cells.get("A2") || "");
+      $("kw").value = C.extractKeywordFromTitle(title);
+      $("titleHint").textContent = title ? `A2 제목: ${title} → 위 낱말이 과정명에 들어간 이수증만 입력합니다 (다르면 고치세요)` : "A2 제목이 비어 있습니다. 과정명에 들어가는 낱말을 직접 넣으세요.";
+      const sel = $("sheetSel");
+      sel.innerHTML = worksheets.map((w, i) => `<option value="${i}">${esc(w.name)}</option>`).join("");
+      sel.value = String(activeIdx);
+      sel.hidden = $("sheetLbl").hidden = worksheets.length < 2;
+      $("log").tBodies[0].innerHTML = ""; $("logSub").textContent = "";
+      selectSheet(activeIdx);
+    } catch (e) {
+      book = null; cur = null; render();
+      setStatus("엑셀을 열지 못했습니다", true);
+      msg("엑셀을 열지 못했습니다:\n" + e.message);
+    }
+  }
+  function readSheetOnce(ws) { return readSheet(ws); }
+  function selectSheet(i) {
+    cur = { idx: i, ...readSheet(book.worksheets[i]) };
+    const n = cur.lastRow >= 5 ? cur.lastRow - 4 : 0;
+    setStatus(`${book.name} · ${book.worksheets[i].name} · 성명 칸 ${n}행` + (n ? ` (E5~E${cur.lastRow})` : " — 5행부터 E열(성명)이 비어 있습니다"), !n);
+    render();
+  }
+  $("sheetSel").onchange = (e) => selectSheet(+e.target.value);
+
+  const sheetEdits = () => { const p = book.worksheets[cur.idx].path; if (!edits.has(p)) edits.set(p, new Map()); return edits.get(p); };
+  const hasEdits = () => [...edits.values()].some((m) => m.size);
+  const shown = (ref) => { const m = book && edits.get(book.worksheets[cur.idx].path); return m && m.has(ref) ? m.get(ref) : cur.cells.get(ref) ?? ""; };
+
+  function render() {
+    const g = $("grid");
+    $("btnSave").disabled = !book;
+    $("btnUndo").disabled = !hasEdits();
+    if (!book || !cur) { g.hidden = true; $("gridEmpty").hidden = false; $("gridTitle").textContent = "이수현황"; $("gridSub").textContent = ""; return; }
+    $("gridEmpty").hidden = true; g.hidden = false;
+    $("gridTitle").textContent = book.worksheets[cur.idx].name;
+    const m = edits.get(book.worksheets[cur.idx].path) || new Map();
+    $("gridSub").textContent = m.size ? `· 이번에 채운 칸 ${m.size}개 (노란 칸)` : "";
+    g.tHead.innerHTML = "<tr><th>행</th>" + COLS.map((L) => `<th title="${L}열">${esc(cur.cells.get(L + "4") || L)}</th>`).join("") + "</tr>";
+    const last = Math.max(cur.lastRow, 4);
+    let h = "";
+    for (let r = 5; r <= last; r++) {
+      h += `<tr id="r${r}"><td class="rn">${r}</td>`;
+      for (const L of COLS) {
+        const ref = L + r, isNew = m.has(ref), v = shown(ref);
+        h += `<td${isNew ? ' class="new"' : ""} title="${esc(v)}${isNew ? esc(` (원래: ${cur.cells.get(ref) || "빈칸"})`) : ""}">${esc(v)}</td>`;
+      }
+      h += "</tr>";
+    }
+    g.tBodies[0].innerHTML = h || `<tr><td colspan="11" class="empty">5행부터 E열(성명)에 이름을 넣은 엑셀이어야 합니다.</td></tr>`;
+  }
+  function flashRow(r) {
+    const tr = $("r" + r); if (!tr) return;
+    if (lastFlash) lastFlash.classList.remove("flash");
+    tr.classList.add("flash"); lastFlash = tr;
+    tr.scrollIntoView({ block: "center" });
+  }
+
+  // ---------------------------------------------------------------- PDF → 줄 (pdftotext -raw 와 같은 줄 나눔)
+  async function pdfLines(file) {
+    const pdfjs = await getPdfjs();
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), cMapUrl: PDFJS + "cmaps/", cMapPacked: true, standardFontDataUrl: PDFJS + "standard_fonts/" }).promise;
+    const lines = [];
+    try {
+      for (let p = 1; p <= doc.numPages; p++) {
+        const page = await doc.getPage(p);
+        lines.push(...C.itemsToLines((await page.getTextContent()).items));
+        page.cleanup();
+      }
+    } finally { doc.destroy(); }
+    return lines;
+  }
+
+  function addLog(cls, file, name, course, result, row) {
+    const tr = document.createElement("tr");
+    tr.className = cls;
+    tr.innerHTML = `<td>${esc(file)}</td><td>${esc(name)}</td><td>${esc(course)}</td><td>${esc(result)}</td>`;
+    if (row) tr.onclick = () => flashRow(row);
+    $("log").tBodies[0].appendChild(tr);
+  }
+
+  async function addPdfs(files) {
+    files = files.filter((f) => /\.pdf$/i.test(f.name));
+    if (!files.length) return;
+    if (!book) return msg("먼저 [1. 이수현황 엑셀 열기]로 이수현황 엑셀을 여세요.\n(양식이 없으면 [빈 양식 받기]로 받아 5행부터 성명을 채운 뒤 여세요)");
+    const keyword = C.vTrim($("kw").value);
+    if (keyword === "") { $("kw").focus(); return msg("취소되었습니다.\n(필터 키워드가 비어 있습니다. 과정명에 들어가는 낱말을 넣으세요)"); }
+    let matched = 0, skipKw = 0, noName = 0;
+    const failed = [], noText = [];
+    const ed = sheetEdits();
+    const names = [];
+    for (let r = 5; r <= cur.lastRow; r++) names.push({ row: r, text: cur.cells.get("E" + r) ?? "" });
+    $("log").tBodies[0].innerHTML = "";
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      setStatus(`PDF 읽는 중... (${i + 1}/${files.length}) ${f.name}`);
+      prog(i / files.length);
+      let lines;
+      try { lines = await pdfLines(f); }
+      catch (e) {
+        if (/불러오지 못했습니다/.test(e.message)) { prog(0); setStatus(e.message, true); return msg(e.message); }
+        failed.push(`  - ${f.name} (텍스트 추출 실패)`); addLog("fail", f.name, "", "", "텍스트 추출 실패"); continue;
+      }
+      if (!lines.length) { noText.push(`  - ${f.name}`); addLog("fail", f.name, "", "", "글자 없음 (스캔본)"); continue; }
+      let recs;
+      try { recs = C.parseText(lines.join("\n"), keyword); }
+      catch (e) { failed.push(`  - ${f.name} (처리 중 오류: ${e.message})`); addLog("fail", f.name, "", "", "처리 중 오류"); continue; }
+      if (!recs.length) addLog("skip", f.name, "", "", "성명을 찾지 못함 (이수증 양식이 아님)");
+      for (const rec of recs) {
+        if (rec.skip === "keyword") { skipKw++; addLog("skip", f.name, rec.name, rec.course, "키워드 불일치로 제외"); continue; }
+        if (cur.lastRow < 5) { addLog("miss", f.name, rec.name, rec.course, "시트 5행 아래에 성명이 없음"); continue; } // 매크로도 세지 않고 넘어간다
+        const row = C.findName(names, rec.name);
+        if (!row) { noName++; addLog("miss", f.name, rec.name, rec.course, "시트에서 이름을 찾지 못함"); continue; }
+        // 매크로 순서: I(이수번호) → G(과정명) → F(이수기관) → J(이수일자)
+        for (const L of ["I", "G", "F", "J"]) if (L in rec.fill) ed.set(L + row, rec.fill[L]);
+        matched++;
+        addLog("ok", f.name, rec.name, rec.fill.G, `${row}행 입력`, row);
+      }
+    }
+    prog(1); setTimeout(() => prog(0), 1200);
+    render();
+    setStatus(`처리 완료 — 입력 ${matched}건 · 제외 ${skipKw}건 · 이름 없음 ${noName}건`);
+    $("logSub").textContent = `· PDF ${files.length}개`;
+    let s = "처리 완료\n" +
+      `- 매칭 및 입력: ${matched}건\n` +
+      `- 과정명 키워드 불일치로 제외: ${skipKw}건\n` +
+      `- 시트에서 이름을 찾지 못함: ${noName}건`;
+    if (failed.length) s += "\n\n다음 파일은 처리하지 못했습니다:\n" + failed.join("\n");
+    if (noText.length) s += "\n\n다음 파일은 글자가 없습니다 (스캔본은 읽을 수 없습니다):\n" + noText.join("\n");
+    if (matched) s += "\n\n노란 칸을 확인한 뒤 [3. 결과 엑셀 저장]을 누르세요.";
+    msg(s);
+  }
+
+  // ---------------------------------------------------------------- 저장: 원본 파일에서 고친 칸만 바꿔 쓴다 (서식·목록·매크로 그대로)
+  function applyEdits(xml, map) {
+    const doc = parseXml(xml);
+    const NS = doc.documentElement.namespaceURI;
+    const sd = doc.getElementsByTagNameNS(NS, "sheetData")[0];
+    if (!sd) throw new Error("시트 구조를 읽지 못했습니다");
+    const rowEls = new Map(Array.from(sd.childNodes).filter((n) => n.localName === "row").map((r) => [+r.getAttribute("r"), r]));
+    for (const [ref, val] of map) {
+      const { row, col } = splitRef(ref);
+      let rowEl = rowEls.get(row);
+      if (!rowEl) {
+        rowEl = doc.createElementNS(NS, "row"); rowEl.setAttribute("r", String(row));
+        const after = Array.from(sd.childNodes).find((n) => n.localName === "row" && +n.getAttribute("r") > row);
+        sd.insertBefore(rowEl, after || null); rowEls.set(row, rowEl);
+      }
+      const cs = Array.from(rowEl.childNodes).filter((n) => n.localName === "c");
+      let c = cs.find((n) => n.getAttribute("r") === ref);
+      if (!c) {
+        c = doc.createElementNS(NS, "c"); c.setAttribute("r", ref);
+        const rs = rowEl.getAttribute("s"); if (rs && rowEl.getAttribute("customFormat") === "1") c.setAttribute("s", rs);
+        const after = cs.find((n) => { const p = splitRef(n.getAttribute("r") || ""); return p && colNum(p.col) > colNum(col); });
+        rowEl.insertBefore(c, after || Array.from(rowEl.childNodes).find((n) => n.localName === "extLst") || null);
+      }
+      while (c.firstChild) c.removeChild(c.firstChild);
+      for (const a of ["t", "cm", "vm", "ph"]) c.removeAttribute(a);
+      if (val !== "") {
+        c.setAttribute("t", "inlineStr");
+        const is = doc.createElementNS(NS, "is"), t = doc.createElementNS(NS, "t");
+        t.textContent = val;
+        if (/^\s|\s$/.test(val)) t.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve");
+        is.appendChild(t); c.appendChild(is);
+      }
+    }
+    let out = new XMLSerializer().serializeToString(doc);
+    if (!/^<\?xml/.test(out)) out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + out;
+    return out;
+  }
+  async function buildBlob() {
+    for (const ws of book.worksheets) {
+      const m = edits.get(ws.path);
+      book.zip.file(ws.path, m && m.size ? applyEdits(ws.xml, m) : ws.xml);
+    }
+    const mime = book.ext === "xlsm" ? "application/vnd.ms-excel.sheet.macroEnabled.12" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    return book.zip.generateAsync({ type: "blob", mimeType: mime, compression: "DEFLATE", compressionOptions: { level: 6 } });
+  }
+  async function saveBlob(blob, name, desc, mime, ext) {
+    if (window.showSaveFilePicker) {
+      let h;
+      try { h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: desc, accept: { [mime]: ["." + ext] } }] }); }
+      catch (e) { if (e.name === "AbortError") return null; h = null; }
+      if (h) { const w = await h.createWritable(); await w.write(blob); await w.close(); return h.name; }
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    return "";
+  }
+  $("btnSave").onclick = async () => {
+    if (!book) return;
+    if (!hasEdits() && !confirm("이번에 채운 칸이 없습니다. 그래도 저장할까요?")) return;
+    $("btnSave").disabled = true;
+    try {
+      const blob = await buildBlob();
+      const r = await saveBlob(blob, book.name, "Excel", blob.type, book.ext);
+      if (r === null) return;
+      savedSnapshot = snapshot();
+      msg("저장했습니다." + (r ? `\n\n파일: ${r}` : `\n\n(다운로드 폴더: ${book.name})`) + (book.ext === "xlsm" ? "\n\n원래 파일의 서식·목록·매크로 단추는 그대로 남아 있습니다." : ""));
+    } catch (e) { msg("저장 중 오류:\n" + e.message); }
+    finally { $("btnSave").disabled = !book; }
+  };
+  $("btnUndo").onclick = () => {
+    if (!hasEdits() || !confirm("이번에 채운 칸을 모두 지우고 엑셀을 처음 연 상태로 되돌릴까요?")) return;
+    edits.clear(); $("log").tBodies[0].innerHTML = ""; $("logSub").textContent = ""; render();
+    setStatus("입력을 모두 취소했습니다");
+  };
+  $("btnBlank").onclick = async () => {
+    const bin = atob(BLANK_B64), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    await saveBlob(new Blob([u8], { type: mime }), "교육결과(증빙자료)_양식.xlsx", "Excel", mime, "xlsx");
+  };
+
+  // ---------------------------------------------------------------- 파일 고르기·끌어 놓기
+  $("pickX").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) openBook(f); };
+  $("pickP").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; addPdfs(fs); };
+  let dragN = 0;
+  addEventListener("dragenter", (e) => { e.preventDefault(); dragN++; document.body.classList.add("drop"); });
+  addEventListener("dragleave", () => { if (--dragN <= 0) { dragN = 0; document.body.classList.remove("drop"); } });
+  addEventListener("dragover", (e) => e.preventDefault());
+  addEventListener("drop", async (e) => {
+    e.preventDefault(); dragN = 0; document.body.classList.remove("drop");
+    const fs = [...e.dataTransfer.files];
+    const x = fs.find((f) => /\.(xlsx|xlsm)$/i.test(f.name));
+    if (x) await openBook(x);
+    const p = fs.filter((f) => /\.pdf$/i.test(f.name));
+    if (p.length) await addPdfs(p);
+    if (!x && !p.length && fs.length) msg("이수현황 엑셀(.xlsx·.xlsm)이나 이수증 PDF를 놓아 주세요.");
+  });
+  let savedSnapshot = "";
+  const snapshot = () => JSON.stringify([...edits].map(([k, m]) => [k, [...m]]));
+  addEventListener("beforeunload", (e) => { if (hasEdits() && snapshot() !== savedSnapshot) { e.preventDefault(); e.returnValue = ""; } });
+
+  window.__edu = { get book() { return book; }, get cur() { return cur; }, edits, buildBlob, applyEdits }; // 점검용
+  render();
+})();
+</script>
+<script>
+(function () {
+  var APP_ID = '교육결과증빙', APP_VER = '1.0.0';
+  var URL = 'https://ttruepotato.github.io/version.json';
+  function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
+  function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
+  if (!window.fetch) return;
+  fetch(URL + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    var i = j[APP_ID]; if (!i || !newer(i.version, APP_VER)) return;
+    var bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#fff3bf;color:#222;border-bottom:2px solid #222;padding:8px 14px;font:14px "맑은 고딕",sans-serif;display:flex;gap:12px;align-items:center';
+    bar.innerHTML = '<b>새 버전이 있습니다</b><span>' + APP_VER + ' → ' + i.version + (i.notes ? ' · ' + String(i.notes).replace(/[<>&]/g, '') : '') + '</span>';
+    var a = document.createElement('a'); a.href = i.page || i.download; a.target = '_blank'; a.textContent = '최신판 열기/받기'; a.style.cssText = 'font-weight:bold;color:#1c4fd8';
+    var x = document.createElement('button'); x.textContent = '닫기'; x.style.cssText = 'margin-left:auto'; x.onclick = function () { bar.remove(); };
+    bar.appendChild(a); bar.appendChild(x); document.body.appendChild(bar);
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>
