@@ -30,9 +30,9 @@
     "notes": ""
   },
   "물품조회웹": {
-    "version": "1.0.0",
+    "version": "1.0.1",
     "page": "https://lovephj5864-ops.github.io/work-tools/물품조회.html",
-    "notes": ""
+    "notes": "사진 안 나올 때 이유 표시, 사진 서버 막히면 중계로 표시, 설정에 연결 시험"
   },
   "의회용": {
     "version": "1.0.0",

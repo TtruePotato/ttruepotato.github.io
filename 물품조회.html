@@ -99,7 +99,8 @@
   <div id="keyState" style="font-weight:800;color:var(--teal);margin-top:8px"></div>
   <input type="password" id="keyIn" autocomplete="off">
   <div class="hint">↑ 새로 발급받은 키를 여기에 붙여넣고 저장하세요. (비워두고 저장하면 저장된 키를 지웁니다)</div>
-  <div class="btns"><button class="b-teal" id="keySave">💾 저장</button><button id="keyClose">닫기</button></div>
+  <div class="btns"><button id="keyTest">🔌 연결 시험</button><button class="b-teal" id="keySave">💾 저장</button><button id="keyClose">닫기</button></div>
+  <div id="testOut" style="white-space:pre-line;font-size:13px;font-weight:700"></div>
   <hr>
   <b style="color:var(--teal)">📌 인증키 발급 방법</b>
   <div class="guide">1. 공공데이터포털(data.go.kr) 접속 후 회원가입/로그인
@@ -416,6 +417,7 @@
     tb.textContent = "";
     $("gridWrap").scrollTop = 0;
     const myGen = ++gen;
+    photoErr.img = 0; photoErr.direct = 0;
     const cols = shownCols();
     const jobs = [];
     list.forEach((r, idx) => {
@@ -434,11 +436,42 @@
         const [pid, box] = jobs[k++];
         const url = await imageUrl(pid);
         if (myGen !== gen) return;
-        if (url) { const img = new Image(); img.onload = () => { box.textContent = ""; box.appendChild(img); }; img.onerror = () => { box.textContent = "(사진없음)"; }; img.src = url; }
+        if (url) showPhoto(box, url);
         else box.textContent = "(사진없음)";
       }
     };
-    for (let w = 0; w < MAX_WORKERS; w++) worker();
+    Promise.all(Array.from({ length: MAX_WORKERS }, worker)).then(() => { if (myGen === gen) reportPhotoProblem(); });
+  }
+  // 사진을 바로 못 받으면(사내망이 조달청 사진 서버 7073 포트를 막는 경우 등) 서울 중계로 한 번 더 받는다
+  const viaRelay = new Set();
+  function showPhoto(box, url) {
+    const img = new Image();
+    let relayTried = viaRelay.has(url);
+    img.onload = () => { box.textContent = ""; box.appendChild(img); };
+    img.onerror = () => {
+      if (!relayTried) { relayTried = true; photoErr.direct++; viaRelay.add(url); img.src = IMG_RELAY + encodeURIComponent(url); return; }
+      photoErr.img++; box.textContent = "(사진없음)";
+    };
+    img.src = relayTried ? IMG_RELAY + encodeURIComponent(url) : url;
+  }
+  // 사진이 안 나올 때 이유를 맨 위 상태줄에 보여 준다
+  const photoErr = { api: "", img: 0, direct: 0 };
+  function reportPhotoProblem() {
+    setTimeout(() => {
+      if (!API_KEY) return setStatus(`DB 로드 완료 (${rows.length}건) · ⚠️ 인증키가 없어 사진을 못 불러옵니다 (⚙️ 설정)`, true);
+      if (photoErr.api) setStatus(`DB 로드 완료 (${rows.length}건) · ⚠️ 사진 조회 실패: ${photoErr.api}`, true);
+      else if (photoErr.img) setStatus(`DB 로드 완료 (${rows.length}건) · ⚠️ 조달청 사진 서버에 접속이 안 됩니다 (${photoErr.img}건)`, true);
+      else setStatus(`DB 로드 완료 (${rows.length}건)`);
+    }, 4000);
+  }
+  // API 오류 응답을 알기 쉬운 말로
+  function apiErrorText(status, j) {
+    const h = (j && j.OpenAPI_ServiceResponse && j.OpenAPI_ServiceResponse.cmmMsgHeader) || {};
+    const code = h.returnAuthMsg || h.errMsg || ((j && j.response && j.response.header) || {}).resultMsg || "";
+    if (/NOT_REGISTERED|UNREGISTERED|SERVICE_KEY|키/i.test(code) || status === 401 || status === 403)
+      return `인증키가 맞지 않거나 아직 승인 전입니다 (${code || "HTTP " + status}). '조달청 물품목록정보서비스'에 활용신청한 일반 인증키(Encoding)인지 확인하세요`;
+    if (/LIMITED|EXCEED|TRAFFIC/i.test(code) || status === 429) return `오늘 호출 한도를 넘었습니다 (${code || status})`;
+    return code || "HTTP " + status;
   }
   // 인증키는 '일반 인증키(Encoding)'를 그대로 붙인다(exe와 같음). 디코딩 키를 넣었으면 대신 인코딩한다.
   const keyParam = () => (/%[0-9A-Fa-f]{2}/.test(API_KEY) ? API_KEY : encodeURIComponent(API_KEY));
@@ -448,11 +481,21 @@
     if (API_KEY && pid) {
       try {
         const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 8000);
-        const j = await (await fetch(`${API_BASE_URL}?serviceKey=${keyParam()}&pageNo=1&numOfRows=1&prdctIdntNo=${encodeURIComponent(pid)}&type=json`, { signal: ctl.signal })).json();
+        const r = await fetch(`${API_BASE_URL}?serviceKey=${keyParam()}&pageNo=1&numOfRows=1&prdctIdntNo=${encodeURIComponent(pid)}&type=json`, { signal: ctl.signal });
+        const text = await r.text();
         clearTimeout(tm);
-        const items = ((j.response || {}).body || {}).items || [];
-        if (items.length) url = items[0].prdctImgLrge || items[0].imageUrl || null;
-      } catch (e) { url = undefined; }
+        let j = null; try { j = JSON.parse(text); } catch (e) { /* XML 오류 응답 */ }
+        const ok = r.ok && j && j.response && (!j.response.header || ["00", "0", undefined].includes(j.response.header.resultCode));
+        if (!ok) {
+          const m = /<returnAuthMsg>([^<]*)<|<errMsg>([^<]*)</.exec(text);
+          photoErr.api = apiErrorText(r.status, j || (m ? { OpenAPI_ServiceResponse: { cmmMsgHeader: { returnAuthMsg: m[1] || m[2] } } } : null));
+          url = undefined;
+        } else {
+          photoErr.api = "";
+          const items = (j.response.body || {}).items || [];
+          if (items.length) url = items[0].prdctImgLrge || items[0].imageUrl || null;
+        }
+      } catch (e) { url = undefined; photoErr.api = e.name === "AbortError" ? "조달청 API 응답이 없습니다 (시간 초과)" : "조달청 API(apis.data.go.kr)에 접속이 안 됩니다 — 인터넷·사내망 차단 확인"; }
     }
     if (url !== undefined) imgUrlCache.set(pid, url);
     return url || null;
@@ -482,17 +525,36 @@
   // ---------------------------------------------------------------- 설정 (인증키)
   function openSettings() {
     $("keyState").textContent = API_KEY ? "✅ 인증키 설정됨" : "⚠️ 인증키 없음 - 사진/상세정보 조회를 하려면 키를 넣어 주세요";
-    $("keyIn").value = "";
+    $("keyIn").value = ""; $("testOut").textContent = "";
     $("dlgSet").showModal();
   }
   $("btnSettings").onclick = openSettings;
   $("keyClose").onclick = () => $("dlgSet").close();
   $("keySave").onclick = () => {
-    const k = $("keyIn").value.trim();
+    const k = $("keyIn").value.replace(/\s+/g, "").replace(/^["']+|["']+$/g, "");
     if (!k) { localStorage.removeItem(KEY_STORE); API_KEY = ""; $("dlgSet").close(); imgUrlCache.clear(); return msg("저장된 키를 지웠습니다."); }
-    API_KEY = k; localStorage.setItem(KEY_STORE, k); imgUrlCache.clear();
-    $("dlgSet").close(); msg("인증키를 저장했습니다.");
+    API_KEY = k; localStorage.setItem(KEY_STORE, k); imgUrlCache.clear(); photoErr.api = "";
+    $("dlgSet").close(); msg("인증키를 저장했습니다.\n설정 창의 [🔌 연결 시험]으로 사진이 받아지는지 확인할 수 있습니다.");
     if (filtered.length) updatePageView();
+  };
+  // 연결 시험: 인증키 → 조달청 API → 사진(바로/중계) 순서로 어디서 막히는지 보여 준다
+  $("keyTest").onclick = async () => {
+    const out = $("testOut");
+    if (!API_KEY) { out.textContent = "⚠️ 저장된 인증키가 없습니다. 위에 붙여넣고 [💾 저장] 먼저 하세요."; return; }
+    out.textContent = "시험 중...";
+    const pid = filtered.length ? extractPrdctId(filtered[0]) : "22820391";
+    imgUrlCache.delete(pid); photoErr.api = "";
+    const url = await imageUrl(pid);
+    const lines = [];
+    if (photoErr.api) { out.textContent = "① 조달청 API: ❌ " + photoErr.api; return; }
+    lines.push("① 조달청 API: ✅ 응답 정상 (물품 " + pid + ")");
+    if (!url) { lines.push("② 이 물품은 조달청에 사진이 없습니다. 다른 물품으로 검색한 뒤 다시 시험해 보세요."); out.textContent = lines.join("\n"); return; }
+    const load = (src) => new Promise((res) => { const im = new Image(); const t = setTimeout(() => res(false), 10000); im.onload = () => { clearTimeout(t); res(true); }; im.onerror = () => { clearTimeout(t); res(false); }; im.src = src + (src.includes("?") ? "&" : "?") + "t=" + Date.now(); });
+    const direct = await load(url), relay = await load(IMG_RELAY + encodeURIComponent(url));
+    lines.push("② 사진 서버 직접: " + (direct ? "✅" : "❌ (사내망이 img.g2b.go.kr:7073을 막는 듯)"));
+    lines.push("③ 사진 중계 서버: " + (relay ? "✅" : "❌ (vercel.app 접속 차단 또는 중계 서버 문제)"));
+    lines.push(direct || relay ? "→ 사진이 나와야 정상입니다." : "→ 이 네트워크에서는 사진을 받을 수 없습니다. 다른 네트워크(휴대폰 테더링 등)에서 시험해 보세요.");
+    out.textContent = lines.join("\n");
   };
 
   // ---------------------------------------------------------------- 엑셀 출력 (사진 포함)
@@ -604,7 +666,7 @@
 </script>
 <script>
 (function () {
-  var APP_ID = '물품조회웹', APP_VER = '1.0.0';
+  var APP_ID = '물품조회웹', APP_VER = '1.0.1';
   var URL = 'https://lovephj5864-ops.github.io/work-tools/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
