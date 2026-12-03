@@ -42,15 +42,15 @@
     "notes": ""
   },
   "재택일지검증기": {
-    "version": "1.0.0",
-    "download": "https://github.com/lovephj5864-ops/work-tools/releases/download/jaetaek-checker-v1.0.0/jaetaek-checker.exe",
+    "version": "1.0.1",
+    "download": "https://github.com/lovephj5864-ops/work-tools/releases/download/jaetaek-checker-v1.0.1/jaetaek-checker.exe",
     "page": "https://github.com/lovephj5864-ops/work-tools/releases",
-    "notes": ""
+    "notes": "hwpx를 스캔본으로 잘못보던 오류 수정"
   },
   "물품조회": {
-    "version": "1.0.0",
-    "download": "https://github.com/lovephj5864-ops/work-tools/releases/download/mulpoom-v1.0.0/mulpoom.exe",
+    "version": "1.0.1",
+    "download": "https://github.com/lovephj5864-ops/work-tools/releases/download/mulpoom-v1.0.1/mulpoom.exe",
     "page": "https://github.com/lovephj5864-ops/work-tools/releases",
-    "notes": ""
+    "notes": "조달청 API 주소"
   }
 }
