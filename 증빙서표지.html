@@ -2570,6 +2570,7 @@ function buildSideStrip(dxMm, xScale, data){
 }
 
 const SCHOOL_SUFFIXES = ['교육지원청','교육청','초등학교','고등학교','중학교','유치원','특수학교','학교'];
+const ORG_SUFFIXES = ['평가정보원','연구정보원','정보원','연구원','연수원','교육원','수련원','도서관','과학관','박물관','체험관','센터'];
 // 옆표지처럼 좁은 칸에는 도 이름을 뺀 기관명 (충청남도보령교육지원청 → 보령교육지원청)
 function shortOrg(name){ return String(name||'').trim().replace(/^[가-힣]{2,3}도(?=[가-힣]{2,}교육(지원)?청$)/, ''); }
 function splitSchoolName(name){
@@ -2578,8 +2579,15 @@ function splitSchoolName(name){
       return { prefix: name.slice(0, name.length-suf.length), suffix: suf };
     }
   }
-  // fallback for names that don't match a known suffix: first 2 chars / rest
-  return { prefix: name.slice(0,2), suffix: name.slice(2) };
+  // 학교·교육청이 아닌 기관(교육과정평가정보원 등): 기관 꼬리말에서 나눔 → 교육과정 / 평가정보원
+  for(const suf of ORG_SUFFIXES){
+    if(name.endsWith(suf) && name.length>suf.length){
+      return { prefix: name.slice(0, name.length-suf.length), suffix: suf };
+    }
+  }
+  // 그 밖의 이름은 가운데에서 나눔(윗줄이 같거나 한 글자 짧게)
+  const h = Math.floor(name.length/2);
+  return { prefix: name.slice(0,h), suffix: name.slice(h) };
 }
 
 // evenly space N characters across the strip's content column (matches original hand-placed spacing)
@@ -3281,7 +3289,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(curM
 <!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
 <script>
 (function () {
-  var APP_ID = '증빙서표지', APP_VER = '1.0.0';
+  var APP_ID = '증빙서표지', APP_VER = '1.0.1';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
