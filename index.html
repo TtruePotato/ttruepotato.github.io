@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>업무 도구 모음</title>
+<style>
+  body { font: 15px/1.6 "맑은 고딕", "Malgun Gothic", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; color: #222; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 17px; margin-top: 32px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 8px 6px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
+  th { font-weight: normal; color: #666; font-size: 13px; }
+  .ver { color: #666; font-size: 13px; white-space: nowrap; }
+  p.note { color: #555; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>업무 도구 모음</h1>
+<p class="note">웹 도구는 이 주소로 열면 항상 최신판입니다. 파일로 받아 쓰는 경우에도 새 버전이 나오면 화면 위에 안내가 뜹니다.</p>
+
+<h2>웹 도구 (브라우저에서 바로 사용)</h2>
+<table id="web">
+  <tr><th>도구</th><th>설명</th><th>버전</th></tr>
+  <tr><td><a href="증빙서표지.html">증빙서표지</a></td><td>계약·지출 증빙서 간지, 앞면·옆면 표지 만들기</td><td class="ver" data-id="증빙서표지"></td></tr>
+  <tr><td><a href="수당여비정산.html">수당여비정산</a></td><td>수당·여비 산정, 지급 파일·등록부·기안문 만들기</td><td class="ver" data-id="수당여비정산"></td></tr>
+  <tr><td><a href="집행실적안내.html">집행실적안내</a></td><td>예산 집행실적(102-B·102-C) 불러와 부서·담당자별로 보기</td><td class="ver" data-id="집행실적안내"></td></tr>
+  <tr><td><a href="세출각목증감비교.html">세출각목증감비교</a></td><td>세출 각목 PDF로 본예산·추경 증감 비교</td><td class="ver" data-id="세출각목증감비교"></td></tr>
+</table>
+
+<h2>PC 프로그램 (exe)</h2>
+<p class="note">처음 한 번만 받으면 됩니다. 실행할 때 새 버전이 있으면 업데이트할지 묻고, 자동으로 바꾼 뒤 다시 실행합니다. 받은 파일 이름은 원하는 대로 바꿔도 됩니다.</p>
+<table>
+  <tr><th>프로그램</th><th>설명</th><th>버전</th></tr>
+  <tr><td><a href="https://github.com/lovephj5864-ops/work-tools/releases/download/uihoe-v1.0.0/uihoe.exe" data-dl="의회용">의회용</a></td><td>PDF·HWPX 예산서 검색 뷰어</td><td class="ver" data-id="의회용"></td></tr>
+  <tr><td><a href="https://github.com/lovephj5864-ops/work-tools/releases/download/budget-reorder-v1.0.0/budget-reorder.exe" data-dl="예산편성재정렬도구">예산편성재정렬도구</a></td><td>세출요구서·사업설명서 재정렬과 검토</td><td class="ver" data-id="예산편성재정렬도구"></td></tr>
+</table>
+<p class="note">Windows가 "PC 보호" 창을 띄우면 [추가 정보] → [실행]을 누르세요.</p>
+
+<script>
+fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
+  document.querySelectorAll('[data-id]').forEach(td => { const i = j[td.dataset.id]; if (i) td.textContent = 'v' + i.version; });
+  document.querySelectorAll('[data-dl]').forEach(a => { const i = j[a.dataset.dl]; if (i && i.download) a.href = i.download; });
+}).catch(() => {});
+</script>
+</body>
+</html>

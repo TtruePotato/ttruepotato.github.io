@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>세출각목 2레벨 증감 비교</title>
+<script id="saved-state" type="application/json">null</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#fff; --line:#e2e5ea; --line2:#eef0f3; --ink:#1d2330; --sub:#5b6475; --mute:#8a93a3;
+  --up:#c62828; --upbg:#fdecec; --down:#1d5fc4; --downbg:#e8f0fc; --acc:#24324a; --sel:#fff7d6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Pretendard,"Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;display:flex}
+button{font:inherit;cursor:pointer}
+/* 좌측 */
+aside{width:330px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100vh}
+.brand{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.brand h1{margin:0;font-size:17px;font-weight:700}
+.brand p{margin:4px 0 0;color:var(--sub);font-size:12.5px}
+.side{padding:16px 20px;overflow:auto;flex:1}
+#drop{border:2px dashed #c3c9d3;border-radius:10px;padding:26px 14px;text-align:center;color:var(--sub);cursor:pointer;transition:.15s;background:#fafbfc}
+#drop.over{border-color:var(--acc);background:#eef1f6;color:var(--ink)}
+#drop b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:4px}
+#drop small{font-size:12px;color:var(--mute)}
+.files{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.file{border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:12.5px;position:relative}
+.file .role{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:4px;background:#eef0f3;color:var(--sub);margin-bottom:3px}
+.file.base .role{background:var(--acc);color:#fff}
+.file .fn{word-break:break-all;color:var(--ink)}
+.file .meta{color:var(--mute);font-size:11.5px;margin-top:2px}
+.file .x{position:absolute;right:6px;top:5px;border:0;background:none;color:var(--mute);font-size:15px;line-height:1;padding:2px 4px}
+.file .x:hover{color:var(--up)}
+.file.ignored{opacity:.55}
+.status{margin-top:16px;border-radius:8px;padding:11px 12px;font-size:12.5px;line-height:1.55;background:#f6f7f9;border:1px solid var(--line)}
+.status.ok{background:#eef8f0;border-color:#cfe8d5}
+.status.warn{background:#fff6e5;border-color:#f3dfb0}
+.status b{font-size:13px}
+.status ul{margin:4px 0 0;padding-left:16px}
+.sidefoot{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 11px;font-size:12.5px;color:var(--ink)}
+.btn:hover{background:#f3f4f6}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri:hover{background:#1a2538}
+/* 메인 */
+main{flex:1;display:flex;flex-direction:column;height:100vh;min-width:0}
+.top{padding:16px 24px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.searchrow{display:flex;gap:10px;align-items:center}
+#q{flex:1;font:inherit;font-size:17px;padding:11px 14px;border:1.5px solid #c9ced8;border-radius:8px;outline:none}
+#q:focus{border-color:var(--acc)}
+#q:disabled{background:#f3f4f6}
+.opts{display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap;font-size:13px;color:var(--sub)}
+.chips{display:flex;gap:4px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:12.5px;color:var(--sub)}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+select{font:inherit;font-size:12.5px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+label.ck{display:flex;gap:4px;align-items:center;cursor:pointer}
+.summary{padding:10px 24px;font-size:13px;color:var(--sub);display:flex;gap:18px;flex-wrap:wrap;border-bottom:1px solid var(--line);background:#fafbfc}
+.summary b{color:var(--ink)}
+.wrap{flex:1;overflow:auto;padding:0 24px 30px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;margin-top:14px;border:1px solid var(--line);border-radius:8px}
+thead th{position:sticky;top:0;background:#f7f8fa;z-index:2;font-size:12.5px;font-weight:700;color:var(--sub);text-align:right;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+thead th:first-child{text-align:left;border-top-left-radius:8px}
+thead th:last-child{border-top-right-radius:8px}
+thead th.cmp{cursor:pointer}
+thead th.cmp:hover{color:var(--ink)}
+thead th.cmp.active{color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
+thead th .hint{display:block;font-weight:400;font-size:11px;color:var(--mute)}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:top;text-align:right}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#fbfcfd}
+td.nm{text-align:left;min-width:260px}
+.crumb{font-size:11.5px;color:var(--mute);margin-bottom:2px}
+.nm .t{font-size:15px;font-weight:600}
+.nm mark{background:var(--sel);color:inherit;border-radius:2px}
+.nm .tools{margin-top:4px;display:flex;gap:6px}
+.lnk{border:0;background:none;padding:0;font-size:11.5px;color:var(--mute);text-decoration:underline}
+.lnk:hover{color:var(--ink)}
+td.base{font-size:16px;font-weight:700;white-space:nowrap}
+td.base small{font-weight:400;font-size:11.5px;color:var(--mute)}
+.c .amt{font-size:12.5px;color:var(--sub);white-space:nowrap}
+.c .d{display:inline-block;margin-top:3px;font-weight:600;font-size:13.5px;padding:2px 7px;border-radius:5px;white-space:nowrap}
+.c .d.up{color:var(--up);background:var(--upbg)}
+.c .d.down{color:var(--down);background:var(--downbg)}
+.c .d.same{color:var(--sub);background:#f1f2f4}
+.c .d.none{color:var(--mute);background:none;font-weight:500;padding:0}
+.c .note{font-size:11px;color:var(--mute);margin-top:3px}
+.c .tag{font-size:11px;color:#8a5a00;margin-top:3px}
+td.c.active{background:#fcfcf6}
+.empty{text-align:center;color:var(--mute);padding:80px 20px;font-size:15px;line-height:1.8}
+.empty b{color:var(--ink)}
+tfoot td{position:sticky;bottom:0;background:#f7f8fa;border-top:1px solid var(--line);font-weight:700;padding:10px 12px;text-align:right}
+tfoot td:first-child{text-align:left}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#24324a;color:#fff;padding:9px 16px;border-radius:7px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+#toast.on{opacity:1}
+/* 연결 창 */
+#modal{position:fixed;inset:0;background:rgba(20,26,38,.35);display:none;align-items:center;justify-content:center;z-index:10}
+#modal.on{display:flex}
+.mbox{background:#fff;border-radius:10px;width:620px;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.mbox h3{margin:0;padding:16px 18px 4px;font-size:15px}
+.mbox .msub{padding:0 18px 10px;color:var(--sub);font-size:12.5px}
+.basebox{margin-top:14px;display:flex;flex-direction:column;gap:5px}
+.basebox label{font-size:12.5px;font-weight:700}
+.basebox select{font-size:14px;padding:7px 8px;border:1.5px solid var(--acc);border-radius:7px}
+.basebox small{font-size:11.5px;color:var(--mute)}
+.unit{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:#fff}
+.unit label{display:flex;gap:3px;align-items:center;cursor:pointer;color:var(--ink)}
+#colChips{align-items:center;gap:4px;color:var(--sub)}
+.mbox input{margin:0 18px 10px;font:inherit;padding:8px 10px;border:1px solid #c9ced8;border-radius:6px}
+.mlist{overflow:auto;border-top:1px solid var(--line);flex:1}
+.mitem{padding:8px 18px;border-bottom:1px solid var(--line2);cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.mitem:hover{background:#f5f7fa}
+.mitem .crumb{margin:0}
+.mitem.cur{background:var(--sel)}
+.mfoot{padding:10px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <h1>세출각목 2레벨 증감 비교</h1>
+    <p>기준 예산과 앞선 본예산·추경을 2레벨(가.나.…) 단위로 비교</p>
+  </div>
+  <div class="side">
+    <div id="drop">
+      <b>PDF 파일을 여기에 끌어다 놓기</b>
+      또는 클릭해서 선택<br>
+      <small>세출각목내역서 PDF 여러 개를 한꺼번에 넣어도 됩니다<br>(기준 본예산·전년 본예산·1추·2추 …)</small>
+    </div>
+    <input type="file" id="fi" accept=".pdf" multiple hidden>
+    <div class="basebox"><label for="baseSel">기준 예산</label><select id="baseSel" disabled><option>파일을 넣어 주세요</option></select>
+      <small>기준보다 앞선 예산들이 비교 대상이 됩니다</small></div>
+    <div class="files" id="files"></div>
+    <div id="status"></div>
+  </div>
+  <div class="sidefoot">
+    <button class="btn" id="btnCsv" title="현재 보이는 목록을 엑셀에서 열 수 있는 CSV로 저장">목록 저장(CSV)</button>
+    <button class="btn pri" id="btnHtml" title="넣은 PDF·직접 연결·기준·단위를 담은 html 파일을 새로 저장합니다. 그 파일만 다른 컴퓨터로 옮겨 열면 그대로 이어집니다.">현재 상태로 html 저장</button>
+    <button class="btn" id="btnReset">파일 모두 지우기</button>
+  </div>
+</aside>
+<main>
+  <div class="top">
+    <div class="searchrow">
+      <input id="q" placeholder="2레벨 사업명 검색 (예: 연수, 돌봄, 급식)  ·  띄어쓰기로 여러 단어" autocomplete="off" disabled>
+    </div>
+    <div class="opts">
+      <div class="chips" id="chips">
+        <button class="chip on" data-f="all">전체</button>
+        <button class="chip" data-f="up">증액</button>
+        <button class="chip" data-f="down">감액</button>
+        <button class="chip" data-f="same">동일</button>
+        <button class="chip" data-f="new">비교대상 없음</button>
+      </div>
+      <div class="unit" role="radiogroup" aria-label="금액 단위">단위
+        <label><input type="radio" name="unit" value="chun"> 천원</label>
+        <label><input type="radio" name="unit" value="man"> 만원</label></div>
+      <div class="chips" id="colChips"></div>
+      <label>정렬
+        <select id="sort">
+          <option value="order">내역서 순서</option>
+          <option value="diffDesc">증감액 큰 순(증액)</option>
+          <option value="diffAsc">증감액 큰 순(감액)</option>
+          <option value="pctDesc">증감률 높은 순</option>
+          <option value="pctAsc">증감률 낮은 순</option>
+          <option value="amtDesc">기준 예산 큰 순</option>
+        </select>
+      </label>
+      <label class="ck"><input type="checkbox" id="ckParent"> 상위사업명도 검색</label>
+      <span id="activeHint"></span>
+    </div>
+  </div>
+  <div class="summary" id="summary" hidden></div>
+  <div class="wrap" id="wrap">
+    <div class="empty" id="empty"><b>왼쪽에 세출각목내역서 PDF를 넣어 주세요.</b><br>가장 최근 예산이 자동으로 기준이 되고, 그보다 앞선 예산이 비교 대상이 됩니다.<br>기준은 왼쪽 「기준 예산」에서 바꿀 수 있습니다(추경도 기준 가능).</div>
+  </div>
+</main>
+<div id="modal"><div class="mbox">
+  <h3 id="mTitle">비교 대상 연결</h3>
+  <div class="msub" id="mSub"></div>
+  <div style="display:flex;gap:8px;margin:0 18px 10px"><select id="mYear"></select><input id="mq" placeholder="2레벨 사업명 검색" style="flex:1;margin:0"></div>
+  <div class="mlist" id="mlist"></div>
+  <div class="mfoot">
+    <button class="btn" id="mAuto">자동 연결로 되돌리기</button>
+    <button class="btn" id="mNone">비교 대상 없음으로</button>
+    <button class="btn pri" id="mClose">닫기</button>
+  </div>
+</div></div>
+<div id="toast"></div>
+<script>
+// ===== 세출각목내역서 파싱/비교 핵심 로직 (브라우저·node 공용) =====
+const NUM_RE = /^△?-?[\d,]+$/;
+function toNum(s){ s=s.replace(/,/g,'').trim(); if(!s) return 0; const neg=s.startsWith('△')||s.startsWith('-'); const v=parseInt(s.replace(/[△-]/g,''),10)||0; return neg?-v:v; }
+function stripNo(s){ return s.replace(/^\s*(\d+\.|[가-힣]\.)\s*/,'').replace(/\s+/g,' ').trim(); }
+function norm(s){ return stripNo(s).replace(/\s+/g,''); }
+
+// pages: [{w,h,items:[{str,x,top,right}]}]  (top: 위에서부터 y)
+function yearFromName(fn){
+  fn=(fn||'').replace(/\.pdf$/i,'');
+  let m=fn.match(/(20\d{2})/); if(m) return +m[1];
+  m=fn.match(/(?:^|[^\d])(\d{2})(?=\s*년|\s*본|_|\s|\s*[1-9]\s*(?:회|차)?\s*추)/); if(m) return 2000+(+m[1]);
+  return null;
+}
+function parseDoc(pages, fileName){
+  const doc = { fileName, kind:null, year:null, colLabels:[], items:[], total:null, pages:pages.length };
+  // 표 머리글로 문서 종류 판별
+  const headTxt = pages[0].items.map(i=>i.str).join(' ');
+  // 기관명/부서명 (부서별로 뽑은 파일인지 확인용)
+  const orgIt = pages[0].items.find(i=>/(기관명|부서명)\s*:/.test(i.str));
+  doc.org = orgIt ? orgIt.str.replace(/^.*?(기관명|부서명)\s*:\s*/,'').trim() : '';
+  doc.dept = /과$/.test(doc.org);
+  if(/추경증감|추경예산|기정/.test(headTxt)){
+    doc.kind='chu';
+    // 연도: 머리글(2026년 기정) → 파일명(2025, 25년, 25_2추 …) → 없으면 합계 연결로 나중에 추정
+    const m = headTxt.match(/(\d{4})년\s*기정/); doc.year = m?+m[1]:null;
+    if(!doc.year){ const y=yearFromName(fileName); if(y){ doc.year=y; doc.yearFrom='파일명'; } }
+    // 차수: 머리글(1차추경예산) → 파일명(1추, 2회 추경)
+    const h = headTxt.match(/(\d)\s*차\s*추경/), n = (fileName||'').match(/(\d)\s*(회\s*|차\s*)?추/);
+    doc.chuNo = h?+h[1]:(n?+n[1]:null);
+  } else {
+    doc.kind='bon';
+    const m = headTxt.match(/(\d{4})년\s*\(A\)/); doc.year = m?+m[1]:null;
+  }
+  const path = ['', '', '', '', '', '']; // 분야,부문,정책,단위,세부,사업(1.)
+  let order = 0;
+  for(const pg of pages){
+    const sx = pg.w/841, sy = pg.h/594;
+    // 머리글 끝(열 제목) 찾기
+    let headBottom = 0;
+    for(const it of pg.items){ if(/^(산출내역|목-세목|사업내역)$/.test(it.str.trim())) headBottom=Math.max(headBottom,it.top); }
+    if(!headBottom) headBottom = 92*sy;
+    const bodyTop = headBottom + 10*sy, bodyBottom = 545*sy;
+    // 행 묶기
+    const rows = [];
+    const its = pg.items.filter(i=>i.str.trim() && i.top>bodyTop && i.top<bodyBottom).sort((a,b)=>a.top-b.top||a.x-b.x);
+    for(const it of its){
+      let r = rows.find(r=>Math.abs(r.top-it.top)<3*sy);
+      if(!r){ r={top:it.top, label:[], nums:[]}; rows.push(r); }
+      const t = it.str.trim();
+      if(it.x > 600*sx && NUM_RE.test(t)) r.nums.push(it);
+      else if(it.x < 385*sx) r.label.push(it);
+    }
+    rows.sort((a,b)=>a.top-b.top);
+    for(const r of rows){
+      if(!r.label.length) continue;
+      r.label.sort((a,b)=>a.x-b.x);
+      const x = r.label[0].x/sx;
+      const text = r.label.map(i=>i.str).join('').replace(/\s+$/,'');
+      const c=[null,null,null];
+      for(const n of r.nums){ const re=n.right/sx; const k = re<713?0:(re<784?1:2); c[k]=toNum(n.str); }
+      const t = text.trim();
+      if(t==='합계'){ doc.total=c; continue; }
+      let lv;
+      if(x<35) lv=0; else if(x<57) lv=1; else if(x<90) lv=2; else if(x<135) lv=3; else if(x<180) lv=4;
+      else if(/^\d+\.\s/.test(t)) lv=5;
+      else if(/^[가-힣]\.\s/.test(t)) lv=6;
+      else continue; // 1), 가), (1) 등 산출내역 행
+      if(lv<6){ path[lv]=stripNo(t); for(let k=lv+1;k<6;k++) path[k]=''; continue; }
+      doc.items.push({ name:stripNo(t), raw:t, path:path.slice(), c, order:order++ });
+    }
+  }
+  assignUid(doc.items);
+  return doc;
+}
+
+// 매칭 키: 상세→느슨 순
+const KEYS = [
+  p=>[p.path[2],p.path[3],p.path[4],p.path[5],p.name],
+  p=>[p.path[3],p.path[4],p.path[5],p.name],
+  p=>[p.path[4],p.path[5],p.name],
+  p=>[p.path[5],p.name],
+  p=>[p.path[4],p.name],
+  p=>[p.name],
+];
+function keyStr(arr){ return arr.map(norm).join('|'); }
+function assignUid(list){ const cnt=new Map(); list.forEach(e=>{ const k=keyStr(KEYS[0](e)); const n=(cnt.get(k)||0)+1; cnt.set(k,n); e.uid=k+'#'+n; }); }
+function makeIndex(list){
+  const idx = KEYS.map(()=>new Map());
+  list.forEach((e,i)=>KEYS.forEach((f,k)=>{ const s=keyStr(f(e)); if(!idx[k].has(s)) idx[k].set(s,[]); idx[k].get(s).push(i); }));
+  return idx;
+}
+function findMatch(idx, e){
+  for(let k=0;k<KEYS.length;k++){ const hit=idx[k].get(keyStr(KEYS[k](e))); if(hit && hit.length===1) return {i:hit[0], level:k}; if(hit && hit.length>1) return null; }
+  return null;
+}
+
+// 본예산 단계 + 추경 적용 → 단계별 목록
+function applyChu(prevList, chu){
+  const list = prevList.map(e=>({...e}));
+  const res = matchAll(chu.items.map(it=>({...it, gi:it.c[1]||0})), prevList);
+  const log = {changed:0, added:0, mismatch:[]};
+  for(const [n,it] of chu.items.entries()){
+    const inc=it.c[0]||0, gi=it.c[1]||0, fin=it.c[2]!=null?it.c[2]:gi+inc;
+    const m = res[n];
+    if(m){ const e=list[m.i]; if((e.amt||0)!==gi) log.mismatch.push({name:it.name, path:it.path, before:e.amt, gi}); e.amt=fin; e.chuInc=(e.chuInc||0)+inc; if(e.name!==it.name){ e.oldName=e.name; e.name=it.name; e.path=it.path; } log.changed++; }
+    else { list.push({name:it.name, path:it.path, uid:'추:'+it.uid, amt:fin, added:true}); if(gi) log.mismatch.push({name:it.name,path:it.path,before:null,gi}); log.added++; }
+  }
+  return {list, log};
+}
+
+// 기준 목록(base) 각 항목 → 대상 목록(target) 인덱스 매칭 (1:1)
+function bigrams(s){ const a=[]; for(let i=0;i<s.length-1;i++) a.push(s.slice(i,i+2)); return a; }
+function dice(a,b){ if(a===b) return 1; const A=bigrams(a), B=bigrams(b); if(!A.length||!B.length) return 0; const m=new Map(); A.forEach(x=>m.set(x,(m.get(x)||0)+1)); let hit=0; B.forEach(x=>{ const v=m.get(x); if(v){hit++; m.set(x,v-1);} }); return 2*hit/(A.length+B.length); }
+function paren(s){ const m=s.match(/\(([^)]*)\)\s*$/); return m?m[1]:''; }
+function nameSim(a,b){
+  const na=norm(a), nb=norm(b);
+  const pa=paren(na), pb=paren(nb);
+  if(pa!==pb) return 0; // 재원 표기(전입금·육성기금·특교 등)가 다르면 다른 사업으로 봄
+  const ca=na.replace(/\([^)]*\)$/,''), cb=nb.replace(/\([^)]*\)$/,'');
+  let s=dice(ca,cb);
+  if(ca.length>=3 && cb.length>=3 && (ca.includes(cb)||cb.includes(ca))) s=Math.max(s,0.85);
+  return s;
+}
+function matchAll(base, target, manual){
+  const res = base.map(()=>null);
+  const used = new Set();
+  if(manual){ const byUid=new Map(target.map((t,j)=>[t.uid,j]));
+    base.forEach((e,i)=>{ const to=manual[e.uid]; if(to===undefined) return;
+      if(to==='__none__'){ res[i]={i:-1,how:'none'}; return; }
+      const j=byUid.get(to); if(j!==undefined && !used.has(j)){ res[i]={i:j,how:'manual'}; used.add(j); } });
+  }
+  const tIdx = makeIndex(target), bIdx = makeIndex(base);
+  for(let k=0;k<KEYS.length;k++){
+    base.forEach((e,i)=>{
+      if(res[i]) return;
+      const ks = keyStr(KEYS[k](e));
+      const th = (tIdx[k].get(ks)||[]).filter(j=>!used.has(j));
+      if(!th.length) return;
+      const bh = (bIdx[k].get(ks)||[]).filter(j=>!res[j]);
+      // 추경 항목: 같은 이름이 여럿이면 기정액이 같은 것으로 짝 (보령/웅천 도서관처럼 경로까지 같은 경우)
+      if(e.gi!=null && th.length>1){ const ok=th.filter(j=>(target[j].amt||0)===e.gi); if(ok.length===1){ res[i]={i:ok[0], how:k===0?'exact':'path', level:k}; used.add(ok[0]); return; } }
+      if(th.length===bh.length){ const r=bh.indexOf(i); const j=th[r]; res[i]={i:j, how:k===0?'exact':'path', level:k}; used.add(j); }
+    });
+  }
+  // 유사 명칭: 같은 세부사업·사업(1.) 안에서만
+  const cands=[];
+  base.forEach((e,i)=>{ if(res[i]) return;
+    target.forEach((t,j)=>{ if(used.has(j)) return;
+      if(norm(t.path[5])!==norm(e.path[5]) && norm(t.path[4])!==norm(e.path[4])) return;
+      const s=nameSim(e.name,t.name); if(s>=0.72) cands.push({i,j,s});
+    });
+  });
+  cands.sort((a,b)=>b.s-a.s);
+  for(const c of cands){ if(res[c.i]||used.has(c.j)) continue; res[c.i]={i:c.j, how:'fuzzy', sim:c.s}; used.add(c.j); }
+  // 추경 항목: 이름이 바뀌었어도 같은 사업(1.) 안에서 기정액이 같은 것이 하나뿐이면 연결
+  base.forEach((e,i)=>{ if(res[i]||!e.gi) return;
+    const ok=[]; target.forEach((t,j)=>{ if(!used.has(j) && norm(t.path[5])===norm(e.path[5]) && norm(t.path[4])===norm(e.path[4]) && (t.amt||0)===e.gi) ok.push(j); });
+    if(ok.length===1){ res[i]={i:ok[0], how:'fuzzy', sim:0}; used.add(ok[0]); } });
+  return res.map(r=>r&&r.i<0?null:r);
+}
+
+
+
+
+// ===== 화면 =====
+// 처음 열렸을 때의 html 원본 (화면이 바뀌기 전에 떠 둠) — 「현재 상태로 html 저장」에 사용
+const PRISTINE='<!DOCTYPE html>'+String.fromCharCode(10)+document.documentElement.outerHTML;
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const LS='gakmokCompare.v1';
+const $=s=>document.querySelector(s);
+const fmt=n=>(n<0?'△':'')+Math.abs(n).toLocaleString('ko-KR');
+const fmtPlain=n=>Math.abs(n).toLocaleString('ko-KR');
+// 금액 표시 (내부 값은 천원) — 단위: 천원 / 만원(억·만·천 표기)
+function manTxt(v){ const a=Math.abs(v); if(!a) return '0원';
+  const eok=Math.floor(a/100000), man=Math.floor(a%100000/10), ch=a%10, p=[];
+  if(eok) p.push(eok.toLocaleString('ko-KR')+'억'); if(man) p.push(man+'만'); if(ch) p.push(ch+'천');
+  return (v<0?'△':'')+p.join(' ')+'원'; }
+const num=v=>S.unit==='man'?manTxt(v):fmt(v);                 // 표 안 숫자 (천원 모드는 단위 생략)
+const money=v=>S.unit==='man'?manTxt(v):fmt(v)+'천원';        // 문장용 (단위 포함)
+const signed=v=>(v>0?'+':'')+num(v);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S={unit:'chun', docs:[], manual:{}, baseKey:null, hide:[], activeKey:null, filter:'all', sort:'order', q:'', parent:false};
+let M=null; // 계산 결과
+
+function snapshot(){ return {savedAt:Date.now(), unit:S.unit, docs:S.docs, manual:S.manual, baseKey:S.baseKey, hide:S.hide, org:S.org}; }
+function save(){ try{ localStorage.setItem(LS, JSON.stringify({savedAt:Date.now(), unit:S.unit, docs:S.docs, manual:S.manual, baseKey:S.baseKey, hide:S.hide, org:S.org})); }catch(e){ console.warn(e); } }
+function load(){
+  let ls=null, emb=null;
+  try{ ls=JSON.parse(localStorage.getItem(LS)||'null'); }catch(e){}
+  try{ emb=JSON.parse(document.getElementById('saved-state').textContent); }catch(e){}
+  // html에 담긴 상태가 이 컴퓨터에 저장된 것보다 새것이면 그것을 씀
+  const useEmb = emb && emb.docs && (!ls || (emb.savedAt||0) > (ls.savedAt||0));
+  if(useEmb) S.fromEmb=emb.savedAt;
+  try{ const o=useEmb?emb:ls; if(o){ S.docs=o.docs||[]; S.unit=o.unit||'chun'; S.manual=o.manual||{}; S.baseKey=o.baseKey||null; S.hide=o.hide||[]; S.org=o.org||null; } }catch(e){} }
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),1800); }
+
+async function readPdf(file){
+  const d=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const pages=[];
+  for(let p=1;p<=d.numPages;p++){
+    const pg=await d.getPage(p); const vp=pg.getViewport({scale:1}); const tc=await pg.getTextContent();
+    pages.push({w:vp.width,h:vp.height,items:tc.items.filter(i=>i.str!==undefined).map(i=>({str:i.str,x:i.transform[4],top:vp.height-i.transform[5],right:i.transform[4]+i.width}))});
+  }
+  return parseDoc(pages, file.name);
+}
+
+async function addFiles(list){
+  const pdfs=[...list].filter(f=>/\.pdf$/i.test(f.name));
+  if(!pdfs.length){ toast('PDF 파일만 넣을 수 있습니다'); return; }
+  for(const f of pdfs){
+    showStatus('', `<b>읽는 중…</b><br>${esc(f.name)}`);
+    try{
+      const doc=await readPdf(f);
+      if(!doc.items.length || (!doc.year && doc.kind==='bon')) throw new Error('세출각목내역서 형식이 아닙니다');
+      S.docs=S.docs.filter(d=>d.fileName!==doc.fileName);
+      S.docs.push(doc);
+    }catch(e){ console.error(e); toast(`${f.name}: ${e.message||'읽기 실패'}`); }
+  }
+  save(); rebuild();
+}
+
+// 예산 단계 만들기: 연도별 본예산 → 1추 → 2추 … 를 차례로 반영
+const stageLabel=(y,n)=>n?`${y} ${n}회 추경`:`${y} 본예산`;
+const stageShort=(y,n)=>n?`${y%100} ${n}추`:`${y%100} 본예산`;
+function orgKey(d){ const o=(d.org||'').replace(/\s+\S+과$/,'').trim(); return (!o||o==='전체')?null:o; }
+function buildStages(warns){
+  const stages=[], used=new Set();
+  // 기관 구분: 기관명이 다른 파일은 섞지 않음 (부서 파일 「…교육지원청 행정과」는 그 기관으로 봄, 「전체」·빈칸은 어느 기관이든 허용)
+  const orgs=[...new Set(S.docs.map(orgKey).filter(Boolean))];
+  const latestBon=S.docs.filter(d=>d.kind==='bon'&&orgKey(d)).sort((a,b)=>b.year-a.year)[0];
+  const org = (S.org && orgs.includes(S.org)) ? S.org : (latestBon?orgKey(latestBon):orgs[0]||null);
+  S.curOrg=org; S.orgs=orgs;
+  const DOCS=S.docs.filter(d=>{ const k=orgKey(d); d.otherOrg=!!(k&&org&&k!==org); return !d.otherOrg; });
+  const years=[...new Set(DOCS.filter(d=>d.kind==='bon').map(d=>d.year))].sort((a,b)=>a-b);
+  for(const y of years){
+    const bon=DOCS.filter(d=>d.kind==='bon'&&d.year===y).slice(-1)[0];
+    used.add(bon);
+    let list=bon.items.map(e=>({name:e.name,path:e.path,uid:e.uid,amt:e.c[0]||0}));
+    stages.push({y,n:0,key:y+'-0',label:stageLabel(y,0),short:stageShort(y,0),list,docs:[bon]});
+    let pool=DOCS.filter(d=>d.kind==='chu'&&d.year===y);
+    let prevTotal=bon.total?.[0], n=0;
+    while(true){
+      // 앞 단계 최종 합계 = 이 추경의 기정 합계 인 파일을 다음 차수로 (없으면 파일명 차수 순)
+      let c=pool.find(d=>d.total&&d.total[1]===prevTotal);
+      if(!c){ // 연도를 모르는 추경: 기정 합계가 이어지면 이 해 추경으로 봄
+        c=DOCS.find(d=>d.kind==='chu'&&!d.year&&!used.has(d)&&d.total&&d.total[1]===prevTotal);
+        if(c){ c.year=y; c.yearFrom='합계 연결'; }
+      }
+      if(!c && !pool.length) break;
+      if(!c){
+        pool.sort((a,b)=>(a.chuNo??99)-(b.chuNo??99)); c=pool[0];
+        if(!c.dept) warns.push(`${esc(c.fileName)}: 기정예산 합계(${fmt(c.total?.[1]||0)})가 앞 단계 최종(${fmt(prevTotal||0)})과 다릅니다. 중간 추경 파일이 빠졌는지 확인하세요.`);
+      }
+      pool=pool.filter(d=>d!==c); used.add(c);
+      n++; const no=c.chuNo||n;
+      const r=applyChu(list,c);
+      if(r.log.mismatch.length) warns.push(`${stageLabel(y,no)}: 기정액이 앞 단계와 다른 2레벨 ${r.log.mismatch.length}건 (${r.log.mismatch.slice(0,3).map(m=>esc(m.name)).join(', ')}${r.log.mismatch.length>3?' 등':''})`);
+      const prev=stages[stages.length-1];
+      list=r.list;
+      stages.push({y,n:no,key:y+'-'+no,label:stageLabel(y,no),short:stageShort(y,no),list,docs:[...prev.docs,c],doc:c,prev});
+      prevTotal=c.total?.[2];
+    }
+  }
+  const chuOnly=[...new Set(DOCS.filter(d=>d.kind==='chu'&&d.year&&!used.has(d)).map(d=>d.year))];
+  for(const y of chuOnly){
+    const pool=DOCS.filter(d=>d.kind==='chu'&&d.year===y&&!used.has(d)).sort((a,b)=>(a.chuNo??99)-(b.chuNo??99));
+    let list=null, prev=null, n=0;
+    for(const c of pool){
+      used.add(c); n++; const no=c.chuNo||n;
+      list = list ? applyChu(list,c).list
+                  : c.items.map(it=>({name:it.name, path:it.path, uid:'추:'+it.uid, amt:it.c[2]!=null?it.c[2]:(it.c[1]||0)+(it.c[0]||0)}));
+      const st={y,n:no,key:y+'-'+no,label:stageLabel(y,no)+'(변동분만)',short:stageShort(y,no),list,docs:[c],doc:c,prev,partial:true};
+      stages.push(st); prev=st;
+    }
+    warns.push(`${y}년 본예산 파일이 없어 ${y}년 추경은 <b>추경에서 바뀐 사업만</b> 비교합니다(${pool.map(c=>esc(c.fileName)).join(', ')}). 전체를 비교하려면 ${y}년 본예산(과 앞 차수 추경)을 함께 넣어 주세요.`);
+  }
+  stages.sort((a,b)=>a.y-b.y||a.n-b.n);
+  DOCS.filter(d=>!used.has(d)).forEach(d=>warns.push(d.year
+    ? `${esc(d.fileName)}: ${d.year}년 본예산 파일이 없어 사용하지 않습니다(추경은 같은 해 본예산이 있어야 계산됩니다).`
+    : `${esc(d.fileName)}: 몇 년도 추경인지 알 수 없습니다. 파일 카드에서 연도를 입력해 주세요.`));
+  S.docs.filter(d=>d.otherOrg).forEach(d=>warns.push(`${esc(d.fileName)}: 기관이 다릅니다(「${esc(orgKey(d))}」). 지금은 「${esc(org)}」 파일로 계산하고 있어 이 파일은 쓰지 않습니다. 파일 카드의 「이 기관으로 보기」로 바꿀 수 있습니다.`));
+  DOCS.filter(d=>d.dept).forEach(d=>warns.push(`${esc(d.fileName)}: 「${esc(d.org)}」 부서만 뽑은 파일입니다. ${d.kind==='chu'?'이 부서의 추경 변동만 반영되고, 다른 부서의 추경 변동은 빠집니다.':'다른 부서 사업은 비교 대상 없음으로 나옵니다.'} 가능하면 기관 전체 파일을 쓰세요.`));
+  return stages;
+}
+// 직접 연결: 기준연도>비교연도|기준uid → 비교uid
+function manualFor(by,ty){ const p=`${by}>${ty}|`, o={}; for(const k in S.manual) if(k.startsWith(p)) o[k.slice(p.length)]=S.manual[k]; return o; }
+
+function rebuild(){
+  M=null;
+  const warns=[], oks=[];
+  const all=buildStages(warns);
+  let bi=all.findIndex(s=>s.key===S.baseKey);
+  if(bi<0) bi=all.length-1; // 기본: 가장 최근 단계
+  const base=all[bi]||null;
+  const comps=base?all.slice(0,bi):[]; // 기준보다 앞선 단계들이 비교 대상
+  const stages=comps.filter(s=>!S.hide.includes(s.key));
+
+  // 기준 선택 상자
+  $('#baseSel').innerHTML=all.length?all.map((s,i)=>`<option value="${s.key}" ${i===bi?'selected':''}>${s.label}${i===all.length-1?' (최신)':''}</option>`).slice().reverse().join(''):'<option>파일을 넣어 주세요</option>';
+  $('#baseSel').disabled=!all.length;
+  // 비교 열 켜고 끄기
+  $('#colChips').innerHTML=comps.length?'비교 열 '+comps.slice().reverse().map(s=>`<button class="chip ${S.hide.includes(s.key)?'':'on'}" data-col="${s.key}">${s.label}</button>`).join(''):'';
+  document.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{ const k=b.dataset.col; S.hide=S.hide.includes(k)?S.hide.filter(x=>x!==k):[...S.hide,k]; save(); rebuild(); });
+
+  // 파일 카드
+  const stageOf=d=>all.find(s=>s.docs[s.docs.length-1]===d);
+  const rank=d=>{ const s=stageOf(d); return s?-(s.y*100+s.n):1e9; };
+  S.docs.sort((a,b)=>rank(a)-rank(b));
+  $('#files').innerHTML=S.docs.map((d,i)=>{
+    const s=stageOf(d);
+    let role='사용 안 함', cls='ignored';
+    if(s===base){ role='기준 · '+s.label; cls='base'; }
+    else if(s && comps.includes(s)){ role=(S.hide.includes(s.key)?'비교(열 숨김) · ':'비교 · ')+s.label; cls=''; }
+    else if(s){ role=s.label+' (기준보다 나중)'; cls='ignored'; }
+    if(d.otherOrg){ role='다른 기관 · 사용 안 함'; cls='ignored'; }
+    if(base && s!==base && base.docs.includes(d) && !(comps.includes(s)&&!S.hide.includes(s.key))) { role=s.label+' · 기준 계산에 사용'; cls=''; }
+    return `<div class="file ${cls}"><button class="x" data-i="${i}" title="이 파일 빼기">×</button>
+      <span class="role">${esc(role)}</span><div class="fn">${esc(d.fileName)}</div>
+      <div class="meta">${d.pages}쪽 · 2레벨 ${d.items.length}개 · ${d.kind==='bon'?'합계 '+fmt(d.total?.[0]||0):'최종 '+fmt(d.total?.[2]||0)}천원
+      ${s&&s!==base?` · <button class="lnk" data-base="${s.key}">기준으로</button>`:''}
+      ${d.yearFrom?`<br>연도는 ${d.yearFrom}으로 판단 (${d.year}년${d.chuNo?' '+d.chuNo+'회':''} 추경)`:''}${d.dept?`<br>부서 파일: ${esc(d.org)}`:''}${orgKey(d)&&S.orgs.length>1?`<br>기관: ${esc(orgKey(d))}${d.otherOrg?` · <button class="lnk" data-org="${esc(orgKey(d))}">이 기관으로 보기</button>`:''}`:''}
+      ${d.kind==='chu'&&!s&&!d.otherOrg?`<br>연도 <input type="number" class="yr" data-yi="${i}" value="${d.year||''}" placeholder="예: 2025" style="width:70px"> 차수 <input type="number" class="yr" data-ni="${i}" value="${d.chuNo||''}" min="1" max="9" style="width:40px">`:''}</div></div>`;
+  }).join('');
+  document.querySelectorAll('.file .x').forEach(b=>b.onclick=()=>{ S.docs.splice(+b.dataset.i,1); save(); rebuild(); });
+  document.querySelectorAll('[data-base]').forEach(b=>b.onclick=()=>setBase(b.dataset.base));
+  document.querySelectorAll('[data-org]').forEach(b=>b.onclick=()=>{ S.org=b.dataset.org; S.baseKey=null; S.hide=[]; save(); rebuild(); toast('기관을 바꿨습니다'); });
+  document.querySelectorAll('input.yr').forEach(el=>el.onchange=()=>{
+    const d=S.docs[+(el.dataset.yi??el.dataset.ni)], v=parseInt(el.value,10)||null;
+    if(el.dataset.yi!==undefined){ d.year=v; d.yearFrom=v?'직접 입력':null; } else d.chuNo=v;
+    save(); rebuild(); });
+
+  if(!S.docs.length){ showStatus('', '파일을 기다리는 중입니다.'); setReady(false); return; }
+  if(!base){ showStatus('warn',`<b>본예산 파일이 필요합니다.</b><br>추경은 바뀐 사업만 실려 있어서, 같은 기관·같은 해 본예산이 있어야 금액을 계산할 수 있습니다.${S.curOrg?`<br>필요한 파일: <b>${esc(S.curOrg)}</b>의 본예산`:''}<ul>${warns.map(w=>`<li>${w}</li>`).join('')}</ul>`); setReady(false); return; }
+  // 파싱 검증
+  for(const d of S.docs){ const sum=d.items.reduce((s,e)=>s+(e.c[0]||0),0), tot=d.total?d.total[0]:null;
+    if(tot!=null && sum!==tot) warns.push(`${esc(d.fileName)}: 2레벨 합계(${fmt(sum)})가 총계(${fmt(tot)})와 다릅니다. 일부 행을 못 읽었을 수 있습니다.`); }
+  if(!comps.length) warns.push('기준보다 앞선 예산 파일이 없어 비교할 대상이 없습니다.');
+
+  // 매칭
+  const rows=base.list.map((e,i)=>({e, amt:e.amt||0, order:i, comps:[]}));
+  stages.forEach((st,k)=>{
+    const res=matchAll(base.list, st.list, st.y===base.y?null:manualFor(base.y,st.y));
+    res.forEach((m,i)=>{
+      if(!m){ rows[i].comps[k]=null; return; }
+      const t=st.list[m.i];
+      const prevAmt = st.prev ? (m.i<st.prev.list.length?st.prev.list[m.i].amt:null) : undefined;
+      rows[i].comps[k]={amt:t.amt||0, how:st.y===base.y?'exact':m.how, t, prevAmt, cross:st.y!==base.y};
+    });
+  });
+  M={base, stages, comps, rows};
+  if(S.activeFor!==base.key || !stages.some(s=>s.key===S.activeKey)) S.activeFor=base.key, S.activeKey=stages.length?stages[stages.length-1].key:null;
+  if(S.fromEmb) oks.push(`이 html에 저장된 상태(${new Date(S.fromEmb).toLocaleString('ko-KR')})를 불러왔습니다`);
+  if(S.curOrg) oks.push(`기관: ${esc(S.curOrg)}`);
+  oks.push(`기준: <b>${base.label}</b> · 2레벨 ${rows.length}개`);
+  const prevBon=stages.filter(s=>s.y!==base.y).slice(-1)[0];
+  if(prevBon){ const k=stages.indexOf(prevBon), mt=rows.filter(r=>r.comps[k]).length; oks.push(`${prevBon.label}과 연결 ${mt}개, 연결 대상 없음 ${rows.length-mt}개`); }
+  const fz=rows.filter(r=>r.comps.some(c=>c&&c.cross&&c.how!=='exact')).length;
+  if(fz) oks.push(`명칭·소속이 바뀐 사업 ${fz}개는 비슷한 이름으로 연결했습니다(표에 표시)`);
+  if(all.some(s=>s.n>0)) oks.push('추경 기정액 = 앞 단계 금액 검증 '+(warns.some(w=>w.includes('기정'))?'불일치 있음':'모두 일치'));
+  showStatus(warns.length?'warn':'ok', `<b>준비 완료</b> — 검색어를 입력하세요.<ul>${oks.map(t=>`<li>${t}</li>`).join('')}${warns.map(t=>`<li>${t}</li>`).join('')}</ul>`);
+  setReady(true);
+  render();
+}
+function setBase(key){ S.baseKey=key; save(); rebuild(); toast('기준을 바꿨습니다'); }
+function showStatus(cls,html){ $('#status').innerHTML=`<div class="status ${cls}">${html}</div>`; }
+const EMPTY_HTML=document.getElementById('wrap').innerHTML;
+function setReady(on){ $('#q').disabled=!on; if(on && document.activeElement?.tagName!=='SELECT') $('#q').focus(); if(!on){ $('#summary').hidden=true; $('#wrap').innerHTML=EMPTY_HTML; } }
+
+function diffInfo(cur, c){
+  if(!c) return {k:'new', diff:null, pct:null};
+  const diff=cur-c.amt;
+  const pct=c.amt?diff/c.amt*100:null;
+  return {k:diff>0?'up':diff<0?'down':'same', diff, pct};
+}
+function pctTxt(p){ return p==null?'':Math.abs(p).toFixed(1)+'%'; }
+function diffTxt(d){
+  if(d.k==='new') return '비교 대상 없음';
+  if(d.k==='same') return '증감 없음';
+  return `${money(Math.abs(d.diff))}${d.pct!=null?'('+pctTxt(d.pct)+')':''} ${d.k==='up'?'증액':'감액'}`;
+}
+function hl(name, terms){
+  let h=esc(name);
+  terms.forEach(t=>{ if(!t) return; const re=new RegExp(t.split('').map(c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s*'),'gi'); h=h.replace(re,m=>`<mark>${m}</mark>`); });
+  return h;
+}
+function activeIdx(){ return M?M.stages.findIndex(s=>s.key===S.activeKey):-1; }
+function filtered(){
+  if(!M) return {rows:[],terms:[]};
+  const terms=S.q.trim().split(/\s+/).filter(Boolean).map(t=>t.replace(/\s+/g,'').toLowerCase());
+  let rows=M.rows.filter(r=>{
+    const hay=(S.parent?[r.e.name,...r.e.path.slice(2)].join(' '):r.e.name).replace(/\s+/g,'').toLowerCase();
+    return terms.every(t=>hay.includes(t));
+  });
+  const a=activeIdx();
+  if(a>=0 && S.filter!=='all') rows=rows.filter(r=>diffInfo(r.amt,r.comps[a]).k===S.filter);
+  const key=r=>diffInfo(r.amt, a>=0?r.comps[a]:null);
+  const s=S.sort;
+  if(s!=='order'){
+    rows=rows.slice().sort((x,y)=>{
+      const dx=key(x), dy=key(y);
+      if(s==='amtDesc') return y.amt-x.amt;
+      if(s==='diffDesc') return (dy.diff??-Infinity)-(dx.diff??-Infinity);
+      if(s==='diffAsc') return (dx.diff??Infinity)-(dy.diff??Infinity);
+      if(s==='pctDesc') return (dy.pct??-Infinity)-(dx.pct??-Infinity);
+      if(s==='pctAsc') return (dx.pct??Infinity)-(dy.pct??Infinity);
+      return 0;
+    });
+  }
+  return {rows, terms};
+}
+function render(){
+  if(!M) return;
+  const {rows, terms}=filtered();
+  const st=M.stages, a=activeIdx();
+  $('#activeHint').textContent = st.length? `필터·정렬 기준: ${st[a].label} 대비 (열 제목을 눌러 바꾸기)` : '';
+  const sumB=rows.reduce((s,r)=>s+r.amt,0);
+  const sums=st.map((_,k)=>{ const rr=rows.filter(r=>r.comps[k]); return {n:rr.length, cur:rr.reduce((s,r)=>s+r.amt,0), old:rr.reduce((s,r)=>s+r.comps[k].amt,0)}; });
+  $('#summary').hidden=false;
+  $('#summary').innerHTML=`<span>표시 <b>${rows.length}</b> / ${M.rows.length}개</span><span>${M.base.label} 합계 <b>${money(sumB)}</b></span>`+
+    st.map((x,k)=>{ const s=sums[k]; if(!s.n) return ''; const d=diffInfo(s.cur,{amt:s.old}); return `<span>${x.label} 대비 <b style="color:${d.k==='up'?'var(--up)':d.k==='down'?'var(--down)':'inherit'}">${diffTxt(d)}</b>${s.n<rows.length?` <small>(연결된 ${s.n}개 기준)</small>`:''}</span>`; }).join('');
+  if(!rows.length){ $('#wrap').innerHTML=`<div class="empty">'<b>${esc(S.q)}</b>'에 해당하는 2레벨 사업이 없습니다.${S.parent?'':'<br><small>「상위사업명도 검색」을 켜면 세부사업·단위사업 이름으로도 찾습니다.</small>'}</div>`; return; }
+  const head=`<tr><th>2레벨 사업 <span class="hint">정책 › 단위 › 세부 › 사업</span></th><th>${M.base.label}<span class="hint">기준 (${S.unit==='man'?'만원':'천원'})</span></th>`+
+    st.map((x,k)=>`<th class="cmp ${k===a?'active':''}" data-k="${x.key}">${x.label} 대비<span class="hint">${k===a?'● 필터·정렬 기준':'눌러서 기준으로'}</span></th>`).join('')+`</tr>`;
+  const canLink=st.some(s=>s.y!==M.base.y);
+  const body=rows.map(r=>{
+    const crumb=r.e.path.slice(2).filter(Boolean).join(' › ');
+    const cells=st.map((x,k)=>{
+      const c=r.comps[k], d=diffInfo(r.amt,c);
+      if(!c && x.partial) return `<td class="c ${k===a?'active':''}"><div class="d none">추경 변동 없음</div><div class="note">${x.y} 본예산 파일이 있어야 금액 비교 가능</div></td>`;
+      if(!c) return `<td class="c ${k===a?'active':''}"><div class="d none">비교 대상 없음</div><div class="note">${x.short}에 없는 사업</div></td>`;
+      let note='';
+      if(c.prevAmt===null) note=`<div class="note">이 추경에서 신설</div>`;
+      else if(c.prevAmt!==undefined && c.amt!==c.prevAmt) note=`<div class="note">추경 ${signed(c.amt-c.prevAmt)} 반영</div>`;
+      return `<td class="c ${k===a?'active':''}"><div class="amt">${x.short} ${num(c.amt)}</div><div class="d ${d.k}">${d.k==='up'?'▲ ':d.k==='down'?'▼ ':''}${diffTxt(d)}</div>${note}</td>`;
+    }).join('');
+    let tag='';
+    const lk=r.comps.find(c=>c&&c.cross&&c.how!=='exact');
+    if(lk){
+      const old=lk.t, op=old.path.slice(2).filter(Boolean).join(' › ');
+      const why=lk.how==='fuzzy'?'명칭 변경':lk.how==='manual'?'직접 연결':'소속 변경';
+      tag=`<div class="tag" title="${esc(op+' › '+old.name)}">${why} 연결: ${esc(old.name)}${lk.how==='path'?' ('+esc(old.path[5]||old.path[4])+')':''}</div>`;
+    }
+    let bnote='';
+    if(M.base.prev){ const pv=r.order<M.base.prev.list.length?M.base.prev.list[r.order].amt:null; if(pv===null) bnote='<br><small>이 추경에서 신설</small>'; else if(pv!==r.amt) bnote=`<br><small>추경 ${signed(r.amt-pv)} 반영</small>`; }
+    return `<tr><td class="nm"><div class="crumb">${esc(crumb)}</div><div class="t">${hl(r.e.name,terms)}</div>${tag}
+      <div class="tools"><button class="lnk" data-copy="${r.order}">문장 복사</button>${canLink?`<button class="lnk" data-link="${r.order}">비교 대상 연결</button>`:''}</div></td>
+      <td class="base">${num(r.amt)}${bnote}</td>${cells}</tr>`;
+  }).join('');
+  const foot=`<tr><td>합계 (표시된 ${rows.length}개)</td><td>${num(sumB)}</td>`+st.map((x,k)=>{ const s=sums[k]; return `<td>${s.n?num(s.old):'-'}</td>`; }).join('')+`</tr>`;
+  $('#wrap').innerHTML=`<table><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
+  document.querySelectorAll('th.cmp').forEach(th=>th.onclick=()=>{ S.activeKey=th.dataset.k; render(); });
+  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>copyRow(M.rows[+b.dataset.copy]));
+  document.querySelectorAll('[data-link]').forEach(b=>b.onclick=()=>openLink(M.rows[+b.dataset.link]));
+}
+function sentence(r){
+  const parts=M.stages.map((x,k)=>{ const c=r.comps[k]; if(!c) return x.partial?`${x.label}: 추경 변동 없음(${x.y} 본예산 파일 필요)`:`${x.label}에는 없음`; const d=diffInfo(r.amt,c); return `${x.label} ${money(c.amt)} 대비 ${diffTxt(d)}`; });
+  return [`${r.e.name}`, `${M.base.label} ${money(r.amt)}`, ...parts.map(p=>' - '+p)].join('\r\n');
+}
+function copyRow(r){ navigator.clipboard.writeText(sentence(r)).then(()=>toast('복사했습니다'),()=>toast('복사 실패')); }
+
+// 비교 대상 직접 연결 (다른 연도와의 연결만; 같은 해 추경끼리는 항상 정확히 일치)
+let LK=null, LY=null;
+function linkYears(){ return [...new Set(M.stages.filter(s=>s.y!==M.base.y).map(s=>s.y))].sort((a,b)=>b-a); }
+function openLink(r){
+  LK=r; const ys=linkYears(); LY=ys[0];
+  $('#mTitle').textContent=`「${r.e.name}」의 비교 대상 연결`;
+  $('#mYear').innerHTML=ys.map(y=>`<option value="${y}">${y}년 예산과 연결</option>`).join('');
+  $('#mYear').hidden=ys.length<2;
+  $('#mq').value=r.e.name.replace(/\(.*\)$/,'').slice(0,4);
+  drawLink(); $('#modal').classList.add('on'); $('#mq').focus(); $('#mq').select();
+}
+function drawLink(){
+  $('#mSub').textContent=`${M.base.label} ${money(LK.amt)} · ${LK.e.path.slice(2).filter(Boolean).join(' › ')}  —  ${LY}년의 2레벨을 골라 주세요. ${LY}년 본예산·추경 비교에 함께 적용됩니다.`;
+  const q=$('#mq').value.replace(/\s+/g,'').toLowerCase();
+  const ySt=M.stages.filter(s=>s.y===LY);
+  const k=M.stages.indexOf(ySt[ySt.length-1]);
+  const cur=LK.comps[k]?.t?.uid;
+  const list=ySt[ySt.length-1].list; // 추경에서 신설된 사업까지 포함
+  const bonList=ySt[0].n===0?ySt[0].list:[];
+  const items=list.filter(t=>!q || (t.name+t.path.join('')).replace(/\s+/g,'').toLowerCase().includes(q)).slice(0,200);
+  $('#mlist').innerHTML=items.map(t=>{ const b=bonList.find(x=>x.uid===t.uid);
+    return `<div class="mitem ${t.uid===cur?'cur':''}" data-u="${esc(t.uid)}"><div><div class="crumb">${esc(t.path.slice(2).filter(Boolean).join(' › '))}</div>${esc(t.name)}${t.added?' <small style="color:var(--mute)">(추경 신설)</small>':''}</div><div style="white-space:nowrap;color:var(--sub)">${num(b?b.amt:t.amt)}</div></div>`; }).join('')||'<div class="mitem">검색 결과 없음</div>';
+  document.querySelectorAll('.mitem[data-u]').forEach(el=>el.onclick=()=>{ S.manual[`${M.base.y}>${LY}|${LK.e.uid}`]=el.dataset.u; closeLink(); });
+}
+function closeLink(){ $('#modal').classList.remove('on'); save(); rebuild(); }
+$('#mq').oninput=drawLink;
+$('#mYear').onchange=e=>{ LY=+e.target.value; drawLink(); };
+$('#mNone').onclick=()=>{ S.manual[`${M.base.y}>${LY}|${LK.e.uid}`]='__none__'; closeLink(); };
+$('#mAuto').onclick=()=>{ delete S.manual[`${M.base.y}>${LY}|${LK.e.uid}`]; closeLink(); };
+$('#mClose').onclick=()=>$('#modal').classList.remove('on');
+$('#modal').onclick=e=>{ if(e.target.id==='modal') $('#modal').classList.remove('on'); };
+
+// CSV
+$('#btnCsv').onclick=()=>{
+  if(!M){ toast('먼저 파일을 넣어 주세요'); return; }
+  const {rows}=filtered();
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const head=['정책사업','단위사업','세부사업','사업','2레벨 사업',M.base.label+'(천원)'];
+  M.stages.forEach(x=>head.push(x.label+'(천원)',`${x.label} 대비 증감액(천원)`,`${x.label} 대비 증감률(%)`,`${x.label} 대비`));
+  const lines=[head.map(q).join(',')];
+  rows.forEach(r=>{
+    const a=[...r.e.path.slice(2,6), r.e.name, r.amt];
+    M.stages.forEach((x,k)=>{ const c=r.comps[k], d=diffInfo(r.amt,c); a.push(c?c.amt:'', d.diff??'', d.pct!=null?d.pct.toFixed(1):'', diffTxt(d)); });
+    lines.push(a.map(q).join(','));
+  });
+  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'});
+  const u=URL.createObjectURL(blob); const el=document.createElement('a');
+  el.href=u; el.download=`2레벨 증감비교_${M.base.label}${S.q?'_'+S.q.trim():''}.csv`; el.click(); setTimeout(()=>URL.revokeObjectURL(u),1000);
+};
+$('#btnHtml').onclick=()=>{
+  if(!S.docs.length){ toast('먼저 PDF 파일을 넣어 주세요'); return; }
+  const json=JSON.stringify(snapshot()).split('<').join('\\u003c'); // 스크립트 태그 깨짐 방지
+  const open='<scr'+'ipt id="saved-state" type="application/json">', close='</scr'+'ipt>';
+  const a=PRISTINE.indexOf(open), b=a<0?-1:PRISTINE.indexOf(close,a);
+  if(a<0||b<0){ toast('저장 실패: 원본 구조를 찾지 못했습니다'); return; }
+  const out=PRISTINE.slice(0,a)+open+json+PRISTINE.slice(b);
+  const d=new Date(), ymd=String(d.getFullYear()%100)+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  const blob=new Blob([out],{type:'text/html'}); const u=URL.createObjectURL(blob); const el=document.createElement('a');
+  el.href=u; el.download=`세출각목증감비교_${M?M.base.label.replace(/\s+/g,''):'저장'}_${ymd}.html`; el.click(); setTimeout(()=>URL.revokeObjectURL(u),1000);
+  toast('html 파일을 저장했습니다 (다운로드 폴더)');
+};
+$('#btnReset').onclick=()=>{ if(!S.docs.length||!confirm('넣은 파일과 직접 연결한 내용을 모두 지울까요?')) return; S.docs=[]; S.manual={}; S.baseKey=null; S.hide=[]; S.org=null; save(); rebuild(); };
+
+// 입력
+const drop=$('#drop');
+drop.onclick=()=>$('#fi').click();
+$('#fi').onchange=e=>{ addFiles(e.target.files); e.target.value=''; };
+['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{ e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{ e.preventDefault(); if(t==='drop'||e.target===document.documentElement) drop.classList.remove('over'); }));
+document.addEventListener('drop',e=>{ drop.classList.remove('over'); if(e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
+document.querySelectorAll('input[name=unit]').forEach(r=>r.onchange=()=>{ S.unit=r.value; save(); render(); if($('#modal').classList.contains('on')) drawLink(); });
+$('#baseSel').onchange=e=>setBase(e.target.value);
+$('#q').oninput=e=>{ S.q=e.target.value; render(); };
+$('#q').onkeydown=e=>{ if(e.key==='Escape'){ e.target.value=''; S.q=''; render(); } };
+$('#ckParent').onchange=e=>{ S.parent=e.target.checked; render(); };
+$('#sort').onchange=e=>{ S.sort=e.target.value; render(); };
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on')); c.classList.add('on'); S.filter=c.dataset.f; render(); });
+document.addEventListener('keydown',e=>{ if(e.key==='/' && document.activeElement!==$('#q') && !$('#q').disabled){ e.preventDefault(); $('#q').focus(); } });
+
+load(); document.querySelector(`input[name=unit][value=${S.unit}]`).checked=true; rebuild();
+</script>
+<!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
+<script>
+(function () {
+  var APP_ID = '세출각목증감비교', APP_VER = '1.0.0';
+  var URL = 'https://lovephj5864-ops.github.io/work-tools/version.json';
+  function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
+  function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
+  if (!window.fetch) return;
+  fetch(URL + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    var i = j[APP_ID]; if (!i || !newer(i.version, APP_VER)) return;
+    var bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#fff3bf;color:#222;border-bottom:2px solid #222;padding:8px 14px;font:14px "맑은 고딕",sans-serif;display:flex;gap:12px;align-items:center';
+    bar.innerHTML = '<b>새 버전이 있습니다</b><span>' + APP_VER + ' → ' + i.version + (i.notes ? ' · ' + String(i.notes).replace(/[<>&]/g, '') : '') + '</span>';
+    var a = document.createElement('a'); a.href = i.page || i.download; a.target = '_blank'; a.textContent = '최신판 열기/받기'; a.style.cssText = 'font-weight:bold;color:#1c4fd8';
+    var x = document.createElement('button'); x.textContent = '닫기'; x.style.cssText = 'margin-left:auto'; x.onclick = function () { bar.remove(); };
+    bar.appendChild(a); bar.appendChild(x); document.body.appendChild(bar);
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

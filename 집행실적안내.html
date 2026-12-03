@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>집행실적 안내</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* ===== 디자인 토큰: 미니멀리즘 ===== */
+:root{
+  --bg:#FFFFFF;--side:#FAFAFA;--surface:#F5F5F5;--panel:#FFFFFF;
+  --line:#E5E5E5;--line-soft:#EFEFEF;--line-dash:#D4D4D4;
+  --text:#111111;--muted:#6B6B6B;--faint:#A3A3A3;
+  --accent:#2F6BFF;--accent-hover:#1F57E0;--accent-weak:rgba(47,107,255,.08);--focus:rgba(47,107,255,.30);
+  --warn:#D14343;--ok:#111111;
+  --bar-track:#F0F0F0;--bar:#2F6BFF;
+  --head:#FFFFFF;--tot:#F5F5F5;--hover:#FAFAFA;--newkey:#FAFAFA;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
+  --r:6px;--r-lg:8px;
+  --ctl:32px;--th-h:35px;
+  --font:"Inter","Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic","맑은 고딕",sans-serif;
+  --shadow-pop:0 8px 24px rgba(0,0,0,.08);
+  --ease:.15s ease;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 13px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+b,strong,h1,h3,h4{font-weight:600}
+.layout{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);border-right:1px solid var(--line);padding:var(--s5);position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:var(--s2)}
+aside > *{flex-shrink:0}
+aside h1{font-size:20px;line-height:1.3;margin:0 0 var(--s2);font-weight:600;letter-spacing:-.01em}
+.side-label{margin-top:var(--s4);font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.side-input{width:100%}
+.side-btn{width:100%}
+.drop{border:1px dashed var(--line-dash);border-radius:var(--r-lg);padding:var(--s4) var(--s3);text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:var(--s1);background:transparent;line-height:1.4;transition:border-color var(--ease),background var(--ease)}
+.drop b{font-weight:600}
+.drop:hover,.drop:focus{border-color:var(--accent);outline:none}
+.drop.over{border-color:var(--accent);background:var(--accent-weak)}
+.slot{display:flex;gap:var(--s2);align-items:flex-start;padding:var(--s2) 0;border-bottom:1px solid var(--line-soft)}
+.slot b{font-weight:600}
+.slot .tag{flex:none;font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-top:1px;background:#fff}
+.slot.loaded .tag{color:#fff;background:var(--text);border-color:var(--text)}
+.slot .hint{word-break:break-all}
+.base{display:flex;align-items:center;gap:var(--s1);color:var(--muted)}
+.base input{width:190px}
+.grow{flex:1}
+button,select,input{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:0 var(--s3);min-height:var(--ctl);cursor:pointer;white-space:nowrap;transition:background var(--ease),border-color var(--ease),color var(--ease)}
+button:hover{background:var(--hover);border-color:#D4D4D4}
+button:active{background:var(--surface)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:none;box-shadow:0 0 0 2px var(--focus)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+input,select{border:1px solid var(--line);border-radius:var(--r);padding:0 var(--s2);height:var(--ctl);background:#fff;min-width:0;transition:border-color var(--ease),box-shadow var(--ease)}
+input:focus,select:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px var(--focus)}
+input[type=checkbox]{height:auto;accent-color:var(--accent)}
+input.num{width:110px;text-align:right;font-variant-numeric:tabular-nums}
+input.pct{width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.folder{font-size:12px;color:var(--muted)}
+.folder.on{color:var(--text)}
+nav{display:flex;flex-direction:column;gap:2px}
+nav button{text-align:left;border:none;background:transparent;padding:0 var(--s3);min-height:34px;border-radius:0 var(--r) var(--r) 0;border-left:2px solid transparent;color:var(--muted)}
+nav button:hover{background:transparent;color:var(--text)}
+nav button.on{background:transparent;font-weight:600;color:var(--text);border-left-color:var(--accent)}
+main{padding:var(--s6);min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s5);margin-bottom:var(--s5)}
+.filters{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s3);align-items:center;margin-bottom:var(--s4)}
+.filters:last-child{margin-bottom:0}
+.filters label{display:flex;align-items:center;gap:var(--s2);color:var(--muted)}
+.filters label > span{white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.chip{border-radius:999px;padding:0 var(--s3);min-height:28px;font-size:12px;display:inline-flex;align-items:center}
+.chip.on{background:var(--text);border-color:var(--text);color:#fff}
+.chip.on:hover{background:#2B2B2B}
+.modes{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
+.bar{display:flex;gap:var(--s2);align-items:flex-start;margin-bottom:var(--s3)}
+.sum{flex:1;display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5);padding:var(--s3) var(--s4);background:var(--surface);border-radius:var(--r)}
+.sum b{font-variant-numeric:tabular-nums;font-weight:600}
+#v-group .tbl-wrap,#v-pivot .tbl-wrap{margin-top:0}
+.colmenu{position:relative}
+.colmenu summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:var(--r);padding:0 var(--s3);min-height:var(--ctl);display:flex;align-items:center;background:#fff;white-space:nowrap}
+.colmenu summary::-webkit-details-marker{display:none}
+.colmenu[open] summary{border-color:var(--accent);color:var(--accent)}
+.colpanel{position:absolute;right:0;top:calc(100% + var(--s1));z-index:20;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);padding:var(--s3) var(--s4);min-width:220px;max-height:60vh;overflow:auto}
+.colpanel label{display:flex;gap:var(--s2);align-items:center;padding:var(--s1) 0;white-space:nowrap}
+.colpanel label.dis{color:var(--faint)}
+.colpanel .row{display:flex;gap:var(--s2);margin-top:var(--s2);border-top:1px solid var(--line-soft);padding-top:var(--s2)}
+table.fixed{table-layout:fixed;min-width:0}
+#tMgr{min-width:0} /* 담당자 표는 화면 폭에 맞춰 늘리지 않음(담당자 칸이 밀려나지 않게) */
+table.fixed th,table.fixed td{overflow:hidden;text-overflow:ellipsis}
+th .rz{position:absolute;top:0;right:0;bottom:0;width:9px;cursor:col-resize;z-index:5}
+th .rz::after{content:"";position:absolute;top:9px;bottom:9px;right:0;width:1px;background:#CFCFCF;transition:background var(--ease),top var(--ease),bottom var(--ease),width var(--ease)}
+th .rz:hover::after,th .rz.on::after{top:0;bottom:0;width:3px;background:var(--accent)}
+body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
+th .x{margin-left:var(--s2);color:var(--faint);font-weight:400;visibility:hidden}
+th:hover .x{visibility:visible}
+th .x:hover{color:var(--warn)}
+.tbl-wrap{overflow:auto;max-height:calc(100vh - 260px);border:1px solid var(--line);border-radius:var(--r-lg);background:#fff}
+table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;line-height:1.35}
+th,td{border-bottom:1px solid var(--line-soft);padding:var(--s2) var(--s3);white-space:nowrap}
+th{background:var(--head);position:sticky;top:0;z-index:2;height:var(--th-h);font-size:12px;font-weight:600;color:var(--muted);text-align:left;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
+th:hover{color:var(--text)}
+th.nosort{cursor:default}
+th.nosort:hover{color:var(--muted)}
+th .ar{color:var(--accent);font-size:10px}
+tr.tot td{position:sticky;top:var(--th-h);background:var(--tot);font-weight:600;z-index:1;border-bottom:1px solid var(--line)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td.c{text-align:center}
+td.wrap{white-space:normal;min-width:120px;max-width:240px}
+tbody tr:hover td{background:var(--hover)}
+tbody tr.tot:hover td{background:var(--tot)}
+/* 집행률: 칸 아래쪽 4px 막대 + 오른쪽 정렬 숫자 */
+.rate{position:relative;min-width:84px}
+ .rate::after{content:"";position:absolute;left:var(--s3);right:var(--s3);bottom:3px;height:3px;border-radius:2px;background:var(--bar-track)}
+.rate i{position:absolute;left:var(--s3);bottom:3px;height:3px;border-radius:2px;background:var(--bar);z-index:1;max-width:calc(100% - 2 * var(--s3))}
+.rate span{position:relative}
+.rate.low span{color:var(--warn)}
+.neg{color:var(--warn)}
+.zero{color:var(--faint)}
+.stick{position:sticky;left:0;z-index:1;background:#fff;box-shadow:inset -1px 0 0 var(--line)}
+th.stick{z-index:3;background:var(--head)}
+tr.tot td.stick{z-index:2;background:var(--tot)}
+.pgrp td{border-top:1px solid #D4D4D4}
+.link{color:var(--text);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line-dash);text-underline-offset:3px}
+.link:hover{color:var(--accent);text-decoration-color:var(--accent)}
+.hint{color:var(--muted);font-size:12px}
+.mgr-tasks{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center;margin-bottom:var(--s4)}
+.mgr-tasks b{margin-right:var(--s1)}
+.mgr-tasks input{width:220px}
+td input.cell,td select.cell{border:1px solid transparent;background:transparent;width:100%;height:28px}
+table:not(.fixed) td select.cell{width:230px}
+table:not(.fixed) td input.cell{width:120px}
+td input.cell:hover,td select.cell:hover{border-color:var(--line)}
+td input.cell:focus,td select.cell:focus{border-color:var(--accent);background:#fff}
+tr.newkey td{background:var(--newkey)}
+tr.newkey td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.toast{position:fixed;right:var(--s5);bottom:var(--s5);background:var(--text);color:#fff;padding:var(--s3) var(--s4);border-radius:var(--r-lg);opacity:0;transition:opacity .2s;z-index:99;max-width:420px;white-space:pre-line}
+.toast.show{opacity:1}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:var(--s2);vertical-align:middle;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.dcbox{display:flex;flex-direction:column;gap:2px}
+.dc{display:flex;align-items:center;gap:var(--s2);padding:var(--s1) 0;border-radius:var(--r);cursor:pointer}
+.dc:hover span{color:var(--text)}
+.dc span{color:var(--muted)}
+.dc input[type=color]{width:20px;height:20px;padding:0;border:1px solid var(--line);border-radius:50%;cursor:pointer;background:#fff;overflow:hidden}
+.dc input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.dc input[type=color]::-webkit-color-swatch{border:none;border-radius:50%}
+.orgline{display:flex;gap:var(--s2);align-items:center;margin:var(--s2) 0 0;font-size:12px}.orgline b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.orgline button{font-size:12px;min-height:26px;padding:0 var(--s2);flex:none}
+.dcbox .reset{margin-top:var(--s1);font-size:12px;min-height:26px;padding:0 var(--s2);align-self:flex-start}
+dialog{border:none;border-radius:var(--r-lg);padding:var(--s6);max-width:460px;box-shadow:var(--shadow-pop);color:var(--text)}
+dialog::backdrop{background:rgba(17,17,17,.24)}
+dialog h3{margin:0 0 var(--s4);font-size:16px}
+dialog p{margin:0 0 var(--s3)}
+.sdiff{color:var(--warn);font-weight:600}
+#dlgSasul{max-width:1000px;width:94vw}#dlgSasul .tbl-wrap{max-height:52vh}#dlgSasul h4{margin:var(--s5) 0 var(--s2);font-size:13px}#dlgSasul table{width:100%;min-width:0;table-layout:auto}#dlgSasul td{white-space:normal}#dlgSasul td:first-child{white-space:nowrap}#dlgSasul table.difft td:last-child{color:var(--warn);font-weight:600}
+.hidden{display:none!important}
+@media (max-width:800px){.layout{grid-template-columns:minmax(0,1fr)}aside{min-width:0}aside{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line);padding:var(--s4)}nav{flex-direction:row;flex-wrap:wrap}nav button{border-left:none;border-bottom:2px solid transparent;border-radius:0}nav button.on{border-bottom-color:var(--accent)}main{padding:var(--s4)}.card{padding:var(--s4)}.tbl-wrap{max-height:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+  <h1>★집행실적 안내</h1>
+  <label class="side-label">기준 시각 <span class="hint">(파일 이름에 쓰임)</span></label>
+  <input id="baseTxt" class="side-input">
+
+  <div class="side-label">자료 넣기</div>
+  <div id="drop" class="drop" tabindex="0" role="button" aria-label="102-B, 102-C 파일 넣기">
+    <b>102-B · 102-C 파일을<br>여기로 끌어 놓기</b>
+    <span class="hint">또는 눌러서 선택(여러 개 가능)</span>
+  </div>
+  <input type="file" id="fileDrop" accept=".xls,.xlsx,.xlsm" multiple hidden>
+  <div class="slot" id="slotB"><span class="tag">102-B</span><div><b>상세사항</b><div class="hint" id="slotBTxt"></div></div></div>
+  <div class="slot" id="slotC"><span class="tag">102-C</span><div><b>재배정받은예산</b><div class="hint" id="slotCTxt"></div></div></div>
+  <div class="orgline"><span class="hint">기관</span><b id="orgTxt"></b><button id="btnClear" title="화면 자료를 비움(다른 기관에 줄 빈 파일을 만들 때)">비우기</button></div>
+
+  <div class="side-label">메뉴</div>
+  <nav id="tabs">
+    <button data-tab="group" class="on">집계</button>
+    <button data-tab="detail">상세사항</button>
+    <button data-tab="reas">재배정받은예산</button>
+    <button data-tab="pivot">예산 잔액 현황</button>
+    <button data-tab="mgr">담당자 관리</button>
+  </nav>
+
+  <div class="side-label">부서 색 <span class="hint">(화면·엑셀 행 색)</span></div>
+  <div id="deptColorBox" class="dcbox"></div>
+
+  <div class="side-label">저장</div>
+  <button id="btnFolder" class="side-btn">저장 폴더 연결</button>
+  <div id="folderState" class="folder">폴더 미연결(내려받기로 저장)</div>
+  <button class="primary side-btn" id="btnExport">내보내기</button>
+</aside>
+
+<main>
+<div class="card">
+  <!-- 공통 필터 (상세사항·재배정·집계·잔액현황, 자료마다 필터 값은 따로 기억) -->
+  <section id="fBox">
+    <div class="filters">
+      <label id="srcWrap" class="hidden"><span>자료</span><select id="srcSel"><option value="detail">상세사항</option><option value="reas">재배정받은예산</option></select></label>
+      <div class="modes" id="modesWrap">
+        <select id="m1"><option>예산액만</option><option>일상경비만</option><option>예산+일상경비</option></select>
+        <select id="m2"><option>원인행위액기준</option><option>지출금액기준</option></select>
+      </div>
+      <div class="chips" id="deptChips"></div>
+    </div>
+    <div class="filters">
+      <label id="ownerWrap" class="hidden"><span>예산소관부서</span><input id="fOwner" list="dlOwner" placeholder="포함 검색"></label>
+      <label><span>세부사업</span><input id="fBiz" list="dlBiz" placeholder="포함 검색"></label>
+      <label><span id="lv2Label">2레벨</span><input id="fLv2" list="dlLv2" placeholder="포함 검색"></label>
+      <label><span>통계비목</span><input id="fItem" list="dlItem" placeholder="예: 수용비"></label>
+      <label><span>담당자</span><input id="fMgr" list="dlMgr" placeholder="이름 입력/선택"></label>
+      <label><span>주요업무</span><input id="fTask" list="dlTask" placeholder="입력/선택" style="width:200px"></label>
+    </div>
+    <div class="filters">
+      <label><select id="fAmtField"><option value="bud">예산(기준액)</option><option value="exe">집행액</option><option value="bal" selected>잔액</option></select></label>
+      <label><input id="fMin" class="num" placeholder="이상(원)"><span>~</span><input id="fMax" class="num" placeholder="이하(원)"></label>
+      <label><span>집행률</span><input id="fRmin" class="pct" placeholder="%">~<input id="fRmax" class="pct" placeholder="%"><span>%</span></label>
+      <label><input type="checkbox" id="fNonzero"><span>잔액 있는 것만</span></label>
+      <label><span>전체 검색</span><input id="fQ" placeholder="아무 글자"></label>
+      <button id="btnReset">필터 초기화</button>
+    </div>
+  </section>
+
+  <section id="v-detail">
+    <div class="bar"><div class="sum" id="sumDetail"></div><details class="colmenu"><summary>열 숨기기/보이기</summary><div class="colpanel" id="colsDetail"></div></details></div>
+    <div class="tbl-wrap"><table id="tDetail"></table></div>
+  </section>
+
+  <section id="v-group" class="hidden">
+    <div class="filters">
+      <label><span>묶음 기준</span><select id="g1"></select></label>
+      <label><span>다음 기준</span><select id="g2"></select></label>
+      <span class="hint">이름을 누르면 그 조건으로 상세사항(또는 재배정) 화면이 걸러집니다. 열 너비는 제목 오른쪽 끝을 끌어서 조정(두 번 클릭 = 원래대로).</span>
+    </div>
+    <div class="tbl-wrap"><table id="tGroup"></table></div>
+  </section>
+
+  <section id="v-pivot" class="hidden">
+    <div class="filters">
+      <label><span>열</span><select id="pCol"><option value="lv2">2레벨(사업항목명2)</option><option value="biz">세부사업</option><option value="dept">부서</option><option value="mgr">담당자</option></select></label>
+      <label><span>값</span><select id="pVal"><option value="bal">잔액</option><option value="bud">예산(기준액)</option><option value="exe">집행액</option></select></label>
+      <label><input type="checkbox" id="pHideZero" checked><span>0인 행·열 숨기기</span></label>
+      <span class="hint">행 = [원가통계비목코드]비목명. 위 필터(부서 등)가 그대로 적용됩니다.</span>
+    </div>
+    <div class="tbl-wrap"><table id="tPivot"></table></div>
+  </section>
+
+  <section id="v-reas" class="hidden">
+    <div class="bar"><div class="sum" id="sumReas"></div><details class="colmenu"><summary>열 숨기기/보이기</summary><div class="colpanel" id="colsReas"></div></details></div>
+    <div class="tbl-wrap"><table id="tReas"></table></div>
+  </section>
+
+  <section id="v-mgr" class="hidden">
+    <div class="mgr-tasks">
+      <b>주요업무 목록</b><span id="taskList" class="chips"></span>
+      <input id="newTask" placeholder="주요업무 추가"><button id="btnAddTask">추가</button>
+    </div>
+    <div class="filters">
+      <label><span>구분</span><select id="mKind"><option value="detail">상세사항 (부서+사업항목명1+2레벨 기준)</option><option value="reas">재배정받은예산 (세부사업+사업항목명1 기준)</option></select></label>
+      <label><span>검색</span><input id="mQ" placeholder="2레벨·담당자"></label>
+      <label><input type="checkbox" id="mOnlyEmpty"><span>담당자 빈 것만</span></label>
+      <label><input type="checkbox" id="mOnlyData"><span id="mOnlyDataTxt">현재 데이터에 있는 2레벨만</span></label>
+      <label id="mDupWrap"><input type="checkbox" id="mOnlyDup"><span>여러 곳에 있는 2레벨만</span></label>
+      <label id="mDiffWrap" class="hidden"><input type="checkbox" id="mOnlyDiff"><span>사업설명서와 다른 것만</span></label>
+      <div class="grow"></div>
+      <button id="btnMgrSave" class="primary">담당자 저장</button>
+      <button id="btnMgrImport">담당자 엑셀 불러오기</button>
+      <button id="btnMgrExport">담당자 엑셀 내려받기</button>
+      <input type="file" id="fileMgr" accept=".xls,.xlsx,.xlsm,.json" hidden>
+      <button id="btnSasul" title="사업설명서의 사업명(=사업항목명1)별 담당자로 빈 담당자를 채움. 이미 있는 담당자는 그대로 두고 다른 것만 알려 줌">사업설명서로 담당자 채우기(hwpx)</button>
+      <input type="file" id="fileSasul" accept=".hwpx" hidden>
+    </div>
+    <p class="hint" id="mHint">2레벨별 담당자·주요업무는 이 브라우저에 자동 보관되고, 폴더가 연결되어 있으면 [담당자 저장]·[내보내기] 때 폴더의 <b>담당자연결.xlsx</b>에 누적 저장됩니다(한 번 들어온 2레벨은 지워지지 않음). 노란 줄 = 이번 데이터에서 새로 생긴 2레벨.</p>
+    <div class="tbl-wrap"><table id="tMgr"></table></div>
+  </section>
+</div>
+</main>
+</div>
+
+<datalist id="dlBiz"></datalist><datalist id="dlMgr"></datalist><datalist id="dlTask"></datalist><datalist id="dlLv2"></datalist><datalist id="dlItem"></datalist>
+<datalist id="dlOwner"></datalist>
+
+<dialog id="dlgExport">
+  <h3>내보내기</h3>
+  <p class="hint" id="expWhere"></p>
+  <p><label><input type="checkbox" id="expXlsx" checked> 엑셀(.xlsx) — 상세사항·집계·예산 잔액 현황·재배정·담당자</label></p>
+  <p><label><input type="checkbox" id="expHtml" checked> 안내용 HTML(.html) — 받는 사람이 파일 없이 바로 열어 필터링</label></p>
+  <p><label><input type="checkbox" id="expFiltered"> 엑셀은 현재 필터 결과만 담기</label></p>
+  <p class="hint" id="expName"></p>
+  <p style="display:flex;gap:8px;justify-content:flex-end"><button id="expCancel">취소</button><button class="primary" id="expGo">저장</button></p>
+</dialog>
+
+<dialog id="dlgSasul">
+  <h3>사업설명서 반영 결과</h3>
+  <p id="sasulSum"></p>
+  <div id="sasulBody"></div>
+  <p style="display:flex;gap:8px;justify-content:flex-end"><button id="sasulXlsx">이 목록 엑셀로 저장</button><button id="sasulGo">다른 것만 보기(담당자 관리)</button><button class="primary" id="sasulClose">닫기</button></p>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script id="appdata" type="application/json">{"org":"","deptNames":[],"deptColors":{},"base":"","rbase":"","m1":"일상경비만","m2":"원인행위액기준","detail":[],"reassign":[],"mgr":[],"tasks":[],"codes":{"봉급":"110-01-01","겸임수당":"110-01-63","정근수당":"110-01-02","성과상여금":"110-01-03","대우공무원수당":"110-01-04","창안상여금":"110-01-05","가족수당":"110-01-06","자녀학비보조수당":"110-01-07","육아휴직수당":"110-01-08","특수지근무수당":"110-01-09","위험근무수당":"110-01-10","연구업무수당":"110-01-12","교육연수기관근무수당":"110-01-13","교원보전수당":"110-01-14","교직수당":"110-01-16","교직수당가산금1)":"110-01-16","교직수당가산금2)":"110-01-16","교직수당가산금3)":"110-01-16","교직수당가산금4)":"110-01-16","교직수당가산금5)":"110-01-16","교직수당가산금6)":"110-01-16","교직수당가산금7)":"110-01-16","교직수당가산금8)":"110-01-16","교직수당가산금9)":"110-01-16","교직수당가산금10)":"110-01-16","선박및함정근무수당":"110-01-25","국제전문직위수당":"110-01-29","의료업무등의수당":"110-01-31","업무대행수당":"110-01-33","시간외근무수당":"110-01-34","야간근무수당":"110-01-35","휴일근무수당":"110-01-36","관리업무수당":"110-01-37","정액급식비":"110-01-38","명절휴가비":"110-01-40","연가보상비":"110-01-42","모범공무원수당":"110-01-43","봉급조정수당":"110-01-44","명예퇴직수당":"110-01-45","장려수당":"110-01-55","기술정보수당":"110-01-56","특수직무수당":"110-01-57","개방형직위등보전및전문직위수당":"110-01-59","직급보조비":"110-01-64","기간제근로자인건비":"110-03-01","공무직인건비":"110-04-01","계약직교원인건비":"110-05-01","일반수용비":"210-01-43","각종수수료":"210-01-20","교육경비":"210-01-22","전화요금":"210-02-02","인터넷통신요금":"210-02-03","전기요금":"210-02-05","상하수도료":"210-02-07","도시가스료":"210-02-08","기타공공요금":"210-02-10","보험료":"210-02-14","자동차세":"210-02-15","환경개선부담금":"210-02-17","기타제세":"210-02-19","피복비":"210-03-05","급량비":"210-04-05","특근매식비":"210-05-04","위원회수당":"210-06-12","일숙직비":"210-06-03","시험관리비":"210-06-04","강사수당":"210-06-05","기타운영수당":"210-06-07","토지임차료":"210-07-01","시설임차료":"210-07-02","통학차량임차료":"210-07-07","통학차량외임차료":"210-07-06","기타임차료":"210-07-10","냉난방기연료비":"210-08-01","시설장비유지비":"210-09-09","차량선박유류대":"210-10-08","차량선박소규모수선비":"210-10-09","재료비":"210-11-08","교과서구입비":"210-12-01","기타교육운영비":"210-12-02","관리용역비":"210-13-47","일반용역비":"210-13-48","BTL운영비":"210-14-01","기타일반수용비":"210-15-01","부서운영경비":"210-15-02","공무원출장여비":"220-01-01","비공무원출장여비":"220-01-02","이전여비":"220-01-03","국외출장여비":"220-02-01","외빈초청여비":"220-03-01","국외훈련여비":"220-04-01","국내훈련여비":"220-05-01","기관운영경비":"230-01-01","사업추진경비":"230-02-01","외빈초청경비":"230-02-02","기타업무추진비":"230-02-03","정원가산금":"230-03-01","교직원학술연구지원비":"240-01-01","동호회지원비":"240-01-02","직원능력개발비":"240-01-04","순회교사및복식수업수당":"240-01-09","기타복리후생비":"240-01-07","맞춤형복지비":"240-02-01","사립맞춤형복지비":"240-02-02","근로자맞춤형복지비":"240-02-03","담임수당지원":"240-03-01","교직수당지원":"240-03-02","기타수당지원":"240-03-03","교원연구비":"240-04-01","직책급업무수행경비":"250-02-01","특정업무경비":"250-03-01","감사활동비":"250-04-01","관재활동비":"250-04-02","연구용역비":"260-01-01","전산개발비":"260-01-04","경상교육지원사업비":"280-01-01","사회보장적수혜금":"310-01-01","자체사회보장적수혜금(취약계층)":"620-03-02","사회복무요원보상금":"310-05-01","장학금및학자금":"310-06-01","민간인보상금":"310-06-02","행사실비지원금":"310-06-03","배상금등":"310-02-04","포상금등":"310-03-07","민간경상보조":"320-01-05","학력인정평생교육시설경상보조":"320-01-06","민간위탁금":"320-02-01","민간자본보조":"320-14-01","학력인정평생교육시설자본보조":"320-14-02","공무원법정부담금":"320-03-06","기간제근로자법정부담금":"320-05-08","보험료부담금":"320-06-01","학교안전공제회비":"320-06-02","이차보전금":"320-07-01","민간대행사업비":"320-08-01","단기민간융자금":"320-09-01","장기민간융자금":"320-09-02","학자대여금":"320-09-03","단기임차보증금":"320-09-04","장기임차보증금":"320-09-05","사망조위금":"320-10-01","재난부조금":"320-10-02","청소년단체활동지원금":"320-11-01","학생치료비":"320-11-02","공무직법정부담금":"320-12-08","계약직교원법정부담금":"320-13-08","자치단체경상보조금":"330-01-01","자치단체자본보조금":"330-02-01","자치단체대행사업비":"330-03-01","누리과정보육료보조":"330-04-04","공공기관등에대한경상적위탁사업비":"330-05-01","공공기관등에대한자본적위탁사업비":"330-06-01","자치단체간부담금":"330-07-01","기타부담금":"330-08-01","대학등에대한경상적위탁사업비":"330-09-01","대학등에대한자본적위탁사업비":"330-10-01","해외경상이전":"340-01-01","국제부담금":"340-02-01","출연금":"350-01-01","토지매입비":"410-01-01","토지보상비":"410-01-02","토지매입수수료":"410-01-03","개발제한구역보전부담금":"410-01-04","농지보전부담금":"410-01-05","대체산림자원조성비":"410-01-06","기타토지비용":"410-01-07","사전조사비용":"420-01-01","기본설계비":"420-01-02","실시설계비":"420-02-01","건물시설비":"420-03-01","토목시설비":"420-03-02","전기시설비":"420-03-03","정보통신시설비":"420-03-04","소방시설비":"420-03-05","기계설비시설비":"420-03-06","위생설비시설비":"420-03-07","구축물시설비":"420-03-08","조경공사시설비":"420-03-09","선박시설비":"420-03-10","항공기시설비":"420-03-11","도장공사시설비":"420-03-12","부지정지시설비":"420-03-13","자산철거비":"420-03-15","기타자산시설비":"420-03-14","문화재발굴경비":"420-03-16","시설안전진단및정밀점검경비":"420-03-17","감리비":"420-04-01","시설부대비":"420-05-01","건물취득비":"430-01-01","구축물취득비":"430-01-02","기계장치취득비":"430-01-03","입목죽취득비":"430-01-04","선박취득비":"430-01-05","항공기취득비":"430-01-06","운반건설기계및차량취득비":"430-01-07","전기통신기기취득비":"430-01-08","사무용기기및집기취득비":"430-01-09","기계요소및공작기계취득비":"430-01-11","산업기계취득비":"430-01-12","의료및화학분석기기취득비":"430-01-13","물리시험측정기기취득비":"430-01-14","기타실험장비취득비":"430-01-15","기타잡기기취득비":"430-01-16","도서취득비":"430-01-33","문화유산자산취득비":"430-01-34","예술품취득비":"430-01-40","기타유형자산취득비":"430-01-35","교구용기기취득비":"430-01-44","특허권":"440-01-01","저작권":"440-01-02","소프트웨어":"440-01-03","실용신안권":"440-01-05","의장(디자인)권":"440-01-06","상표권":"440-01-07","상호권":"440-01-08","기타무형자산취득비":"440-01-09","투자교육지원사업비":"470-01-01","유동성장기지방채":"510-01-01","장기지방채":"510-01-02","유동성장기금융기관차입금":"510-01-03","장기금융기관차입금":"510-01-04","유동성장기공공자금관리기금차입금":"510-01-05","장기공공자금관리기금차입금":"510-01-06","금융리스채무":"510-01-07","유동성장기지방채증권이자비용":"510-02-01","장기지방채증권이자비용":"510-02-02","유동성장기금융기관차입금이자비용":"510-02-03","장기금융기관차입금이자비용":"510-02-04","유동성장기공공자금관리기금차입금이자비용":"510-02-05","장기공공자금관리기금차입금이자비용":"510-02-06","금융리스채무이자비용":"510-02-07","일시차입금이자비용":"510-02-10","BTL원금":"510-03-01","BTL이자":"510-03-02","예치금":"520-01-01","일반회계전출금":"610-01-01","기타특별회계전출금":"610-02-01","국립학교학생지원경비":"610-03-01","국립학교 자체 사회보장적수혜금":"610-03-02","계약제교원인건비지원":"620-01-02","공무직인건비지원":"620-01-03","기간제근로자인건비지원":"620-01-04","학교운영비":"620-02-01","총액배분사업비":"620-02-02","목적사업비":"620-03-01","학교환경개선사업비":"620-04-01","학교특별교육지원비":"620-06-01","공립맞춤형복지비":"620-07-01","인건비재정결함보조":"620-08-01","운영비재정결함보조":"620-09-01","사립학교목적사업비":"620-10-01","사립학교 자체 사회보장적":"620-10-02","수혜금":"620-10-02","사립학교시설지원":"620-11-01","사립학교특별교육비지원":"620-13-01","사립학교맞춤형복지비":"620-14-01","누리과정학비지원":"620-15-04","사립학교계약제교원인건비지원":"620-16-02","사립학교공무직인건비지원":"620-16-03","사립학교기간제근로자인건비지원":"620-16-04","일반예비비":"710-01-01","재해재난목적예비비":"710-01-02","국고보조금반환":"710-02-01","광역자치단체보조금반환":"710-02-02","기초자치단체보조금반환":"710-02-03","기타반환금":"710-02-05","내부유보금":"710-03-01","교육비특별회계전출금":"810-01-01","기금전출금":"820-01-01","예탁금":"830-01-01","예수금원금 상환":"840-01-01","예수금이자 상환":"840-02-01"}}</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = n => (Math.round(n) || 0).toLocaleString('ko-KR');
+const pct = r => (r * 100).toFixed(r !== 0 && Math.abs(r) < 0.1 ? 1 : 0) + '%';
+const parseNum = s => { s = String(s ?? '').replace(/[,\s원]/g, ''); if (s === '') return null; const v = Number(s); return isFinite(v) ? v : null; };
+const ko = (a, b) => String(a).localeCompare(String(b), 'ko');
+const toast = (msg, ms = 2800) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms); };
+const NONE = '(미지정)';
+
+// ---------- 데이터 ----------
+const D0 = JSON.parse($('appdata').textContent);
+const S = {
+  base: D0.base, rbase: D0.rbase || D0.base, m1: D0.m1 || '예산액만', m2: D0.m2 || '원인행위액기준',
+  rows: [], rrows: [], codes: D0.codes || {},
+  map: new Map(), tasks: (D0.tasks || []).slice(), newKeys: new Set(),
+  sort: { detail: null, reas: null, group: null }, tab: 'group', dir: null,
+};
+// ---------- 기관 구분: 담당자·주요업무·부서 색은 기관별로 따로 보관 ----------
+// 자료 속 "OO교육지원청"(없으면 "OO교육청")으로 기관을 알아냄. 다른 기관 자료를 넣으면 그 기관 것으로 바뀜
+function orgFromTexts(texts) {
+  const c1 = new Map(), c2 = new Map();
+  const add = (c, k) => c.set(k, (c.get(k) || 0) + 1);
+  for (const t of texts) {
+    const w = String(t ?? '').trim().split(/\s+/); if (!w[0] || w.length > 30) continue;
+    for (let i = 0; i < w.length; i++) {
+      let m = w[i].match(/^([가-힣]+?교육지원청)/);
+      if (m) { add(c1, (i && /^[가-힣]+(도|시)$/.test(w[i - 1]) ? w[i - 1] : '') + m[1]); continue; }
+      m = w[i].match(/^([가-힣]+?교육청)/);
+      if (m) add(c2, (i && /^[가-힣]+(도|시)$/.test(w[i - 1]) ? w[i - 1] : '') + m[1]);
+    }
+  }
+  const top = c => ([...c].sort((a, b) => b[1] - a[1])[0] || [''])[0];
+  return top(c1) || top(c2);
+}
+const orgShort = o => String(o || '').replace(/^[가-힣]+?도(?=[가-힣]+교육)/, '').replace(/^교육청(?=[가-힣]{2,})/, '');
+// 102-B는 D열(예산소관부서명)이 곧 자료 기관: 가장 많은 값을 기관으로(L열에는 다른 지원청 부서도 섞일 수 있음)
+function orgFromOwner(vals) {
+  const c = new Map(); for (const v of vals) { const x = String(v ?? '').replace(/\s/g, ''); if (x) c.set(x, (c.get(x) || 0) + 1); }
+  const top = ([...c].sort((a, b) => b[1] - a[1])[0] || [''])[0];
+  const m = top.match(/^([가-힣]+?교육지원청)/); // "OO교육지원청 행정과"처럼 부서가 붙어 있으면 기관명만
+  return m ? m[1] : top;
+}
+S.org = D0.org !== undefined ? D0.org : orgFromTexts((D0.detail || []).map(a => a[0]).concat((D0.reassign || []).flatMap(a => [a[0], a[1]])));
+const ORG0 = S.org; // 이 파일에 들어 있는 자료의 기관
+const LS_KEY0 = 'jiphaeng-annae.mgr.v1', DC_KEY0 = 'jiphaeng-annae.deptColors.v1', SS_KEY0 = 'jiphaeng-annae.sasul.v1';
+const okey = k => k + '@' + (S.org || '');
+// 기관 구분 전에 보관된 값은 이 파일 기관 것으로 옮김
+try { if (ORG0) for (const k of [LS_KEY0, DC_KEY0]) { const v = localStorage.getItem(k); if (v !== null) { if (localStorage.getItem(k + '@' + ORG0) === null) localStorage.setItem(k + '@' + ORG0, v); localStorage.removeItem(k); } } } catch (e) {}
+const saveDeptColors = () => { try { localStorage.setItem(okey(DC_KEY0), JSON.stringify(S.deptColors)); } catch (e) {} };
+function normDept(d) { // 자료 기관명(OO교육지원청)으로 시작하면 그 뒤만(다른 기관명이면 그대로)
+  d = String(d ?? '').trim();
+  if (S.org) { const rest = stripPrefix(d, S.org); return rest === null ? d : rest; }
+  let best = ''; // 기관을 모를 때: 예전 방식
+  for (const n of S.deptNames) if (n && (d === n || d.endsWith(n)) && n.length > best.length) best = n;
+  if (best) return best;
+  const m = d.replace(/\s/g, '').match(/(?:교육지원청|교육청)(.+)$/);
+  return m ? m[1] : d;
+}
+function setDetail(arr, final) { // final = 부서명이 이미 정리됨(102-B 원본 규칙·스냅샷)
+  S.rows = arr.map((a, i) => ({ i, dept: final ? String(a[0] ?? '').trim() : normDept(a[0]), biz: a[1], i1: a[2], lv2: a[3], i3: a[4], item: a[5], H: +a[6] || 0, I: +a[7] || 0, J: +a[8] || 0, K: +a[9] || 0, L: +a[10] || 0, M: +a[11] || 0, i4: a[12] || '', i5: a[13] || '' }));
+}
+function setReas(arr) {
+  S.rrows = arr.map((a, i) => ({ i, isR: true, owner: a[0], dept: normDept(a[1] || ''), biz: a[2], i1: a[3], code: a[4], se: a[5], item: a[6], bud: +a[7] || 0, exe: +a[8] || 0, lv2: a[9] || '', i3: a[10] || '' }));
+}
+// 상세사항 담당자: 키 = 부서 + 사업항목명1 + 2레벨 (같은 이름의 2레벨이 여러 사업·도서관에 있어 이름만으로는 구분 안 됨)
+// 부서·사업항목명1이 비어 있는 키는 예전 방식(2레벨 이름만) 값: 자료에 그 2레벨이 들어오면 각 위치로 펼쳐 넣고 지움
+const MK = (d, i, l) => (d || '') + '\u0001' + (i || '') + '\u0001' + (l || '');
+const splitK = k => { const a = String(k).split('\u0001'); return a.length >= 3 ? a : ['', '', a[a.length - 1]]; };
+const normK = k => String(k).includes('\u0001') ? k : MK('', '', k);
+const isNameOnly = k => { const [d, i] = splitK(k); return !d && !i; };
+const keyOf = r => MK(r.dept, r.i1, r.lv2);
+const mgrEntry = r => r.lv2 ? (S.map.get(keyOf(r)) || S.map.get(MK('', '', r.lv2))) : null;
+// 재배정 담당자: 키 = 세부사업 + 사업항목명1 (재배정 자료에는 2레벨이 없음). 직접 입력한 값만 보관
+const RK = (biz, i1) => (biz || '') + '\u0001' + (i1 || '');
+let DEPT_COLORS_BASE = {};
+S.mapVer = 0;
+// 현재 기관(S.org)의 담당자·주요업무·부서 색: 파일에 든 값(같은 기관일 때만) + 브라우저 보관분
+function loadOrgState() {
+  const own = S.org === ORG0;
+  S.deptNames = own ? (D0.deptNames || []).slice() : [];
+  S.deptColors = Object.assign({}, own ? D0.deptColors || {} : {}); // 원본 상세사항 행 색(부서별)
+  DEPT_COLORS_BASE = Object.assign({}, S.deptColors);
+  S.map = new Map(); S.rmap = new Map(); S.tasks = own ? (D0.tasks || []).slice() : []; S.newKeys = new Set();
+  if (own) {
+    for (const [t, k, m] of (D0.mgr || [])) if (k) S.map.set(normK(k), { t: t || '', m: m || '' });
+    for (const [t, b, i, m] of (D0.rmgr || [])) if (b || i) S.rmap.set(RK(b, i), { t: t || '', m: m || '' });
+  }
+  try { Object.assign(S.deptColors, JSON.parse(localStorage.getItem(okey(DC_KEY0)) || '{}') || {}); } catch (e) {}
+  try { // 브라우저 보관분(내가 고친 담당자) 덮어쓰기
+    const saved = JSON.parse(localStorage.getItem(okey(LS_KEY0)) || 'null');
+    if (saved && Array.isArray(saved.map)) {
+      for (const [k, t, m] of saved.map) if (k) S.map.set(normK(k), { t: t || '', m: m || '' });
+      if (Array.isArray(saved.tasks) && saved.tasks.length) S.tasks = saved.tasks;
+      if (Array.isArray(saved.rmap)) for (const [k, t, m] of saved.rmap) S.rmap.set(k, { t: t || '', m: m || '' });
+    }
+  } catch (e) {}
+  loadSasulLocal();
+  S.mapVer++;
+}
+// 사업설명서에서 읽은 담당자(키 → 설명서 담당자). 담당자 관리에서 비교 표시용
+function loadSasulLocal() {
+  S.sasul = { lv2: new Map(), rk: new Map(), name: '' };
+  try { const o = JSON.parse(localStorage.getItem(okey(SS_KEY0)) || 'null'); if (o) S.sasul = { lv2: new Map((o.lv2 || []).filter(x => String(x[0]).split('\u0001').length === 3)), rk: new Map(o.rk || []), name: o.name || '' }; } catch (e) {}
+}
+function saveSasulLocal() { try { localStorage.setItem(okey(SS_KEY0), JSON.stringify({ lv2: [...S.sasul.lv2], rk: [...S.sasul.rk], name: S.sasul.name })); } catch (e) {} }
+loadOrgState();
+setDetail(D0.detail || [], !!D0.deptFinal); setReas(D0.reassign || []);
+function saveLocal() {
+  S.mapVer++;
+  try { localStorage.setItem(okey(LS_KEY0), JSON.stringify({ map: [...S.map].map(([k, v]) => [k, v.t, v.m]), rmap: [...S.rmap].map(([k, v]) => [k, v.t, v.m]), tasks: S.tasks, ts: Date.now() })); } catch (e) {}
+}
+// 새 기관: 부서 순서를 자료에서 정함(…과 먼저, 행 많은 순)
+function autoDeptNames() {
+  const c = new Map();
+  for (const r of S.rows.concat(S.rrows)) if (r.dept) c.set(r.dept, (c.get(r.dept) || 0) + 1);
+  const other = d => /교육(지원)?청/.test(d) ? 1 : 0; // 다른 기관 부서(전체 이름)는 뒤로
+  S.deptNames = [...c].sort((a, b) => other(a[0]) - other(b[0]) || (/과$/.test(b[0]) - /과$/.test(a[0])) || b[1] - a[1]).map(x => x[0]);
+}
+if (!S.deptNames.length) autoDeptNames();
+function showOrg() { const el = $('orgTxt'); el.textContent = S.org ? orgShort(S.org) : '(미확인)'; el.title = S.org || '기관명을 자료에서 찾지 못함'; }
+// 다른 기관으로 바꿈: 담당자·부서색 등을 그 기관 것으로, 이번에 넣지 않은 장표는 비움(앞 기관 자료가 섞이지 않게)
+function switchOrg(org, keep) {
+  S.org = org; loadOrgState();
+  if (!keep.has('detail')) { setDetail([]); S.slot.detail = { name: '', n: 0 }; S.base = ''; }
+  if (!keep.has('reas')) { setReas([]); S.slot.reas = { name: '', n: 0 }; S.rbase = ''; }
+  Object.assign(F, blankF()); Object.assign(RF, blankF()); writeFilterInputs();
+  S.folderOrg = null;
+}
+function ensureKeys() { // 데이터에 있는 (부서+사업항목명1+2레벨)은 모두 담당자 표에 누적
+  const byName = new Map(); // 2레벨 이름 → 이미 있는 위치별 값들
+  for (const [k, v] of S.map) { const l = splitK(k)[2]; if (!isNameOnly(k)) { let a = byName.get(l); if (!a) byName.set(l, a = []); a.push(v); } }
+  const used = new Set();
+  for (const r of S.rows) {
+    if (!r.lv2) continue;
+    const k = keyOf(r); if (S.map.has(k)) continue;
+    const old = S.map.get(MK('', '', r.lv2));
+    let v = { t: '', m: '' };
+    if (old) { v = { t: old.t, m: old.m }; used.add(r.lv2); }
+    else { // 같은 이름 2레벨의 다른 위치들이 모두 같은 담당자면 그 값으로 시작(새 위치라 노란 줄로 표시)
+      const a = byName.get(r.lv2) || [];
+      if (a.length && a.every(x => x.m === a[0].m && x.t === a[0].t)) v = { t: a[0].t, m: a[0].m };
+      S.newKeys.add(k);
+    }
+    S.map.set(k, v);
+  }
+  for (const l of used) S.map.delete(MK('', '', l));
+  // 파일에 든 원본 값(2레벨 이름만)은 같은 2레벨의 위치별 값이 하나라도 있으면 지움(다시 불러올 때 두 번 뜨던 문제)
+  const hasSpot = new Set(); for (const k of S.map.keys()) if (!isNameOnly(k)) hasSpot.add(splitK(k)[2]);
+  for (const k of [...S.map.keys()]) if (isNameOnly(k) && hasSpot.has(splitK(k)[2])) S.map.delete(k);
+}
+ensureKeys();
+// 재배정은 2레벨이 없어(사업항목명1까지) 상세사항에서 같은 '세부사업+사업항목명1' 행들의 담당자·주요업무를 가져옴
+let _rIdx = null, _rIdxRows = null, _rIdxVer = -1;
+function reasIndex() {
+  if (_rIdx && _rIdxRows === S.rows && _rIdxVer === S.mapVer) return _rIdx;
+  const m = new Map();
+  for (const r of S.rows) {
+    const v = mgrEntry(r); if (!v) continue;
+    const k = RK(r.biz, r.i1);
+    let o = m.get(k); if (!o) m.set(k, o = { m: new Set(), t: new Set() });
+    if (v.m) o.m.add(v.m); if (v.t) o.t.add(v.t);
+  }
+  for (const o of m.values()) { o.m = [...o.m].join(', '); o.t = [...o.t].join(', '); }
+  _rIdx = m; _rIdxRows = S.rows; _rIdxVer = S.mapVer; return m;
+}
+function infoOf(r) {
+  if (!r.isR) return mgrEntry(r) || {};
+  if (r.lv2 && mgrEntry(r)) return mgrEntry(r);
+  const k = RK(r.biz, r.i1), auto = reasIndex().get(k) || {}, own = S.rmap.get(k);
+  if (!own) return auto;
+  return { m: own.m || auto.m || '', t: own.t || auto.t || '' }; // 직접 입력한 값이 우선, 빈 칸은 상세사항에서 가져온 값
+}
+const mgrOf = r => infoOf(r).m || '';
+const taskOf = r => infoOf(r).t || '';
+S.school = !!D0.school; S.scodes = D0.scodes || {}; // 학교회계(102-2) 자료 여부, 학교회계 원가통계비목 코드
+const codeOf = item => (S.school && S.scodes[item]) || S.codes[item] || '999-99-99';
+// 학교회계는 열 이름이 다름: 부서→학교, 사업항목명1→세부항목, 2레벨→산출내역, 사업항목명3→세목
+const LBL = k => (S.school ? { dept: '학교', i1: '세부항목', lv2: '산출내역', lv2s: '산출내역', i3: '세목' } : { dept: '부서', i1: '사업항목명1', lv2: '사업항목명2', lv2s: '2레벨', i3: '사업항목명3' })[k];
+function applyLabels() {
+  // 학교회계는 담당자 관리·담당자/주요업무 필터를 쓰지 않음
+  document.querySelector('#tabs [data-tab="mgr"]').classList.toggle('hidden', S.school);
+  $('fMgr').closest('label').classList.toggle('hidden', S.school); $('fTask').closest('label').classList.toggle('hidden', S.school);
+  if (S.school) { F.mgr = ''; F.task = ''; $('fMgr').value = ''; $('fTask').value = ''; if (S.tab === 'mgr') setTimeout(() => switchTab('group')); }
+  DIMS.dept[0] = LBL('dept'); DIMS.lv2[0] = LBL('lv2s'); DIMS.i1[0] = LBL('i1'); DIMS.i3[0] = LBL('i3');
+}
+
+// ---------- 계산 (원본 ApplyViewSetting과 동일) ----------
+function calc(r) {
+  const { m1, m2 } = S, byExec = m2 !== '지출금액기준';
+  let bud, bal;
+  if (m1 === '일상경비만') { bud = r.K; bal = r.K - (byExec ? r.L : r.M); }
+  else if (m1 === '예산+일상경비') { bud = r.H; bal = byExec ? r.H - r.I + (r.K - r.L) : r.H - r.J + (r.K - r.M); }
+  else { bud = r.H; bal = r.H - (byExec ? r.I : r.J); }
+  const exe = bud - bal;
+  return { bud, exe, bal, rate: bud ? exe / bud : 0 };
+}
+function visibleAmtCols() { // 원본의 열 숨김 규칙
+  const all = [['H', '예산현액'], ['I', '원인행위금액'], ['J', '지출금액'], ['K', '일상경비배부액'], ['L', '일상경비지급원인행위액'], ['M', '일상경비지급액']];
+  const hide = new Set();
+  if (S.m1 === '예산액만') ['K', 'L', 'M'].forEach(c => hide.add(c));
+  if (S.m1 === '일상경비만') ['H', 'I', 'J'].forEach(c => hide.add(c));
+  if (S.m2 === '원인행위액기준') ['J', 'M'].forEach(c => hide.add(c)); else ['I', 'L'].forEach(c => hide.add(c));
+  return all.filter(([k]) => !hide.has(k));
+}
+
+// ---------- 필터 (상세사항 F · 재배정 RF: 같은 필터 화면을 쓰고 값은 따로 기억) ----------
+const blankF = () => ({ depts: new Set(), owner: '', biz: '', lv2: '', item: '', mgr: '', task: '', amtField: 'bal', min: null, max: null, rmin: null, rmax: null, nonzero: false, q: '' });
+const F = blankF(), RF = blankF();
+S.src = 'detail'; // 집계·예산 잔액 현황에서 볼 자료
+const curSrc = () => S.tab === 'reas' ? 'reas' : (S.tab === 'group' || S.tab === 'pivot') ? S.src : 'detail';
+const FS = () => curSrc() === 'reas' ? RF : F;
+const lc = s => String(s || '').toLowerCase().replace(/\s/g, '');
+function passRow(r, c, FF) {
+  if (FF.depts.size && !FF.depts.has(r.dept)) return false;
+  if (FF.owner && !lc(r.owner).includes(lc(FF.owner))) return false;
+  if (FF.biz && !lc(r.biz).includes(lc(FF.biz))) return false;
+  if (FF.lv2) { const q = lc(FF.lv2); if (!(r.isR ? [r.i1, r.lv2] : [r.lv2]).some(x => lc(x).includes(q))) return false; }
+  if (FF.item && !lc(r.item).includes(lc(FF.item))) return false;
+  if (FF.mgr) { const m = mgrOf(r); if (FF.mgr === NONE ? m : !lc(m).includes(lc(FF.mgr))) return false; }
+  if (FF.task) { const t = taskOf(r); if (FF.task === NONE ? t : !lc(t).includes(lc(FF.task))) return false; }
+  const v = c[FF.amtField];
+  if (FF.min !== null && v < FF.min) return false;
+  if (FF.max !== null && v > FF.max) return false;
+  if (FF.rmin !== null && c.rate * 100 < FF.rmin - 1e-9) return false;
+  if (FF.rmax !== null && c.rate * 100 > FF.rmax + 1e-9) return false;
+  if (FF.nonzero && Math.round(c.bal) === 0) return false;
+  if (FF.q) { const q = lc(FF.q); if (![r.owner, r.dept, r.biz, r.i1, r.lv2, r.i3, r.i4, r.i5, r.code, r.se, r.item, mgrOf(r), taskOf(r)].some(x => lc(x).includes(q))) return false; }
+  return true;
+}
+function filtered() {
+  const out = [];
+  for (const r of S.rows) { const c = calc(r); if (passRow(r, c, F)) out.push({ r, c }); }
+  return out;
+}
+function rcalc(r) { const bal = r.bud - r.exe; return { bud: r.bud, exe: r.exe, bal, rate: r.bud ? r.exe / r.bud : 0 }; }
+function rfiltered() {
+  const out = [];
+  for (const r of S.rrows) { const c = rcalc(r); if (passRow(r, c, RF)) out.push({ r, c }); }
+  return out;
+}
+const listFor = src => src === 'reas' ? rfiltered() : filtered();
+const depts = () => [...new Set([...S.rows.map(r => r.dept), ...S.rrows.map(r => r.dept)])];
+const srcDepts = src => [...new Set((src === 'reas' ? S.rrows : S.rows).map(r => r.dept))].sort((a, b) => dOrd(a) - dOrd(b) || ko(a, b));
+const deptColor = d => '#' + (deptFill(d) || 'FFDDDDDD').slice(2);
+const uniq = (arr) => [...new Set(arr.filter(Boolean))].sort(ko);
+function fillDatalist(id, arr) { $(id).innerHTML = arr.map(v => `<option value="${esc(v)}">`).join(''); }
+function refreshOptions() {
+  const src = curSrc(), FF = FS(), isR = src === 'reas', rows = isR ? S.rrows : S.rows;
+  $('deptChips').innerHTML = srcDepts(src).map(d => `<button class="chip${FF.depts.has(d) ? ' on' : ''}" data-dept="${esc(d)}"><span class="dot" style="background:${deptColor(d)}"></span>${esc(d)}</button>`).join('') +
+    `<button class="chip${FF.depts.size ? '' : ' on'}" data-dept="">전체 부서</button>`;
+  fillDatalist('dlBiz', uniq(rows.map(r => r.biz)));
+  fillDatalist('dlLv2', uniq(rows.map(r => isR ? r.i1 : r.lv2)));
+  fillDatalist('dlItem', uniq(rows.map(r => r.item)));
+  fillDatalist('dlOwner', uniq(S.rrows.map(r => r.owner)));
+  fillDatalist('dlMgr', [NONE, ...uniq(rows.map(mgrOf))]);
+  fillDatalist('dlTask', [NONE, ...uniq([...S.tasks, ...rows.map(taskOf)])]);
+  $('modesWrap').classList.toggle('hidden', isR);
+  $('ownerWrap').classList.toggle('hidden', !isR);
+  $('lv2Label').textContent = isR ? '사업항목명1' : LBL('lv2s');
+  $('srcWrap').classList.toggle('hidden', !(S.tab === 'group' || S.tab === 'pivot'));
+  $('srcSel').value = S.src;
+}
+
+// ---------- 정렬 공통 ----------
+function sortRows(list, sortState, getter) {
+  if (!sortState) return list;
+  const { key, dir } = sortState;
+  return list.slice().sort((a, b) => { const x = getter(a, key), y = getter(b, key); const c = (typeof x === 'number' && typeof y === 'number') ? x - y : ko(x, y); return c * dir; });
+}
+function thSort(label, key, st, cls = '') {
+  const ar = st && st.key === key ? `<span class="ar">${st.dir > 0 ? '▲' : '▼'}</span>` : '';
+  return `<th data-sort="${key}" class="${cls}">${esc(label)}${ar}</th>`;
+}
+function bindSort(table, which, rerender) {
+  table.querySelectorAll('th[data-sort]').forEach(th => th.onclick = () => {
+    if (S.justResized) return;
+    const k = th.dataset.sort, cur = S.sort[which];
+    S.sort[which] = !cur || cur.key !== k ? { key: k, dir: 1 } : cur.dir === 1 ? { key: k, dir: -1 } : null;
+    rerender();
+  });
+}
+const rateCell = r => `<td class="n rate${r < 0.5 ? ' low' : ''}"><i style="width:${Math.max(0, Math.min(1, r)) * 100}%"></i><span>${pct(r)}</span></td>`;
+const numCell = v => `<td class="n${Math.round(v) < 0 ? ' neg' : Math.round(v) === 0 ? ' zero' : ''}">${fmt(v)}</td>`;
+
+// ---------- 부서 색 지정 ----------
+function renderDeptColors() {
+  const box = $('deptColorBox');
+  const list = depts().slice().sort((a, b) => dOrd(a) - dOrd(b) || ko(a, b));
+  box.innerHTML = list.map(d => `<label class="dc" title="눌러서 색 바꾸기"><input type="color" data-d="${esc(d)}" value="${deptColor(d)}"><span>${esc(d)}</span></label>`).join('') +
+    '<button class="reset" id="btnDcReset">원래 색으로</button>';
+  box.querySelectorAll('input[type=color]').forEach(inp => {
+    inp.oninput = () => { S.deptColors[inp.dataset.d] = 'FF' + inp.value.slice(1).toUpperCase(); saveDeptColors(); refreshOptions(); render(); };
+  });
+  $('btnDcReset').onclick = () => {
+    S.deptColors = Object.assign({}, DEPT_COLORS_BASE); saveDeptColors(); renderDeptColors(); refreshOptions(); render();
+    toast('부서 색을 원본 엑셀 색으로 되돌렸습니다.');
+  };
+}
+function applyDeptColors(cols) {
+  if (!cols) return;
+  let n = 0;
+  for (const [d, c] of Object.entries(cols)) if (d && /^[0-9A-F]{6,8}$/i.test(c)) { S.deptColors[d] = (c.length === 6 ? 'FF' + c : c).toUpperCase(); n++; }
+  if (n) { saveDeptColors(); renderDeptColors(); }
+}
+
+// ---------- 열 너비 조정 (제목 오른쪽 끝을 끌기, 두 번 클릭 = 원래 너비) ----------
+const W_KEY = 'jiphaeng-annae.widths.v1';
+S.widths = {};
+try { S.widths = JSON.parse(localStorage.getItem(W_KEY) || '{}') || {}; } catch (e) {}
+const saveWidths = () => { try { localStorage.setItem(W_KEY, JSON.stringify(S.widths)); } catch (e) {} };
+const colKeyOf = th => th.dataset.col || th.dataset.sort || th.textContent.replace('✕', '').trim();
+function applyWidths(table) {
+  const id = table.id, head = table.tHead && table.tHead.rows[0];
+  if (!head) return;
+  const ths = [...head.cells];
+  const saved = S.widths[id] || {};
+  table.classList.remove('fixed'); table.style.width = '';
+  const old = table.querySelector('colgroup'); if (old) old.remove();
+  const nat = ths.map(th => Math.ceil(th.getBoundingClientRect().width));
+  const ws = ths.map((th, i) => saved[colKeyOf(th)] || nat[i]);
+  const cg = document.createElement('colgroup');
+  ws.forEach(w => { const c = document.createElement('col'); c.style.width = w + 'px'; cg.appendChild(c); });
+  table.insertBefore(cg, table.firstChild);
+  const setTotal = () => { table.style.width = ws.reduce((a, b) => a + b, 0) + 'px'; };
+  setTotal(); table.classList.add('fixed');
+  ths.forEach((th, i) => {
+    const h = document.createElement('span'); h.className = 'rz'; h.title = '끌어서 너비 조정 · 두 번 클릭하면 원래대로';
+    th.appendChild(h);
+    h.addEventListener('click', e => e.stopPropagation());
+    h.addEventListener('dblclick', e => {
+      e.stopPropagation();
+      const st = S.widths[id]; if (st) { delete st[colKeyOf(th)]; saveWidths(); }
+      applyWidths(table);
+    });
+    h.addEventListener('mousedown', e => {
+      e.preventDefault(); e.stopPropagation();
+      const x0 = e.clientX, w0 = ws[i];
+      h.classList.add('on'); document.body.classList.add('resizing');
+      const move = ev => { ws[i] = Math.max(36, Math.round(w0 + ev.clientX - x0)); cg.children[i].style.width = ws[i] + 'px'; setTotal(); };
+      const up = () => {
+        document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up);
+        h.classList.remove('on'); document.body.classList.remove('resizing');
+        (S.widths[id] = S.widths[id] || {})[colKeyOf(th)] = ws[i]; saveWidths();
+        S.justResized = true; setTimeout(() => { S.justResized = false; }, 0);
+      };
+      document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+    });
+  });
+}
+function resetWidths(tableId) { delete S.widths[tableId]; saveWidths(); render(); }
+// 잘린 글자는 마우스를 올리면 전체 내용 표시
+document.addEventListener('mouseover', e => {
+  const td = e.target.closest('table.fixed td, table.fixed th');
+  if (td && !td.title && td.scrollWidth > td.clientWidth + 1) td.title = td.textContent.replace('✕', '').trim();
+});
+
+// ---------- 열 정의·숨기기 ----------
+const COLS_KEY = 'jiphaeng-annae.cols.v1';
+S.hide = { detail: new Set(), reas: new Set() };
+try { const h = JSON.parse(localStorage.getItem(COLS_KEY) || 'null'); if (h) { S.hide.detail = new Set(h.detail || []); S.hide.reas = new Set(h.reas || []); } } catch (e) {}
+const saveHide = () => { try { localStorage.setItem(COLS_KEY, JSON.stringify({ detail: [...S.hide.detail], reas: [...S.hide.reas] })); } catch (e) {} };
+const tcol = (k, l, extra) => Object.assign({ k, l, type: 'text', get: o => o.r[k] }, extra);
+function detailColsAll() {
+  const has = k => S.rows.some(r => r[k]);
+  return [
+    tcol('dept', LBL('dept'), { type: 'dept' }), tcol('biz', '세부사업'),
+    tcol('i1', LBL('i1')), tcol('lv2', LBL('lv2')), tcol('i3', LBL('i3')),
+    tcol('i4', '사업항목명4', { empty: !has('i4') }), tcol('i5', '사업항목명5', { empty: !has('i5') }),
+    tcol('item', '원가통계비목'),
+    ...visibleAmtCols().map(([k, l]) => ({ k, l, type: 'num', get: o => o.r[k] })),
+    { k: 'bal', l: '잔액', type: 'num', get: o => o.c.bal },
+    { k: 'rate', l: '집행률', type: 'rate', get: o => o.c.rate },
+    ...(S.school ? [] : [tcol('mgr', '담당자', { get: o => mgrOf(o.r) }), tcol('task', '주요업무', { get: o => taskOf(o.r) })]),
+  ];
+}
+function reasColsAll() {
+  const has = k => S.rrows.some(r => r[k]);
+  return [
+    tcol('owner', '예산소관부서명'), tcol('dept', '단위업무부서', { type: 'dept' }), tcol('biz', '세부사업'), tcol('i1', '사업항목명1'),
+    tcol('lv2', '사업항목명2', { empty: !has('lv2') }), tcol('i3', '사업항목명3', { empty: !has('i3') }),
+    tcol('code', '세출세목코드', { type: 'code' }), tcol('se', '세출세목'), tcol('item', '원가통계비목'),
+    { k: 'bud', l: '예산현액', type: 'num', get: o => o.c.bud }, { k: 'exe', l: '원인행위금액', type: 'num', get: o => o.c.exe },
+    { k: 'bal', l: '원인행위 잔액', type: 'num', get: o => o.c.bal }, { k: 'rate', l: '집행률', type: 'rate', get: o => o.c.rate },
+    tcol('mgr', '담당자', { get: o => mgrOf(o.r) }), tcol('task', '주요업무', { get: o => taskOf(o.r) }),
+  ];
+}
+const COLS_ALL = { detail: detailColsAll, reas: reasColsAll };
+const visCols = which => COLS_ALL[which]().filter(c => !c.empty && !S.hide[which].has(c.k));
+function colTotals(list, cols) {
+  return cols.map(c => {
+    if (c.type === 'num') return list.reduce((a, o) => a + c.get(o), 0);
+    if (c.type === 'rate') { let b = 0, e = 0; for (const o of list) { b += o.c.bud; e += o.c.exe; } return b ? e / b : 0; }
+    return null;
+  });
+}
+function renderTable(which, tableId, list, rerender) {
+  const cols = visCols(which), st = S.sort[which], tots = colTotals(list, cols);
+  let labeled = false;
+  let h = '<thead><tr><th class="nosort">순</th>' + cols.map(c => {
+    const ar = st && st.key === c.k ? `<span class="ar">${st.dir > 0 ? '▲' : '▼'}</span>` : '';
+    return `<th data-sort="${c.k}">${esc(c.l)}${ar}<span class="x" data-hide="${c.k}" title="이 열 숨기기">✕</span></th>`;
+  }).join('') + '</tr></thead><tbody>';
+  h += '<tr class="tot"><td></td>' + cols.map((c, i) => {
+    if (c.type === 'num') return `<td class="n">${fmt(tots[i])}</td>`;
+    if (c.type === 'rate') return rateCell(tots[i]);
+    if (!labeled) { labeled = true; return '<td>합계</td>'; }
+    return '<td></td>';
+  }).join('') + '</tr>';
+  const parts = [];
+  list.forEach((o, i) => {
+    parts.push(`<tr><td class="c">${i + 1}</td>` + cols.map(c => {
+      const v = c.get(o);
+      if (c.type === 'num') return numCell(v);
+      if (c.type === 'rate') return rateCell(v);
+      if (c.type === 'dept') return `<td><span class="dot" style="background:${deptColor(v)}"></span>${esc(v)}</td>`;
+      if (c.type === 'code') return `<td class="c">${esc(v)}</td>`;
+      return `<td>${esc(v)}</td>`;
+    }).join('') + '</tr>');
+  });
+  h += parts.join('') + '</tbody>';
+  const t = $(tableId); t.innerHTML = h;
+  t.querySelectorAll('th .x').forEach(x => x.onclick = e => { e.stopPropagation(); S.hide[which].add(x.dataset.hide); saveHide(); rerender(); });
+  bindSort(t, which, rerender);
+  applyWidths(t);
+  renderColMenu(which, rerender);
+}
+function renderColMenu(which, rerender) {
+  const box = $(which === 'detail' ? 'colsDetail' : 'colsReas');
+  const all = COLS_ALL[which]();
+  const hiddenN = all.filter(c => !c.empty && S.hide[which].has(c.k)).length;
+  box.previousElementSibling.textContent = hiddenN ? `열 숨기기/보이기 (${hiddenN}개 숨김)` : '열 숨기기/보이기';
+  box.innerHTML = all.map(c => `<label class="${c.empty ? 'dis' : ''}"><input type="checkbox" data-k="${c.k}" ${c.empty ? 'disabled' : S.hide[which].has(c.k) ? '' : 'checked'}> ${esc(c.l)}${c.empty ? ' <span class="hint">(자료 없음)</span>' : ''}</label>`).join('') +
+    (which === 'detail' ? '<div class="hint" style="margin-top:4px;white-space:normal">예산·집행 금액 열은 보기 방식(예산액만 등)에 따라 바뀝니다.<br>표 제목에 마우스를 올리면 나오는 ✕로도 숨길 수 있습니다.<br>열 너비는 제목 오른쪽 끝을 끌어서 조정합니다.</div>' : '') +
+    '<div class="row"><button data-all="1">모두 보이기</button><button data-wreset="1">열 너비 초기화</button></div>';
+  box.querySelectorAll('input[data-k]').forEach(cb => cb.onchange = () => { if (cb.checked) S.hide[which].delete(cb.dataset.k); else S.hide[which].add(cb.dataset.k); saveHide(); rerender(); });
+  box.querySelector('[data-all]').onclick = () => { S.hide[which].clear(); saveHide(); rerender(); };
+  box.querySelector('[data-wreset]').onclick = () => resetWidths(which === 'detail' ? 'tDetail' : 'tReas');
+}
+document.addEventListener('click', e => { document.querySelectorAll('details.colmenu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
+
+// ---------- 상세사항 ----------
+function detailGetter(o, k) {
+  const { r, c } = o;
+  if (k in c) return c[k];
+  if (k === 'mgr') return mgrOf(r); if (k === 'task') return taskOf(r);
+  return r[k];
+}
+function renderDetail() {
+  const list = sortRows(filtered(), S.sort.detail, detailGetter);
+  let tot = { bud: 0, exe: 0, bal: 0 };
+  for (const { c } of list) { tot.bud += c.bud; tot.exe += c.exe; tot.bal += c.bal; }
+  const trate = tot.bud ? tot.exe / tot.bud : 0;
+  $('sumDetail').innerHTML = `<span>건수 <b>${list.length.toLocaleString()}</b> / ${S.rows.length.toLocaleString()}</span><span>예산(기준액) <b>${fmt(tot.bud)}</b></span><span>집행 <b>${fmt(tot.exe)}</b></span><span>잔액 <b>${fmt(tot.bal)}</b></span><span>집행률 <b>${pct(trate)}</b></span><span class="hint">${esc(S.m1)} · ${esc(S.m2)}</span>`;
+  renderTable('detail', 'tDetail', list, renderDetail);
+}
+
+// ---------- 집계 ----------
+const DIMS = { dept: ['부서', r => r.dept], biz: ['세부사업', r => r.biz], lv2: ['2레벨', r => r.lv2], item: ['원가통계비목', r => r.item], mgr: ['담당자', r => mgrOf(r) || NONE], task: ['주요업무', r => taskOf(r) || NONE], i1: ['사업항목명1', r => r.i1], i3: ['사업항목명3', r => r.i3 || '(빈칸)'], i4: ['사업항목명4', r => r.i4 || '(빈칸)'], i5: ['사업항목명5', r => r.i5 || '(빈칸)'], owner: ['예산소관부서', r => r.owner || '(빈칸)'] };
+function groupData(list) {
+  const g1 = $('g1').value, g2 = $('g2').value;
+  const m = new Map();
+  for (const { r, c } of list) {
+    const k1 = DIMS[g1][1](r), k2 = g2 ? DIMS[g2][1](r) : '';
+    const key = k1 + '\u0001' + k2;
+    let o = m.get(key); if (!o) m.set(key, o = { k1, k2, n: 0, bud: 0, exe: 0, bal: 0 });
+    o.n++; o.bud += c.bud; o.exe += c.exe; o.bal += c.bal;
+  }
+  const out = [...m.values()]; out.forEach(o => o.rate = o.bud ? o.exe / o.bud : 0);
+  return { g1, g2, out };
+}
+// 부서는 엑셀 상세사항 C2:G2 순서(교육과·행정과·보령도서관·웅천도서관), 나머지는 가나다순
+const dOrd = k => { const i = S.deptNames.indexOf(k); return i < 0 ? 999 : i; };
+const grpCmp = (g1, g2) => (a, b) => (g1 === 'dept' ? dOrd(a.k1) - dOrd(b.k1) : 0) || ko(a.k1, b.k1) || (g2 === 'dept' ? dOrd(a.k2) - dOrd(b.k2) : 0) || ko(a.k2, b.k2);
+function renderGroup() {
+  const { g1, g2, out } = groupData(listFor(S.src));
+  const st = S.sort.group;
+  const list = st ? sortRows(out, st, (o, k) => o[k]) : out.sort(grpCmp(g1, g2));
+  const T = out.reduce((a, o) => (a.n += o.n, a.bud += o.bud, a.exe += o.exe, a.bal += o.bal, a), { n: 0, bud: 0, exe: 0, bal: 0 });
+  let h = '<thead><tr>' + thSort(DIMS[g1][0], 'k1', st) + (g2 ? thSort(DIMS[g2][0], 'k2', st) : '') + thSort('건수', 'n', st) + thSort('예산(기준액)', 'bud', st) + thSort('집행액', 'exe', st) + thSort('잔액', 'bal', st) + thSort('집행률', 'rate', st) + '</tr></thead><tbody>';
+  h += `<tr class="tot"><td${g2 ? ' colspan="2"' : ''}>합계 (${S.src === 'reas' ? '재배정받은예산' : esc(S.m1) + ' · ' + esc(S.m2)})</td><td class="n">${T.n}</td><td class="n">${fmt(T.bud)}</td><td class="n">${fmt(T.exe)}</td><td class="n">${fmt(T.bal)}</td>${rateCell(T.bud ? T.exe / T.bud : 0)}</tr>`;
+  h += list.map(o => `<tr><td><span class="link" data-g="${esc(g1)}" data-v="${esc(o.k1)}">${esc(o.k1 || '(빈칸)')}</span></td>${g2 ? `<td><span class="link" data-g="${esc(g1)}" data-v="${esc(o.k1)}" data-g2="${esc(g2)}" data-v2="${esc(o.k2)}">${esc(o.k2 || '(빈칸)')}</span></td>` : ''}<td class="n">${o.n}</td>${numCell(o.bud)}${numCell(o.exe)}${numCell(o.bal)}${rateCell(o.rate)}</tr>`).join('') + '</tbody>';
+  const t = $('tGroup'); t.innerHTML = h; bindSort(t, 'group', renderGroup); applyWidths(t);
+  t.querySelectorAll('.link').forEach(a => a.onclick = () => {
+    applyDim(a.dataset.g, a.dataset.v); if (a.dataset.g2) applyDim(a.dataset.g2, a.dataset.v2);
+    switchTab(S.src === 'reas' ? 'reas' : 'detail');
+  });
+}
+function applyDim(g, v) {
+  const FF = FS(), isR = curSrc() === 'reas';
+  if (g === 'dept') FF.depts = new Set([v]);
+  else if (g === 'owner') FF.owner = v === '(빈칸)' ? '' : v;
+  else if (g === 'biz') FF.biz = v; else if (g === 'lv2' || (g === 'i1' && isR)) FF.lv2 = v; else if (g === 'item') FF.item = v;
+  else if (g === 'mgr') FF.mgr = v; else if (g === 'task') FF.task = v; else if (v && v !== '(빈칸)') FF.q = v;
+}
+// 자료(상세사항/재배정)에 값이 있는 묶음 기준만 보이기
+function fillDims() {
+  // 보던 자료가 비었고 다른 쪽에 자료가 있으면 그쪽으로
+  if (S.src === 'reas' && !S.rrows.length && S.rows.length) S.src = 'detail';
+  else if (S.src === 'detail' && !S.rows.length && S.rrows.length) S.src = 'reas';
+  if ($('srcSel')) $('srcSel').value = S.src;
+  const isR = S.src === 'reas', rows = isR ? S.rrows : S.rows;
+  // 자료가 아직 없으면(빈 배포판 첫 실행) 모든 묶음 기준을 보여 준다
+  const keys = !rows.length ? Object.keys(DIMS) : Object.keys(DIMS).filter(k => (k === 'mgr' || k === 'task') ? !(S.school && !isR) : rows.some(r => r[k]));
+  const opts = keys.map(k => `<option value="${k}">${DIMS[k][0]}</option>`).join('');
+  const v1 = $('g1').value, v2 = $('g2').value;
+  $('g1').innerHTML = opts; $('g1').value = keys.includes(v1) ? v1 : keys.includes('dept') ? 'dept' : keys[0];
+  $('g2').innerHTML = '<option value="">(없음)</option>' + opts; $('g2').value = keys.includes(v2) ? v2 : '';
+  const pc = $('pCol').value;
+  $('pCol').innerHTML = (isR ? '<option value="i1">사업항목명1</option><option value="owner">예산소관부서</option>' : `<option value="lv2">${S.school ? '산출내역' : '2레벨(사업항목명2)'}</option>`) +
+    `<option value="biz">세부사업</option><option value="dept">${isR ? '부서' : LBL('dept')}</option>` + (S.school && !isR ? '' : '<option value="mgr">담당자</option>');
+  $('pCol').value = [...$('pCol').options].some(o => o.value === pc) ? pc : $('pCol').options[0].value;
+}
+
+// ---------- 예산 잔액 현황 ----------
+function pivotData(list) {
+  const colKey = $('pCol').value, valKey = $('pVal').value, hideZero = $('pHideZero').checked;
+  const colOf = ({ lv2: r => r.lv2, i1: r => r.i1, owner: r => r.owner || '(빈칸)', biz: r => r.biz, dept: r => r.dept, mgr: r => mgrOf(r) || NONE })[colKey] || (r => r.biz);
+  const cols = [], colSet = new Set(), rowSet = new Map(), cell = new Map();
+  for (const { r, c } of list) {
+    const ck = colOf(r); if (!colSet.has(ck)) { colSet.add(ck); cols.push(ck); }
+    const rk = `[${codeOf(r.item)}]${r.item}`; rowSet.set(rk, true);
+    const key = rk + '\u0001' + ck; cell.set(key, (cell.get(key) || 0) + c[valKey]);
+  }
+  let rows = [...rowSet.keys()].sort();
+  const val = (rk, ck) => cell.get(rk + '\u0001' + ck) || 0;
+  let useCols = cols;
+  if (hideZero) {
+    rows = rows.filter(rk => cols.some(ck => Math.round(val(rk, ck)) !== 0));
+    useCols = cols.filter(ck => rows.some(rk => Math.round(val(rk, ck)) !== 0));
+  }
+  return { rows, cols: useCols, val, colKey, valKey };
+}
+const PROW_BG = { '1': '#f2f2f2', '2': '#d9e1f2', '3': '#fce4d6', '4': '#fff2cc', '6': '#e2efda' }; // 엑셀 내보내기용(원본 색). 화면은 묶음이 바뀌는 줄에 구분선만
+function renderPivot() {
+  const { rows, cols, val } = pivotData(listFor(S.src));
+  const FF = FS();
+  const colTot = cols.map(ck => rows.reduce((a, rk) => a + val(rk, ck), 0));
+  const all = colTot.reduce((a, b) => a + b, 0);
+  let h = `<thead><tr><th class="nosort stick">${esc(FF.depts.size === 1 ? [...FF.depts][0] : (FF.depts.size ? [...FF.depts].join('·') : '전체 부서'))}</th><th class="nosort">소계</th>${cols.map(c => `<th class="nosort" style="white-space:normal;min-width:110px;max-width:160px">${esc(c || '(빈칸)')}</th>`).join('')}</tr></thead><tbody>`;
+  h += `<tr class="tot"><td class="stick">합계</td><td class="n">${fmt(all)}</td>${colTot.map(v => `<td class="n">${fmt(v)}</td>`).join('')}</tr>`;
+  h += rows.map((rk, ri) => { const grp = ri > 0 && rk[1] !== rows[ri - 1][1]; const vs = cols.map(ck => val(rk, ck)); return `<tr class="${grp ? 'pgrp' : ''}"><td class="stick">${esc(rk)}</td><td class="n" style="font-weight:600">${fmt(vs.reduce((a, b) => a + b, 0))}</td>${vs.map(numCell).join('')}</tr>`; }).join('');
+  h += '</tbody>';
+  if (!rows.length) h = '<tbody><tr><td>조건에 맞는 자료가 없습니다.</td></tr></tbody>';
+  $('tPivot').innerHTML = h; applyWidths($('tPivot'));
+}
+
+// ---------- 재배정 ----------
+function renderReas() {
+  const st = S.sort.reas;
+  const list = sortRows(rfiltered(), st, detailGetter);
+  const T = list.reduce((a, { c }) => (a.bud += c.bud, a.exe += c.exe, a.bal += c.bal, a), { bud: 0, exe: 0, bal: 0 });
+  const tr = T.bud ? T.exe / T.bud : 0;
+  $('sumReas').innerHTML = `<span>건수 <b>${list.length}</b> / ${S.rrows.length}</span><span>예산현액 <b>${fmt(T.bud)}</b></span><span>원인행위 <b>${fmt(T.exe)}</b></span><span>잔액 <b>${fmt(T.bal)}</b></span><span>집행률 <b>${pct(tr)}</b></span><span class="hint">${esc(S.rbase)} · 담당자·주요업무는 상세사항의 같은 세부사업+사업항목명1에서 가져온 값</span>`;
+  renderTable('reas', 'tReas', list, renderReas);
+}
+
+// ---------- 담당자 관리 ----------
+function renderTasks() {
+  $('taskList').innerHTML = S.tasks.map((t, i) => `<button class="chip" title="눌러서 삭제" data-del="${i}">${esc(t)} ✕</button>`).join('');
+  $('taskList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    const t = S.tasks[+b.dataset.del];
+    if (!confirm(`주요업무 목록에서 "${t}"를 뺄까요? (이미 지정된 2레벨의 값은 그대로 남습니다)`)) return;
+    S.tasks.splice(+b.dataset.del, 1); saveLocal(); renderTasks(); renderMgr(); refreshOptions();
+  });
+}
+function mgrKind() { return $('mKind').value; }
+function setMgrLabels() {
+  const isR = mgrKind() === 'reas';
+  $('mDiffWrap').classList.toggle('hidden', !(isR ? S.sasul.rk.size : S.sasul.lv2.size));
+  $('mQ').placeholder = isR ? '세부사업·사업항목명1·담당자' : '2레벨·사업항목명1·부서·담당자';
+  $('mDupWrap').classList.toggle('hidden', isR);
+  $('mOnlyDataTxt').textContent = isR ? '현재 재배정 자료에 있는 것만' : '현재 데이터에 있는 2레벨만';
+  $('mHint').innerHTML = isR
+    ? '재배정받은예산은 2레벨이 없어 <b>세부사업+사업항목명1</b>마다 담당자를 정합니다. 비워 두면 상세사항에서 같은 세부사업+사업항목명1의 담당자를 가져와 씁니다(회색 글자). 직접 입력한 값이 우선하며, 이 브라우저와 폴더의 <b>담당자연결.xlsx</b>(재배정담당자 시트)에 저장됩니다.'
+    : '담당자는 <b>부서+사업항목명1+2레벨</b>마다 따로 정합니다(특정업무경비처럼 같은 이름의 2레벨이 여러 사업·도서관에 있어도 각각 다른 담당자를 넣을 수 있음. 2레벨 옆 ×숫자 = 같은 이름이 있는 곳 수). 이 브라우저에 자동 보관되고, 폴더가 연결되어 있으면 [담당자 저장]·[내보내기] 때 폴더의 <b>담당자연결.xlsx</b>에 누적 저장됩니다(한 번 들어온 2레벨은 지워지지 않음). 노란 줄 = 이번 데이터에서 새로 생긴 2레벨.';
+}
+function renderRMgr() {
+  const q = lc($('mQ').value), onlyEmpty = $('mOnlyEmpty').checked, onlyData = $('mOnlyData').checked, onlyDiff = $('mOnlyDiff').checked, hasS = S.sasul.rk.size > 0;
+  const info = new Map();
+  for (const r of S.rrows) { const k = RK(r.biz, r.i1); let o = info.get(k); if (!o) info.set(k, o = { biz: r.biz, i1: r.i1, dept: r.dept, n: 0 }); o.n++; }
+  for (const k of S.rmap.keys()) if (!info.has(k)) { const [biz, i1] = k.split('\u0001'); info.set(k, { biz, i1, dept: '', n: 0 }); }
+  const idx = reasIndex();
+  const keys = [...info.keys()].sort((a, b) => ko(info.get(a).biz, info.get(b).biz) || ko(info.get(a).i1, info.get(b).i1)).filter(k => {
+    const o = info.get(k), own = S.rmap.get(k) || {}, auto = idx.get(k) || {};
+    if (onlyEmpty && (own.m || auto.m)) return false;
+    if (onlyData && !o.n) return false;
+    if (onlyDiff && !sasulDiff(S.sasul.rk.get(k), own.m || auto.m)) return false;
+    if (q && !lc(o.biz + o.i1 + (own.m || '') + (auto.m || '') + (own.t || '') + (auto.t || '')).includes(q)) return false;
+    return true;
+  });
+  const taskOpts = (t, autoT) => `<option value="">${autoT ? esc('(가져옴) ' + autoT) : ''}</option>` + [...new Set([...S.tasks, t].filter(Boolean))].map(x => `<option${x === t ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  let h = '<thead><tr><th class="nosort">주요업무</th><th class="nosort">세부사업</th><th class="nosort">사업항목명1</th><th class="nosort">담당자</th><th class="nosort">상세사항에서 가져온 담당자</th>' + (hasS ? '<th class="nosort">사업설명서 담당자</th>' : '') + '<th class="nosort">부서</th><th class="nosort">재배정 행수</th></tr></thead><tbody>';
+  h += keys.map(k => {
+    const o = info.get(k), own = S.rmap.get(k) || {}, auto = idx.get(k) || {};
+    return `<tr><td style="min-width:240px"><select class="cell" data-rk="${esc(k)}" data-f="t">${taskOpts(own.t || '', auto.t)}</select></td><td>${esc(o.biz)}</td><td>${esc(o.i1)}</td>` +
+      `<td style="min-width:120px"><input class="cell" data-rk="${esc(k)}" data-f="m" value="${esc(own.m || '')}" placeholder="${esc(auto.m || '')}"></td>` +
+      `<td class="hint">${esc(auto.m || '')}</td>` + (hasS ? sasulCell(S.sasul.rk.get(k), own.m || auto.m) : '') + `<td>${esc(o.dept)}</td><td class="n">${o.n || '-'}</td></tr>`;
+  }).join('') + '</tbody>';
+  const t = $('tMgr'); t.innerHTML = h; applyWidths(t);
+  t.querySelectorAll('.cell').forEach(el => el.onchange = () => {
+    const k = el.dataset.rk; let v = S.rmap.get(k);
+    if (!v) S.rmap.set(k, v = { t: '', m: '' });
+    v[el.dataset.f] = el.value.trim();
+    if (!v.t && !v.m) S.rmap.delete(k);
+    saveLocal(); refreshOptions();
+  });
+}
+function renderMgr() {
+  setMgrLabels();
+  if (mgrKind() === 'reas') return renderRMgr();
+  const q = lc($('mQ').value), onlyEmpty = $('mOnlyEmpty').checked, onlyData = $('mOnlyData').checked, onlyDiff = $('mOnlyDiff').checked, onlyDup = $('mOnlyDup').checked, hasS = S.sasul.lv2.size > 0;
+  const cnt = new Map(); S.rows.forEach(r => { if (r.lv2) { const k = keyOf(r); cnt.set(k, (cnt.get(k) || 0) + 1); } });
+  const dupN = new Map(); for (const k of S.map.keys()) if (!isNameOnly(k)) { const l = splitK(k)[2]; dupN.set(l, (dupN.get(l) || 0) + 1); }
+  const keys = mgrKeysSorted().filter(k => {
+    const v = S.map.get(k), [d, i, l] = splitK(k);
+    if (onlyEmpty && v.m) return false;
+    if (onlyData && !cnt.has(k)) return false;
+    if (onlyDup && !((dupN.get(l) || 0) > 1)) return false;
+    if (onlyDiff && !sasulDiff(S.sasul.lv2.get(k), v.m)) return false;
+    if (q && !lc(d + ' ' + i + ' ' + l + ' ' + v.m + ' ' + v.t).includes(q)) return false;
+    return true;
+  });
+  const taskOpts = t => `<option value=""></option>` + [...new Set([...S.tasks, t].filter(Boolean))].map(x => `<option${x === t ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  let h = '<thead><tr><th class="nosort">주요업무</th><th class="nosort">2레벨</th><th class="nosort">부서</th><th class="nosort">사업항목명1</th><th class="nosort">담당자</th>' + (hasS ? '<th class="nosort">사업설명서 담당자</th>' : '') + '<th class="nosort">현재 데이터 행수</th></tr></thead><tbody>';
+  h += keys.map(k => {
+    const v = S.map.get(k), [d, i, l] = splitK(k), n = dupN.get(l) || 0, all = isNameOnly(k);
+    return `<tr class="${S.newKeys.has(k) ? 'newkey' : ''}"><td style="min-width:220px"><select class="cell" data-k="${esc(k)}" data-f="t">${taskOpts(v.t)}</select></td>` +
+      `<td>${esc(l)}${n > 1 ? ` <span class="hint" title="같은 이름의 2레벨이 ${n}곳에 있음">×${n}</span>` : ''}</td>` +
+      (all ? '<td colspan="2" class="hint">(모든 곳 — 2레벨 이름만으로 넣은 값)</td>' : `<td>${esc(d)}</td><td>${esc(i)}</td>`) +
+      `<td style="min-width:120px"><input class="cell" data-k="${esc(k)}" data-f="m" value="${esc(v.m)}"></td>${hasS ? sasulCell(S.sasul.lv2.get(k), v.m) : ''}<td class="n">${cnt.get(k) || '-'}</td></tr>`;
+  }).join('');
+  h += '</tbody>';
+  const t = $('tMgr'); t.innerHTML = h; applyWidths(t);
+  t.querySelectorAll('.cell').forEach(el => el.onchange = () => {
+    const v = S.map.get(el.dataset.k); v[el.dataset.f] = el.value.trim(); saveLocal(); refreshOptions();
+  });
+}
+
+// ---------- 화면 전환 ----------
+function switchTab(tab) {
+  S.tab = tab;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  ['detail', 'group', 'pivot', 'reas', 'mgr'].forEach(v => $('v-' + v).classList.toggle('hidden', v !== tab));
+  $('fBox').classList.toggle('hidden', tab === 'mgr');
+  writeFilterInputs();
+  render();
+}
+function render() {
+  if (S.tab === 'detail') renderDetail();
+  else if (S.tab === 'group') renderGroup();
+  else if (S.tab === 'pivot') renderPivot();
+  else if (S.tab === 'reas') renderReas();
+  else if (S.tab === 'mgr') { renderTasks(); renderMgr(); }
+}
+function readFilterInputs() {
+  const FF = FS();
+  FF.owner = $('fOwner').value.trim(); FF.biz = $('fBiz').value.trim(); FF.lv2 = $('fLv2').value.trim(); FF.item = $('fItem').value.trim();
+  FF.mgr = $('fMgr').value.trim(); FF.task = $('fTask').value.trim(); FF.amtField = $('fAmtField').value;
+  FF.min = parseNum($('fMin').value); FF.max = parseNum($('fMax').value);
+  FF.rmin = parseNum($('fRmin').value); FF.rmax = parseNum($('fRmax').value);
+  FF.nonzero = $('fNonzero').checked; FF.q = $('fQ').value.trim();
+}
+function writeFilterInputs() {
+  const FF = FS();
+  refreshOptions();
+  $('fOwner').value = FF.owner; $('fBiz').value = FF.biz; $('fLv2').value = FF.lv2; $('fItem').value = FF.item; $('fQ').value = FF.q;
+  $('fMgr').value = FF.mgr; $('fTask').value = FF.task;
+  $('fAmtField').value = FF.amtField; $('fMin').value = FF.min === null ? '' : fmt(FF.min); $('fMax').value = FF.max === null ? '' : fmt(FF.max);
+  $('fRmin').value = FF.rmin ?? ''; $('fRmax').value = FF.rmax ?? ''; $('fNonzero').checked = FF.nonzero;
+}
+let deb;
+const onFilter = () => { clearTimeout(deb); deb = setTimeout(() => { readFilterInputs(); render(); }, 120); };
+['fOwner', 'fBiz', 'fLv2', 'fItem', 'fMgr', 'fTask', 'fQ', 'fMin', 'fMax', 'fRmin', 'fRmax'].forEach(id => $(id).addEventListener('input', onFilter));
+['fAmtField', 'fNonzero'].forEach(id => $(id).addEventListener('change', onFilter));
+['fMin', 'fMax'].forEach(id => $(id).addEventListener('blur', e => { const v = parseNum(e.target.value); e.target.value = v === null ? '' : fmt(v); }));
+$('deptChips').onclick = e => {
+  const b = e.target.closest('[data-dept]'); if (!b) return;
+  const d = b.dataset.dept;
+  const FF = FS();
+  if (!d) FF.depts.clear(); else if (FF.depts.has(d)) FF.depts.delete(d); else FF.depts.add(d);
+  refreshOptions(); render();
+};
+$('btnReset').onclick = () => { Object.assign(FS(), blankF()); writeFilterInputs(); render(); };
+$('srcSel').onchange = () => { S.src = $('srcSel').value; S.sort.group = null; fillDims(); writeFilterInputs(); render(); };
+$('m1').onchange = $('m2').onchange = () => { S.m1 = $('m1').value; S.m2 = $('m2').value; render(); };
+['pCol', 'pVal', 'pHideZero', 'g1', 'g2'].forEach(id => $(id).addEventListener('change', render));
+$('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) switchTab(b.dataset.tab); };
+$('mQ').oninput = renderMgr; $('mOnlyEmpty').onchange = renderMgr; $('mOnlyData').onchange = renderMgr; $('mOnlyDiff').onchange = renderMgr; $('mOnlyDup').onchange = renderMgr; $('mKind').onchange = renderMgr;
+$('btnAddTask').onclick = () => { const v = $('newTask').value.trim(); if (!v || S.tasks.includes(v)) return; S.tasks.push(v); $('newTask').value = ''; saveLocal(); renderTasks(); renderMgr(); refreshOptions(); };
+$('baseTxt').onchange = () => { S.base = $('baseTxt').value.trim(); };
+
+// ---------- 원본 파일 읽기 ----------
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+// 102-B·102-C 시트명(또는 파일명)의 내려받은 시각 "…_102-B_20261118102650819" → "2026. 11. 18.(수) 10시 기준"
+function baseFromName(...names) {
+  for (const n of names) {
+    const m = String(n || '').match(/102[-_\s]?[bc2][-_\s]*(\d{10})/i) || String(n || '').match(/(20\d{8})\d{0,9}(?!\d)/);
+    if (!m) continue;
+    const t = m[1], y = +t.slice(0, 4), mo = +t.slice(4, 6), d = +t.slice(6, 8), h = +t.slice(8, 10);
+    const dt = new Date(y, mo - 1, d);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || dt.getMonth() !== mo - 1) continue;
+    return `${y}. ${mo}. ${d}.(${WD[dt.getDay()]}) ${String(h).padStart(2, '0')}시 기준`;
+  }
+  return '';
+}
+function nowBase() { const d = new Date(); return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.(${WD[d.getDay()]}) ${String(d.getHours()).padStart(2, '0')}시 기준`; }
+const cleanSp = s => String(s ?? '').replace(/　/g, ' ').trim();
+const leftOfSpace = s => { s = cleanSp(s); const p = s.indexOf(' '); return p > 0 ? s.slice(0, p).trim() : s; };
+const rightOfSpace = s => { s = cleanSp(s); const p = s.indexOf(' '); return p > 0 ? s.slice(p + 1).trim() : s; };
+// 102-B 부서: D열 예산소관부서명이 L열 단위업무부서 앞의 기관명과 같으면 그 기관명을 빼고, 다르면 L 전체를 그대로
+// (예: D=충청남도보령교육지원청, L=충청남도보령교육지원청 교육과 → 교육과 / L=충청남도보령교육지원청보령도서관 → 보령도서관)
+function stripPrefix(full, pre) { // 띄어쓰기는 무시하고 앞부분이 pre와 같으면 그 뒤만. 아니면 null
+  const fz = full.replace(/\s/g, ''), pz = String(pre || '').replace(/\s/g, '');
+  if (!pz || fz.length <= pz.length || fz.slice(0, pz.length).toLowerCase() !== pz.toLowerCase()) return null;
+  let n = 0, i = 0;
+  while (i < full.length && n < pz.length) { if (!/\s/.test(full[i])) n++; i++; }
+  return full.slice(i).trim() || null;
+}
+function deptValue(owner, dept) {
+  const full = cleanSp(dept), o = cleanSp(owner);
+  if (!full) return '';
+  if (!o) return rightOfSpace(full);
+  const rest = stripPrefix(full, o);
+  return rest === null ? full : rest;
+}
+const n0 = v => { const x = typeof v === 'number' ? v : Number(String(v ?? '').replace(/,/g, '')); return isFinite(x) ? x : 0; };
+async function readBook(file) { return XLSX.read(await file.arrayBuffer(), { type: 'array' }); }
+function firstVisibleName(wb) {
+  const meta = (wb.Workbook && wb.Workbook.Sheets) || [];
+  const i = wb.SheetNames.findIndex((n, k) => !(meta[k] && meta[k].Hidden));
+  return wb.SheetNames[i < 0 ? 0 : i];
+}
+function firstVisible(wb) {
+  const meta = (wb.Workbook && wb.Workbook.Sheets) || [];
+  const i = wb.SheetNames.findIndex((n, k) => !(meta[k] && meta[k].Hidden));
+  return wb.Sheets[wb.SheetNames[i < 0 ? 0 : i]];
+}
+const aoa = ws => XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true, blankrows: true });
+function headerMap(row) { const m = {}; row.forEach((h, i) => { h = cleanSp(h); if (h && !(h in m)) m[h] = i; }); return m; }
+
+// 이 프로그램 형식의 xlsm(상세사항·재배정받은예산·담당자 시트)을 그대로 넣은 경우
+function readFromOwnBook(wb) {
+  const out = {};
+  if (wb.Sheets['상세사항']) {
+    const a = aoa(wb.Sheets['상세사항']), hm = headerMap(a[3] || []);
+    const need = ['단위업무부서', '세부사업', '사업항목명1', '사업항목명2', '사업항목명3', '원가통계비목'], nn = ['예산현액', '원인행위금액', '지출금액', '일상경비배부액', '일상경비지급원인행위액', '일상경비지급액'];
+    const opt = k => k in hm ? r => cleanSp(r[hm[k]]) : () => '';
+    const g4 = opt('사업항목명4'), g5 = opt('사업항목명5');
+    out.detail = a.slice(4).filter(r => cleanSp(r[hm['단위업무부서']])).map(r => need.map(k => cleanSp(r[hm[k]])).concat(nn.map(k => n0(r[hm[k]])), [g4(r), g5(r)]));
+    out.base = cleanSp((a[2] || [])[0]);
+  }
+  if (wb.Sheets['재배정받은예산']) {
+    const a = aoa(wb.Sheets['재배정받은예산']);
+    out.reassign = a.slice(4).filter(r => cleanSp(r[1]) || cleanSp(r[3])).map(r => [1, 2, 3, 4, 5, 6, 7].map(c => cleanSp(r[c])).concat([n0(r[8]), n0(r[9])]));
+    out.rbase = cleanSp((a[2] || [])[0]);
+  }
+  if (wb.Sheets['담당자']) {
+    const a = aoa(wb.Sheets['담당자']);
+    if (cleanSp((a[0] || [])[1]) === '부서') {
+      out.mgr = a.slice(1).filter(r => cleanSp(r[3])).map(r => [cleanSp(r[0]), MK(normDept(cleanSp(r[1])), cleanSp(r[2]), cleanSp(r[3])), cleanSp(r[4])]);
+      out.tasks = a.slice(1).map(r => cleanSp(r[6])).filter(Boolean);
+    } else {
+      out.mgr = a.slice(1).filter(r => cleanSp(r[1])).map(r => [cleanSp(r[0]), cleanSp(r[1]), cleanSp(r[2])]);
+      out.tasks = a.slice(1).map(r => cleanSp(r[4])).filter(Boolean);
+    }
+  }
+  return out;
+}
+// 상세사항 원본: 3행이 제목, 4행부터 자료. 열은 제목 이름으로 찾음(원본 VBA와 동일)
+function readDetailSource(wb) {
+  const a = aoa(firstVisible(wb)), hm = headerMap(a[2] || []);
+  const col = k => hm[k] ?? -1;
+  if (col('원가통계비목') < 0 || col('단위업무부서') < 0) throw new Error('3행에서 "단위업무부서"·"원가통계비목" 제목을 찾지 못했습니다. 상세사항 원본이 맞는지 확인해 주세요.');
+  const g = (r, k) => col(k) >= 0 ? r[col(k)] : '';
+  return a.slice(3).filter(r => cleanSp(g(r, '원가통계비목'))).map(r => Object.assign([
+    deptValue(g(r, '예산소관부서명'), g(r, '단위업무부서')), cleanSp(g(r, '세부사업')), cleanSp(g(r, '사업항목명1')), cleanSp(g(r, '사업항목명2')), cleanSp(g(r, '사업항목명3')), cleanSp(g(r, '원가통계비목')),
+    n0(g(r, '예산현액')), n0(g(r, '원인행위금액')), n0(g(r, '지출금액')), n0(g(r, '일상경비배부액')), n0(g(r, '일상경비지급원인행위액')), n0(g(r, '일상경비지급액')),
+    cleanSp(g(r, '사업항목명4')), cleanSp(g(r, '사업항목명5'))], { org: cleanSp(g(r, '예산소관부서명')) + ' ' + cleanSp(g(r, '단위업무부서')), own: cleanSp(g(r, '예산소관부서명')) }));
+}
+// 학교회계 집행실적(102-2): 3행 제목. 학교명→부서, 세부항목→사업항목명1, 산출내역→2레벨, 세목명→사업항목명3. 일상경비 없음
+function isSchoolBook(wb) { const h = (aoa(firstVisible(wb))[2] || []).map(cleanSp); return h.includes('학교명') && h.some(x => x.startsWith('원가통계비목명')); }
+function readSchoolSource(wb) {
+  const a = aoa(firstVisible(wb)), hm = {};
+  (a[2] || []).forEach((h, i) => { const k = cleanSp(h).replace(/\s*\(.*$/, ''); if (k && !(k in hm)) hm[k] = i; });
+  const need = ['학교명', '세부사업', '세부항목', '산출내역', '원가통계비목명', '예산현액', '원인행위금액', '지출금액'];
+  const miss = need.filter(k => !(k in hm));
+  if (miss.length) throw new Error('학교회계(102-2) 3행에서 "' + miss.join('", "') + '" 제목을 찾지 못했습니다.');
+  const g = (r, k) => k in hm ? r[hm[k]] : '';
+  const codes = {};
+  const out = a.slice(3).filter(r => cleanSp(g(r, '학교명'))).map(r => {
+    const item = cleanSp(g(r, '원가통계비목명')), code = cleanSp(g(r, '원가통계비목코드'));
+    if (item && code) codes[item] = code;
+    return Object.assign([cleanSp(g(r, '학교명')), cleanSp(g(r, '세부사업')), cleanSp(g(r, '세부항목')), cleanSp(g(r, '산출내역')), cleanSp(g(r, '세목명')), item,
+      n0(g(r, '예산현액')), n0(g(r, '원인행위금액')), n0(g(r, '지출금액')), 0, 0, 0, '', ''], { own: cleanSp(g(r, '학교명')) });
+  });
+  out.codes = codes;
+  return out;
+}
+// 재배정 원본: 원본 VBA는 열 번호(4,12,22,24,29,30,32,34,35)로 가져옴. 3행 제목이 있으면 이름으로, 없으면 열 번호로.
+function readReasSource(wb) {
+  const a = aoa(firstVisible(wb)), hm = headerMap(a[2] || []);
+  const names = ['예산소관부서명', '단위업무부서', '세부사업', '사업항목명1', '세출세목코드', '세출세목', '원가통계비목', '예산현액', '원인행위금액'];
+  const fixed = [4, 12, 22, 24, 29, 30, 32, 34, 35].map(x => x - 1);
+  const byName = names.every(k => k in hm);
+  const idx = byName ? names.map(k => hm[k]) : fixed;
+  if (!byName) toast('재배정 원본 3행 제목을 이름으로 찾지 못해 원본 매크로와 같은 열 번호로 가져왔습니다. 값이 맞는지 확인해 주세요.', 6000);
+  const ex = ['사업항목명2', '사업항목명3'].map(k => byName && k in hm ? hm[k] : -1); // 있으면 함께 읽음
+  return a.slice(3).filter(r => idx.some(i => cleanSp(r[i]) !== '')).map(r => Object.assign([
+    cleanSp(r[idx[0]]), rightOfSpace(r[idx[1]]), cleanSp(r[idx[2]]), cleanSp(r[idx[3]]), cleanSp(r[idx[4]]), cleanSp(r[idx[5]]), cleanSp(r[idx[6]]), n0(r[idx[7]]), n0(r[idx[8]]),
+    ex[0] >= 0 ? cleanSp(r[ex[0]]) : '', ex[1] >= 0 ? cleanSp(r[ex[1]]) : ''], { org: cleanSp(r[idx[1]]) }));
+}
+function mergeRmap(list, overwrite) {
+  for (const [t, b, i, m] of (list || [])) {
+    if (!t && !m) continue;
+    const k = RK(b, i), cur = S.rmap.get(k);
+    if (!cur) { S.rmap.set(k, { t: t || '', m: m || '' }); continue; }
+    if (overwrite) { if (t) cur.t = t; if (m) cur.m = m; } else { if (!cur.t && t) cur.t = t; if (!cur.m && m) cur.m = m; }
+  }
+}
+// nameOverwrite: 2레벨 이름만 있는 값(원본 엑셀 형식)이 이미 위치별로 들어 있는 값을 덮어쓸지
+function mergeMgr(list, tasks, overwrite, nameOverwrite = overwrite) {
+  let added = 0;
+  const put = (cur, t, m, ow) => { if (ow) { if (t) cur.t = t; if (m) cur.m = m; } else { if (!cur.t && t) cur.t = t; if (!cur.m && m) cur.m = m; } };
+  for (const [t, k0, m] of list) {
+    if (!k0) continue;
+    const k = normK(k0);
+    if (isNameOnly(k)) {
+      const l = splitK(k)[2], spots = [...S.map.keys()].filter(x => !isNameOnly(x) && splitK(x)[2] === l);
+      if (spots.length) { spots.forEach(x => put(S.map.get(x), t, m, nameOverwrite)); continue; }
+    }
+    const cur = S.map.get(k);
+    if (!cur) { S.map.set(k, { t: t || '', m: m || '' }); added++; continue; }
+    put(cur, t, m, overwrite);
+  }
+  if (tasks && tasks.length) for (const t of tasks) if (!S.tasks.includes(t)) S.tasks.push(t);
+  return added;
+}
+// 파일 이름으로 장표 구분: 102-B → 상세사항, 102-C → 재배정 (102B, 102_b, 102 - B 등도 인정)
+function kindByName(name) {
+  const n = String(name).replace(/\s/g, '');
+  if (/102[-_]?b(?![a-z])/i.test(n)) return 'detail';
+  if (/102[-_]?c(?![a-z])/i.test(n)) return 'reas';
+  if (/102[-_]?2(?![0-9])/i.test(n)) return 'school';
+  return null;
+}
+S.slot = { detail: { name: '', n: 0 }, reas: { name: '', n: 0 } };
+function showSlots() {
+  const set = (id, k, rows, base) => {
+    const s = S.slot[k];
+    $(id).classList.toggle('loaded', !!s.name);
+    $(id + 'Txt').textContent = s.name ? `${s.name} · ${s.n.toLocaleString()}행` : (rows ? `기본 자료 ${rows.toLocaleString()}행 (${base})` : '자료 없음');
+  };
+  set('slotB', 'detail', S.rows.length, S.base); set('slotC', 'reas', S.rrows.length, S.rbase);
+}
+async function loadFiles(files) {
+  const msgs = [];
+  let changed = false, orgMsg = '';
+  const keep = new Set();
+  const checkOrg = (fo, fname, kinds) => {
+    kinds.forEach(k => keep.add(k));
+    if (fo === S.org) return;
+    if (!fo) {
+      if (!S.org || confirm(`"${fname}"에서 기관명(OO교육지원청)을 찾지 못했습니다.\n지금 기관(${orgShort(S.org)}) 자료로 볼까요?\n\n[취소] = 다른 기관 자료로 보고 담당자·부서 색을 비운 상태로 엽니다.`)) return;
+    }
+    const prev = S.org; switchOrg(fo, keep);
+    orgMsg = `기관이 바뀌었습니다: ${orgShort(prev) || '(미확인)'} → ${orgShort(fo) || '(미확인)'}\n담당자·주요업무·부서 색은 이 기관 것으로 바뀌었습니다${S.map.size ? '' : '(처음이라 비어 있음)'}.`;
+  };
+  const school = { rows: [], codes: {}, names: [], base: '' }; // 102-2 여러 개를 한 번에 넣으면 합침
+  const textsOf = (wb, arr, cols) => aoa(firstVisible(wb)).slice(0, 3).flat().concat(arr.flatMap(a => cols.map(c => a[c])));
+  for (const file of files) {
+    try {
+      const wb = await readBook(file);
+      if (wb.Sheets['상세사항'] || wb.Sheets['재배정받은예산']) { // 집행실적 안내 xlsm 자체
+        const o = readFromOwnBook(wb);
+        checkOrg(orgFromTexts((o.detail || []).map(a => a[0]).concat((o.reassign || []).flatMap(a => [a[0], a[1]]))), file.name, [o.detail && 'detail', o.reassign && 'reas'].filter(Boolean));
+        if (o.detail) { S.school = false; applyLabels(); setDetail(o.detail); S.base = o.base || S.base; S.slot.detail = { name: file.name, n: o.detail.length }; }
+        if (o.reassign) { setReas(o.reassign); S.rbase = o.rbase || S.rbase; S.slot.reas = { name: file.name, n: o.reassign.length }; }
+        if (o.mgr) mergeMgr(o.mgr, o.tasks, false);
+        msgs.push(`${file.name}: 상세사항 ${o.detail ? o.detail.length : 0}행, 재배정 ${o.reassign ? o.reassign.length : 0}행`);
+        changed = true; continue;
+      }
+      let kind = isSchoolBook(wb) ? 'school' : kindByName(file.name);
+      if (kind === 'school') {
+        const arr = readSchoolSource(wb);
+        school.rows.push(...arr); Object.assign(school.codes, arr.codes); school.names.push(file.name);
+        if (!school.base) school.base = baseFromName(firstVisibleName(wb), file.name);
+        msgs.push(`102-2 학교회계 ${arr.length}행 (${[...new Set(arr.map(a => a.own))].join(', ')})`);
+        continue;
+      }
+      if (!kind) {
+        const ans = prompt(`"${file.name}"\n파일 이름에 102-B / 102-C가 없습니다. 어느 장표인가요?\nB = 상세사항, C = 재배정 (학교회계 102-2는 자동으로 알아봄, 취소하면 건너뜀)`, '');
+        if (ans === null) { msgs.push(`${file.name}: 건너뜀`); continue; }
+        kind = /c/i.test(ans) ? 'reas' : /b/i.test(ans) ? 'detail' : null;
+        if (!kind) { msgs.push(`${file.name}: 건너뜀`); continue; }
+      }
+      const arr = kind === 'detail' ? readDetailSource(wb) : readReasSource(wb);
+      const ownOrg = kind === 'detail' ? orgFromOwner(arr.map(a => a.own)) : '';
+      checkOrg(ownOrg || orgFromTexts(textsOf(wb, arr, kind === 'detail' ? [0] : [0, 1]).concat(arr.map(a => a.org))), file.name, [kind]);
+      if (kind === 'detail') {
+        setDetail(arr, true); S.school = false; applyLabels(); S.base = baseFromName(firstVisibleName(wb), file.name) || nowBase();
+        S.slot.detail = { name: file.name, n: S.rows.length };
+        msgs.push(`102-B 상세사항 ${S.rows.length}행`);
+      } else {
+        setReas(arr); S.rbase = baseFromName(firstVisibleName(wb), file.name) || nowBase();
+        S.slot.reas = { name: file.name, n: S.rrows.length };
+        msgs.push(`102-C 재배정 ${S.rrows.length}행`);
+      }
+      changed = true;
+    } catch (e) { console.error(e); msgs.push(`${file.name}: 읽기 실패 - ${e.message || e}`); }
+  }
+  if (school.rows.length) {
+    const schools = [...new Set(school.rows.map(a => a.own))];
+    checkOrg(schools.length === 1 ? schools[0] : `학교회계(${schools.length}개교)`, school.names[0], ['detail']);
+    setDetail(school.rows, true); S.school = true; S.scodes = school.codes; applyLabels();
+    S.base = school.base || nowBase();
+    S.m1 = '예산액만'; $('m1').value = S.m1; // 학교회계에는 일상경비가 없음
+    S.slot.detail = { name: school.names.join(', '), n: S.rows.length };
+    changed = true;
+  }
+  if (changed) {
+    if (!S.deptNames.length) autoDeptNames();
+    S.newKeys.clear(); ensureKeys(); saveLocal();
+    $('baseTxt').value = S.base; fillDims(); refreshOptions(); render();
+  }
+  showSlots(); renderDeptColors(); showOrg();
+  if (orgMsg && S.dir) await loadMgrFromFolder(false);
+  showFolder();
+  let m = (orgMsg ? orgMsg + '\n' : '') + msgs.join('\n');
+  if (S.newKeys.size && !S.school) m += `\n새 ${LBL('lv2s')} ${S.newKeys.size}개 → [담당자 관리]에서 담당자를 채워 주세요.`;
+  if (msgs.some(x => x.includes('읽기 실패'))) alert(m); else toast(m, 6000);
+}
+const dz = $('drop');
+dz.onclick = () => $('fileDrop').click();
+dz.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fileDrop').click(); } };
+$('fileDrop').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) loadFiles(fs); };
+['dragenter', 'dragover'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => dz.addEventListener(t, () => dz.classList.remove('over')));
+dz.addEventListener('drop', e => { e.preventDefault(); const all = [...e.dataTransfer.files], hw = all.find(f => /\.hwpx$/i.test(f.name)); if (hw) return loadSasul(hw); const fs = all.filter(f => /\.(xls|xlsx|xlsm)$/i.test(f.name)); if (fs.length) loadFiles(fs); else toast('엑셀 파일(.xls, .xlsx, .xlsm) 또는 사업설명서(.hwpx)만 넣을 수 있습니다.'); });
+// 칸 밖에 떨어뜨려도 브라우저가 파일을 열어버리지 않도록 막고, 같은 방식으로 처리
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => { if (e.defaultPrevented) return; e.preventDefault(); const hw = [...(e.dataTransfer?.files || [])].find(f => /\.hwpx$/i.test(f.name)); if (hw) return loadSasul(hw); const fs = [...(e.dataTransfer?.files || [])].filter(f => /\.(xls|xlsx|xlsm)$/i.test(f.name)); if (fs.length) loadFiles(fs); });
+
+// ---------- 사업설명서(hwpx)로 담당자 채우기 ----------
+// 설명서의 "1. 사업명"(= 사업항목명1) 아래 담당자 칸의 이름을 그 사업항목명1의 모든 2레벨(재배정은 세부사업+사업항목명1)에 넣음.
+// 담당자가 비어 있는 것만 채우고, 이미 있는데 설명서와 다르면 그대로 두고 목록으로 알려 줌.
+const nz = x => String(x ?? '').replace(/[\s()（）·ㆍ\-]/g, '');
+const namesOf = x => String(x ?? '').split(/[,\s·/]+/).filter(Boolean);
+const RANK_RE = /(장학사|장학관|주무관|사무관|서기관|연구사|연구관|상담사|복지사|실무사|공무직|교사|사서|주사보|주사|서기|팀장|과장|실장|교감|교장)$/;
+const isPerson = w => /^[가-힣]{2,4}$/.test(w) && !RANK_RE.test(w) && !['담당자', '쪽', '소관부서'].includes(w);
+// 설명서 담당자와 다르면 true (지금 담당자의 이름이 모두 설명서 담당자 안에 있으면 같은 것으로 봄)
+function sasulDiff(doc, cur) { if (!doc || !cur) return false; const d = namesOf(doc); return !namesOf(cur).every(x => d.includes(x)); }
+const sasulCell = (doc, cur) => `<td class="${sasulDiff(doc, cur) ? 'sdiff' : 'hint'}" title="${sasulDiff(doc, cur) ? '지금 담당자와 다름(기존 담당자 유지 중)' : ''}">${esc(doc || '')}</td>`;
+async function hwpxLines(file) {
+  if (typeof JSZip === 'undefined') throw new Error('인터넷 연결이 없어 hwpx를 읽을 수 없습니다.');
+  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const secs = Object.keys(zip.files).filter(n => /^Contents\/section\d+\.xml$/i.test(n)).sort((a, b) => +a.match(/(\d+)\.xml/i)[1] - +b.match(/(\d+)\.xml/i)[1]);
+  if (!secs.length) throw new Error('hwpx 본문을 찾지 못했습니다. 한글에서 .hwpx로 저장한 파일인지 확인해 주세요.');
+  const L = [];
+  for (const n of secs) {
+    const doc = new DOMParser().parseFromString(await zip.file(n).async('string'), 'application/xml');
+    let cur = null, buf = '';
+    for (const t of doc.getElementsByTagNameNS('*', 't')) {
+      let q = t.parentNode; while (q && q.localName !== 'p') q = q.parentNode;
+      if (q !== cur) { if (buf.trim()) L.push(buf.trim()); buf = ''; cur = q; }
+      buf += t.textContent;
+    }
+    if (buf.trim()) L.push(buf.trim());
+  }
+  return L;
+}
+function parseSasul(L) {
+  const out = [];
+  for (let i = 1; i < L.length; i++) {
+    if (L[i] !== '소관부서') continue;
+    const mm = L[i - 1].match(/^\d+\.\s*(.+)$/); if (!mm) continue;
+    const j = L.indexOf('담당자', i); if (j < 0 || j - i > 40) continue;
+    const seg = L.slice(i, j), si = seg.indexOf('세부');
+    const people = [];
+    for (let k = j + 1; k < L.length && k < j + 40; k++) {
+      const w = L[k]; if (/^[☏□]/.test(w) || /^\d+\.\s/.test(w)) break;
+      for (const x of w.split(/[\s,·]+/)) if (isPerson(x) && !people.includes(x)) people.push(x);
+    }
+    out.push({ name: mm[1].trim(), biz: si >= 0 ? seg[si + 1] || '' : '', dept: si >= 0 ? seg[si + 2] || '' : '', people });
+  }
+  return out;
+}
+function applySasul(ents, fname) {
+  const byI1 = new Map();
+  for (const e of ents) if (e.people.length && !byI1.has(nz(e.name))) byI1.set(nz(e.name), e);
+  const R = { ents, fname, filled: 0, rFilled: 0, same: 0, diff: [], matched: new Set() };
+  S.sasul = { lv2: new Map(), rk: new Map(), name: fname };
+  const seen = new Map();
+  for (const r of S.rows) { if (!r.lv2) continue; const e = byI1.get(nz(r.i1)); if (!e) continue; R.matched.add(nz(r.i1)); const k = keyOf(r); if (!seen.has(k)) seen.set(k, { e, r }); }
+  for (const [k, { e, r }] of seen) {
+    const val = e.people.join(', '); S.sasul.lv2.set(k, val);
+    let v = S.map.get(k); if (!v) S.map.set(k, v = { t: '', m: '' });
+    if (!v.m) { v.m = val; R.filled++; }
+    else if (!sasulDiff(val, v.m)) R.same++;
+    else R.diff.push({ kind: '상세사항', i1: r.i1, key: r.lv2, dept: r.dept, cur: v.m, doc: val });
+  }
+  saveLocal(); // 재배정 추정값(상세사항에서 가져온 담당자)을 새로 계산하도록
+  const rseen = new Map();
+  for (const r of S.rrows) { if (r.lv2) continue; const e = byI1.get(nz(r.i1)); if (!e) continue; R.matched.add(nz(r.i1)); const k = RK(r.biz, r.i1); if (!rseen.has(k)) rseen.set(k, { e, r }); }
+  const idx = reasIndex();
+  for (const [k, { e, r }] of rseen) {
+    const val = e.people.join(', '); S.sasul.rk.set(k, val);
+    const own = S.rmap.get(k), cur = (own && own.m) || (idx.get(k) || {}).m || '';
+    if (!cur) { if (own) own.m = val; else S.rmap.set(k, { t: '', m: val }); R.rFilled++; }
+    else if (!sasulDiff(val, cur)) R.same++;
+    else R.diff.push({ kind: '재배정', i1: r.i1, key: r.biz, dept: r.dept, cur: cur + (own && own.m ? '' : ' (상세사항에서 가져옴)'), doc: val });
+  }
+  saveLocal(); saveSasulLocal();
+  R.unmatched = ents.filter(e => !R.matched.has(nz(e.name)));
+  R.multi = ents.filter(e => e.people.length > 1);
+  R.noPeople = ents.filter(e => !e.people.length);
+  return R;
+}
+let lastSasul = null;
+async function loadSasul(file) {
+  try {
+    const ents = parseSasul(await hwpxLines(file));
+    if (!ents.length) { alert('사업설명서에서 "1. 사업명 / 소관부서 / 담당자" 형식의 사업을 찾지 못했습니다.'); return; }
+    if (!S.rows.length && !S.rrows.length) { alert('먼저 102-B·102-C 자료를 넣어 주세요. 설명서 사업명을 자료의 사업항목명1과 맞춰 담당자를 넣습니다.'); return; }
+    const R = lastSasul = applySasul(ents, file.name);
+    refreshOptions(); render(); showSasul(R);
+  } catch (e) { console.error(e); alert('사업설명서를 읽지 못했습니다.\n' + (e.message || e)); }
+}
+function showSasul(R) {
+  $('sasulSum').innerHTML = `<b>${esc(R.fname)}</b> · 사업 ${R.ents.length}개<br>` +
+    `빈 담당자 채움: 2레벨 <b>${R.filled}</b>개, 재배정 <b>${R.rFilled}</b>개 · 같음 ${R.same}개 · ` +
+    `<span class="sdiff">다름 ${R.diff.length}개(기존 담당자 유지)</span> · 자료에 없는 사업 ${R.unmatched.length}개`;
+  const tb = (head, rows, cls) => `<div class="tbl-wrap"><table class="${cls || ''}"><thead><tr>${head.map(x => `<th class="nosort">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  let h = '';
+  if (R.diff.length) h += `<h4 class="sdiff">지금 담당자와 다른 것 ${R.diff.length}개 — 기존 담당자를 그대로 두었습니다. 확인 후 [담당자 관리]에서 고쳐 주세요.</h4>` +
+    tb(['구분', '사업항목명1', '2레벨 / 세부사업', '부서', '지금 담당자(유지)', '사업설명서 담당자'], R.diff.map(d => [d.kind, d.i1, d.key, d.dept, d.cur, d.doc]), 'difft');
+  if (R.unmatched.length) h += `<h4>자료(사업항목명1)에 없는 설명서 사업 ${R.unmatched.length}개 — 넣지 않음</h4>` + tb(['사업명', '세부사업', '부서', '담당자'], R.unmatched.map(e => [e.name, e.biz, e.dept, e.people.join(', ')]));
+  if (R.multi.length) h += `<h4>담당자가 여러 명인 사업 ${R.multi.length}개 — 여러 명을 함께 넣음(필터는 한 사람 이름으로도 걸림)</h4>` + tb(['사업명', '담당자'], R.multi.map(e => [e.name, e.people.join(', ')]));
+  if (R.noPeople.length) h += `<h4>담당자 이름을 못 읽은 사업 ${R.noPeople.length}개</h4>` + tb(['사업명', '세부사업'], R.noPeople.map(e => [e.name, e.biz]));
+  $('sasulBody').innerHTML = h || '<p>모두 반영되었습니다.</p>';
+  $('sasulGo').disabled = !R.diff.length;
+  $('dlgSasul').showModal();
+}
+$('btnSasul').onclick = () => $('fileSasul').click();
+$('fileSasul').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) loadSasul(f); };
+$('sasulClose').onclick = () => $('dlgSasul').close();
+$('sasulGo').onclick = () => {
+  $('dlgSasul').close(); switchTab('mgr');
+  const k = lastSasul && lastSasul.diff.some(d => d.kind === '상세사항') ? 'detail' : 'reas';
+  $('mKind').value = k; $('mOnlyEmpty').checked = false; $('mOnlyData').checked = false; $('mQ').value = ''; renderMgr();
+  $('mOnlyDiff').checked = true; renderMgr();
+};
+$('sasulXlsx').onclick = async () => {
+  const R = lastSasul; if (!R) return;
+  const wb = XLSX.utils.book_new();
+  const add = (name, rows, w) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = w.map(x => ({ wch: x })); XLSX.utils.book_append_sheet(wb, ws, name); };
+  add('다른 담당자', [['구분', '사업항목명1', '2레벨/세부사업', '부서', '지금 담당자(유지)', '사업설명서 담당자']].concat(R.diff.map(d => [d.kind, d.i1, d.key, d.dept, d.cur, d.doc])), [10, 26, 30, 12, 22, 30]);
+  add('자료에 없는 사업', [['사업명', '세부사업', '부서', '담당자']].concat(R.unmatched.map(e => [e.name, e.biz, e.dept, e.people.join(', ')])), [28, 24, 12, 30]);
+  add('여러 명', [['사업명', '담당자']].concat(R.multi.map(e => [e.name, e.people.join(', ')])), [28, 50]);
+  add('설명서 전체', [['사업명', '세부사업', '부서', '담당자']].concat(R.ents.map(e => [e.name, e.biz, e.dept, e.people.join(', ')])), [28, 24, 12, 30]);
+  const blob = new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  toast('저장: ' + await writeFile(`사업설명서 담당자 비교(${(S.base || nowBase()).replace(/[\\/:*?"<>|]/g, '')}).xlsx`, blob));
+};
+
+// ---------- 저장 폴더 (File System Access API, 핸들은 IndexedDB에 보관) ----------
+const FS_OK = typeof window.showDirectoryPicker === 'function';
+const MGR_FILE = '담당자연결.xlsx';
+function idb() { return new Promise((res, rej) => { const q = indexedDB.open('jiphaeng-annae', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function kvGet(k) { try { const db = await idb(); return await new Promise(r => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); } catch (e) { return null; } }
+async function kvSet(k, v) { try { const db = await idb(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) {} }
+function showFolder() {
+  const el = $('folderState');
+  if (!FS_OK) { el.textContent = '이 브라우저는 폴더 저장 미지원(내려받기로 저장)'; return; }
+  el.classList.toggle('on', !!S.dir);
+  el.textContent = S.dir ? (folderBad() ? `폴더 "${S.dir.name}"는 ${orgShort(S.folderOrg)} 것 → 내려받기로 저장` : `저장 폴더: ${S.dir.name}`) : (S.dirPending ? `폴더 "${S.dirPending.name}" 재연결 필요(버튼 클릭)` : '폴더 미연결(내려받기로 저장)');
+}
+async function ensurePerm(h) {
+  if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
+  return (await h.requestPermission({ mode: 'readwrite' })) === 'granted';
+}
+async function connectFolder() {
+  if (!FS_OK) { alert('크롬 또는 엣지에서 열어야 폴더 저장을 쓸 수 있습니다. 지금은 내려받기 폴더로 저장됩니다.'); return; }
+  try {
+    if (S.dirPending && await ensurePerm(S.dirPending)) { S.dir = S.dirPending; S.dirPending = null; }
+    else {
+      const h = await showDirectoryPicker({ id: 'jiphaeng-annae', mode: 'readwrite', startIn: 'desktop' });
+      if (!(await ensurePerm(h))) return;
+      S.dir = h; S.dirPending = null; await kvSet('dir', h);
+    }
+    showFolder(); await loadMgrFromFolder(true);
+  } catch (e) { if (e.name !== 'AbortError') alert('폴더 연결 실패: ' + e.message); }
+}
+$('btnFolder').onclick = connectFolder;
+$('btnClear').onclick = () => {
+  if (!confirm('화면의 상세사항·재배정 자료와 기관 정보를 비웁니다.\n(브라우저에 기관별로 보관된 담당자는 지우지 않습니다. 같은 기관 자료를 다시 넣으면 그대로 나옵니다.)\n\n비운 뒤 [내보내기]에서 HTML만 저장하면 다른 기관에 나눠 줄 빈 파일이 됩니다.')) return;
+  switchOrg('', new Set()); S.school = false; S.scodes = {}; applyLabels(); S.slot = { detail: { name: '', n: 0 }, reas: { name: '', n: 0 } };
+  $('baseTxt').value = ''; fillDims(); refreshOptions(); render(); showSlots(); renderDeptColors(); showOrg(); showFolder();
+  toast('자료를 비웠습니다. 102-B·102-C 파일을 넣어 주세요.');
+};
+const folderBad = () => !!(S.dir && S.folderOrg && S.org && S.folderOrg !== S.org);
+async function writeFile(name, blob) {
+  if (S.dir && !folderBad()) {
+    try {
+      if (await ensurePerm(S.dir)) {
+        const fh = await S.dir.getFileHandle(name, { create: true });
+        const w = await fh.createWritable(); await w.write(blob); await w.close();
+        return `${S.dir.name}\\${name}`;
+      }
+    } catch (e) { console.error(e); alert(`폴더에 저장하지 못해 내려받기로 저장합니다.\n${e.message}`); }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  return `내려받기\\${name}`;
+}
+async function loadMgrFromFolder(announce) {
+  if (!S.dir) return;
+  S.folderOrg = null;
+  try {
+    const fh = await S.dir.getFileHandle(MGR_FILE);
+    const wb = XLSX.read(await (await fh.getFile()).arrayBuffer(), { type: 'array' });
+    const o = readMgrBook(wb);
+    S.folderOrg = o.org || ORG0 || null; // 기관 표시가 없는 예전 파일은 이 파일 기관 것으로 봄
+    if (folderBad()) { showFolder(); if (announce) alert(`연결한 폴더의 ${MGR_FILE}은 ${S.folderOrg} 자료라 불러오지 않습니다.\n이 폴더에는 저장하지 않고 내려받기로 저장합니다.\n${orgShort(S.org)}용 폴더를 따로 만들어 [저장 폴더 연결]로 연결해 주세요.`); return 'other'; }
+    const added = mergeMgr(o.list, o.tasks, true, false); applyDeptColors(o.colors); mergeRmap(o.rlist, true); ensureKeys(); saveLocal(); refreshOptions(); render();
+    if (announce) toast(`폴더의 ${MGR_FILE}에서 담당자 ${o.list.length}건을 불러왔습니다${added ? ` (새 2레벨 ${added}개)` : ''}.`);
+  } catch (e) { if (e.name !== 'NotFoundError') console.warn(e); else if (announce) toast(`폴더에 ${MGR_FILE}이 없어 [담당자 저장] 때 새로 만듭니다.`); }
+}
+function readMgrBook(wb) {
+  const ws = wb.Sheets['담당자'] || wb.Sheets[wb.SheetNames[0]];
+  const a = aoa(ws), hm = headerMap(a[0] || []);
+  const ci = (k, d) => hm[k] ?? d;
+  const t = ci('주요업무', 0), k = ci('2레벨', 1), m = ci('담당자', 2), dc = hm['부서'], ic = hm['사업항목명1'];
+  const list = a.slice(1).filter(r => cleanSp(r[k])).map(r => [cleanSp(r[t]), MK(dc !== undefined ? normDept(cleanSp(r[dc])) : '', ic !== undefined ? cleanSp(r[ic]) : '', cleanSp(r[k])), cleanSp(r[m])]);
+  let tasks = [];
+  if (wb.Sheets['주요업무목록']) tasks = aoa(wb.Sheets['주요업무목록']).slice(1).map(r => cleanSp(r[0])).filter(Boolean);
+  else tasks = a.slice(1).map(r => cleanSp(r[4])).filter(Boolean);
+  let colors = null;
+  if (wb.Sheets['부서색']) { colors = {}; aoa(wb.Sheets['부서색']).slice(1).forEach(r => { const d = cleanSp(r[0]), c = cleanSp(r[1]).replace('#', ''); if (d && c) colors[d] = c; }); }
+  let rlist = null;
+  if (wb.Sheets['재배정담당자']) {
+    const ra = aoa(wb.Sheets['재배정담당자']), rh = headerMap(ra[0] || []);
+    const c = (k, d) => rh[k] ?? d;
+    rlist = ra.slice(1).map(r => [cleanSp(r[c('주요업무', 0)]), cleanSp(r[c('세부사업', 1)]), cleanSp(r[c('사업항목명1', 2)]), cleanSp(r[c('담당자', 3)])]).filter(x => (x[1] || x[2]) && (x[0] || x[3]));
+  }
+  let org = '';
+  if (wb.Sheets['정보']) for (const r of aoa(wb.Sheets['정보'])) if (cleanSp(r[0]) === '기관') org = cleanSp(r[1]);
+  return { list, tasks, colors, rlist, org };
+}
+function mgrKeysSorted() { return [...S.map.keys()].sort((a, b) => { const A = splitK(a), B = splitK(b); return ko(A[2], B[2]) || dOrd(A[0]) - dOrd(B[0]) || ko(A[0], B[0]) || ko(A[1], B[1]); }); }
+function mgrWorkbookBlob() {
+  const rows = [['주요업무', '부서', '사업항목명1', '2레벨', '담당자']].concat(mgrKeysSorted().map(k => { const [d, i, l] = splitK(k), v = S.map.get(k); return [v.t, d, i, l, v.m]; }));
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = [{ wch: 28 }, { wch: 12 }, { wch: 26 }, { wch: 30 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, ws, '담당자');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['주요업무 목록']].concat(S.tasks.map(t => [t]))), '주요업무목록');
+  // 재배정: 자료에 있는 세부사업+사업항목명1 전부(빈 칸은 엑셀에서 직접 채워도 됨) + 직접 입력분
+  const rkeys = new Map();
+  S.rrows.forEach(r => rkeys.set(RK(r.biz, r.i1), [r.biz, r.i1]));
+  for (const k of S.rmap.keys()) if (!rkeys.has(k)) rkeys.set(k, k.split('\u0001'));
+  const ridx = reasIndex();
+  const rrows = [['주요업무', '세부사업', '사업항목명1', '담당자', '참고: 상세사항에서 가져온 담당자']].concat([...rkeys].sort((a, b) => ko(a[1][0], b[1][0]) || ko(a[1][1], b[1][1])).map(([k, [b, i]]) => {
+    const own = S.rmap.get(k) || {}; return [own.t || '', b, i, own.m || '', (ridx.get(k) || {}).m || ''];
+  }));
+  const rws = XLSX.utils.aoa_to_sheet(rrows); rws['!cols'] = [{ wch: 26 }, { wch: 24 }, { wch: 28 }, { wch: 14 }, { wch: 30 }];
+  XLSX.utils.book_append_sheet(wb, rws, '재배정담당자');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['부서', '색(RRGGBB)']].concat(Object.entries(S.deptColors).map(([d, c]) => [d, c.slice(-6)]))), '부서색');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['항목', '값'], ['기관', S.org || '']]), '정보');
+  return new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+// 저장 직전에 폴더 파일(다른 사람이 더한 내용)을 먼저 합치고, 그 위에 내 값을 다시 얹어 누적 저장
+async function saveMgr(silent) {
+  const mine = [...S.map].map(([k, v]) => [v.t, k, v.m]);
+  const mineR = [...S.rmap].map(([k, v]) => { const [b, i] = k.split('\u0001'); return [v.t, b, i, v.m]; });
+  if (S.dir) await loadMgrFromFolder(false);
+  if (folderBad()) { if (!silent) toast(`연결된 폴더는 ${orgShort(S.folderOrg)} 것이라 담당자연결.xlsx를 내려받기로 저장합니다.`); }
+  mergeMgr(mine, null, true); mergeRmap(mineR, true); saveLocal();
+  const where = await writeFile(MGR_FILE, mgrWorkbookBlob());
+  if (!silent) toast(`담당자 저장: ${where}`);
+  return where;
+}
+$('btnMgrSave').onclick = async () => {
+  if (!S.dir) { if (!confirm('저장 폴더가 연결되어 있지 않아 담당자연결.xlsx를 내려받기 폴더로 저장합니다. 계속할까요?\n(브라우저에는 이미 자동 보관되어 있습니다)')) return; }
+  await saveMgr(false);
+};
+$('btnMgrExport').onclick = () => writeFileDownload(MGR_FILE, mgrWorkbookBlob());
+function writeFileDownload(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+$('btnMgrImport').onclick = () => $('fileMgr').click();
+$('fileMgr').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    let o;
+    if (/\.json$/i.test(f.name)) { const j = JSON.parse(await f.text()); o = { list: (j.map || j).map(x => Array.isArray(x) ? [x[1], x[0], x[2]] : [x.주요업무, x['2레벨'], x.담당자]), tasks: j.tasks || [] }; }
+    else o = readMgrBook(await readBook(f));
+    if (o.org && S.org && o.org !== S.org && !confirm(`이 담당자 파일은 ${o.org} 자료입니다.\n지금 기관(${S.org})에 그래도 넣을까요?`)) return;
+    const added = mergeMgr(o.list, o.tasks, true); applyDeptColors(o.colors); mergeRmap(o.rlist, true); ensureKeys(); saveLocal(); refreshOptions(); render();
+    toast(`담당자 ${o.list.length}건 반영(새 2레벨 ${added}개).`);
+  } catch (err) { alert('담당자 파일을 읽지 못했습니다.\n' + err.message); }
+};
+
+// ---------- 내보내기 ----------
+const fileBase = () => `★집행실적 안내(${(S.base || nowBase()).replace(/[\\/:*?"<>|]/g, '')})`;
+$('btnExport').onclick = () => {
+  $('expWhere').textContent = S.dir ? `저장 위치: 연결된 폴더 "${S.dir.name}" (같은 이름이 있으면 덮어씀)` : '저장 위치: 내려받기 폴더 (폴더를 연결하면 그 폴더에 바로 저장됩니다)';
+  $('expName').textContent = `파일 이름: ${fileBase()}.xlsx / .html`;
+  $('dlgExport').showModal();
+};
+$('expCancel').onclick = () => $('dlgExport').close();
+$('expGo').onclick = async () => {
+  $('dlgExport').close();
+  const done = [];
+  try {
+    if ($('expXlsx').checked) done.push(await writeFile(fileBase() + '.xlsx', await buildXlsx($('expFiltered').checked)));
+    if ($('expHtml').checked) done.push(await writeFile(fileBase() + '.html', buildSnapshot()));
+    if (S.dir) done.push(await saveMgr(true));
+    toast('저장 완료\n' + done.join('\n'), 5000);
+  } catch (e) { console.error(e); alert('내보내기 실패: ' + e.message); }
+};
+function buildSnapshot() {
+  const data = { org: S.org, deptFinal: true, school: S.school, scodes: S.scodes, deptNames: S.deptNames, deptColors: S.deptColors, base: S.base, rbase: S.rbase, m1: S.m1, m2: S.m2,
+    detail: S.rows.map(r => [r.dept, r.biz, r.i1, r.lv2, r.i3, r.item, r.H, r.I, r.J, r.K, r.L, r.M, r.i4, r.i5]),
+    reassign: S.rrows.map(r => [r.owner, r.dept, r.biz, r.i1, r.code, r.se, r.item, r.bud, r.exe, r.lv2, r.i3]),
+    mgr: [...S.map].map(([k, v]) => [v.t, k, v.m]), tasks: S.tasks, codes: S.codes,
+    rmgr: [...S.rmap].map(([k, v]) => { const [b, i] = k.split('\u0001'); return [v.t, b, i, v.m]; }) };
+  const js = JSON.stringify(data).replace(/</g, '\\u003c');
+  const src = window.__SRC;
+  const a = src.indexOf('<script id="appdata" type="application/json">'), b = src.indexOf('<\/script>', a);
+  const head = src.slice(0, a) + '<script id="appdata" type="application/json">';
+  return new Blob([head + js + src.slice(b)], { type: 'text/html;charset=utf-8' });
+}
+function filterDesc() {
+  const p = [];
+  if (F.depts.size) p.push('부서=' + [...F.depts].join(','));
+  if (F.biz) p.push('세부사업∋' + F.biz); if (F.lv2) p.push('2레벨∋' + F.lv2); if (F.item) p.push('통계비목∋' + F.item);
+  if (F.mgr) p.push('담당자=' + F.mgr); if (F.task) p.push('주요업무=' + F.task);
+  if (F.min !== null || F.max !== null) p.push(`${{ bud: '예산', exe: '집행', bal: '잔액' }[F.amtField]} ${F.min !== null ? fmt(F.min) : ''}~${F.max !== null ? fmt(F.max) : ''}`);
+  if (F.rmin !== null || F.rmax !== null) p.push(`집행률 ${F.rmin ?? ''}~${F.rmax ?? ''}%`);
+  if (F.nonzero) p.push('잔액 있는 것만'); if (F.q) p.push('검색=' + F.q);
+  return p.join(' / ');
+}
+
+// ---------- 엑셀 내보내기: 원본 ★집행실적 안내.xlsm 서식 그대로 재현 ----------
+// (글꼴·채우기·테두리·열 너비·행 높이·틀 고정·막대(데이터 막대)·인쇄 설정·수식까지 원본과 같게)
+const XF = { name: '맑은 고딕', size: 11 };
+const NF = '#,##0_);[Red](#,##0)';
+const BLUE = { argb: 'FF0000FF' };
+const fillX = a => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: a.length === 6 ? 'FF' + a : a } });
+const bdX = (l, r, t, b) => { const o = {}; if (l) o.left = { style: l }; if (r) o.right = { style: r }; if (t) o.top = { style: t }; if (b) o.bottom = { style: b }; return o; };
+const colL = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+const MID = { vertical: 'middle' };
+function put(ws, addr, value, st) {
+  st = st || {};
+  const c = ws.getCell(addr);
+  if (value !== undefined && value !== null && value !== '') c.value = value;
+  c.font = Object.assign({}, XF, st.font || {});
+  if (st.fill) c.fill = fillX(st.fill);
+  if (st.border) c.border = st.border;
+  c.alignment = st.align || MID;
+  if (st.fmt) c.numFmt = st.fmt;
+  return c;
+}
+const DEPT_FILL_DEFAULT = ['FFE2EFDA', 'FFFFF2CC', 'FFD9E1F2', 'FFFFE699', 'FFFCE4D6', 'FFEDEDED'];
+function deptFill(d) {
+  d = normDept(d || '');
+  const m = S.deptColors || {};
+  if (m[d]) return m[d];
+  let i = S.deptNames.indexOf(d);
+  if (i < 0) { const j = depts().indexOf(d); if (j >= 0) i = S.deptNames.length + j; }
+  return i >= 0 ? DEPT_FILL_DEFAULT[i % DEPT_FILL_DEFAULT.length] : null;
+}
+function dataBar(ref, auto, axisNone) {
+  return { ref, rules: [{ type: 'dataBar', priority: 1, minLength: 0, maxLength: 100, gradient: false, border: false, showValue: true,
+    cfvo: auto ? [{ type: 'min' }, { type: 'max' }] : [{ type: 'num', value: 0 }, { type: 'num', value: 1 }],
+    color: { argb: 'FFFF555A' }, negativeFillColor: { argb: 'FFFF0000' }, negativeBarColorSameAsPositive: false,
+    axisPosition: axisNone ? 'none' : 'auto', axisColor: { argb: 'FF000000' } }] };
+}
+function modeLabel() { // 원본 GetBudgetModeLabel
+  const ex = S.m2 === '지출금액기준';
+  if (S.m1 === '예산액만') return ex ? ' - 예산현액 대비 지출잔액' : ' - 예산현액 대비 원인행위잔액';
+  if (S.m1 === '일상경비만') return ex ? ' - 일상경비배부액 대비 지급잔액' : ' - 일상경비배부액 대비 원인행위잔액';
+  return ex ? ' - 예산+일상경비 통합(지출기준) 잔액' : ' - 예산+일상경비 통합(원인행위기준) 잔액';
+}
+function amtLabels() {
+  const ilsang = S.m1 === '일상경비만', ex = S.m2 === '지출금액기준';
+  return { bud: ilsang ? '일상경비배부액' : '예산현액',
+    exe: ex ? (ilsang ? '일상경비지급액' : '지출금액') : (ilsang ? '일상경비지급원인행위액' : '원인행위금액'),
+    bal: ex ? '지출 잔액' : '원인행위 잔액' };
+}
+const PRINT_LAND = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.25, right: 0.25, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 } };
+
+// ===== 상세사항 =====
+function detailLayout() {
+  const hasI4 = S.rows.some(r => r.i4), hasI5 = S.rows.some(r => r.i5);
+  const cols = [['no', '순', 6.125], ['dept', S.school ? '학교' : '단위업무부서', 19.5], ['biz', '세부사업', 20.125], ['i1', LBL('i1'), 22.625], ['lv2', LBL('lv2'), 29.75], ['i3', LBL('i3'), 23.375],
+    ...(hasI4 ? [['i4', '사업항목명4', 23.375]] : []), ...(hasI5 ? [['i5', '사업항목명5', 23.375]] : []),
+    ['item', '원가통계비목', 27.625], ['H', '예산현액', 16.25], ['I', '원인행위금액', 17.375], ['J', '지출금액', 16.25], ['K', '일상경비배부액', 19.375], ['L', '일상경비지급원인행위액', 27.75], ['M', '일상경비지급액', 19.375],
+    ['bal', '원인행위 잔액', 18], ['rate', '집행률', 11.75], ['mgr', '비고', 13.5], ['task', '주요업무', 0]];
+  const L = {}; cols.forEach((c, i) => { L[c[0]] = colL(i + 1); });
+  return { cols, L, n: cols.length };
+}
+function xDetail(wb, list, filtNote) {
+  const { cols, L, n } = detailLayout();
+  const ws = wb.addWorksheet('상세사항', { properties: { tabColor: { argb: 'FFFFFF00' }, defaultRowHeight: 16.5, defaultColWidth: 21 } });
+  const R = colL(n + 1), last = 4 + list.length;
+  const modeVis = new Set(visibleAmtCols().map(a => a[0]));
+  cols.forEach((c, i) => {
+    const col = ws.getColumn(i + 1); col.width = c[2];
+    if (c[0] === 'task' || ('HIJKLM'.includes(c[0]) && c[0].length === 1 && !modeVis.has(c[0])) || S.hide.detail.has(c[0])) col.hidden = true;
+  });
+  ws.getColumn(n + 1).width = 21;
+  ws.getRow(1).height = 30; ws.getRow(2).height = 20.25; ws.getRow(3).height = 17.25;
+  const year = new Date().getFullYear();
+  ws.mergeCells(`A1:${L.mgr}1`);
+  put(ws, 'A1', { formula: 'YEAR(TODAY())&"년도 충청남도교육비특별회계 세출 예산 편성 및 집행 현황"', result: `${year}년도 충청남도교육비특별회계 세출 예산 편성 및 집행 현황` },
+    { font: { size: 20, bold: true }, align: { horizontal: 'center', vertical: 'middle' } });
+  // 부서 색 범례 C2:G2
+  for (let i = 0; i < 5; i++) {
+    const d = S.deptNames[i] || '';
+    put(ws, colL(3 + i) + '2', d, { font: { name: 'HY헤드라인M' }, fill: d ? deptFill(d) : null, border: bdX('hair', 'hair', 'hair', 'hair'), align: { horizontal: 'center', vertical: 'middle', shrinkToFit: true }, fmt: NF });
+  }
+  if (filtNote) put(ws, 'A2', '필터: ' + filtNote, { font: { size: 9, color: { argb: 'FF808080' } }, align: { vertical: 'middle' } });
+  put(ws, R + '1', S.m1, { font: { size: 14, bold: true }, fill: 'FFFFFFCC' });
+  put(ws, R + '2', S.m2, { font: { size: 14, bold: true }, fill: 'FFFFFFCC' });
+  put(ws, 'A3', S.base, { font: { bold: true, color: BLUE }, align: { horizontal: 'left', vertical: 'middle' } });
+  // 3행 합계 (SUBTOTAL: 엑셀에서 필터를 걸면 그에 맞게 합계가 바뀜)
+  const sums = { H: 0, I: 0, J: 0, K: 0, L: 0, M: 0, bal: 0 }; let tb = 0, te = 0;
+  for (const { r, c } of list) { 'HIJKLM'.split('').forEach(k => sums[k] += r[k]); sums.bal += c.bal; tb += c.bud; te += c.exe; }
+  ['H', 'I', 'J', 'K', 'L', 'M', 'bal'].forEach(k => {
+    const X = L[k];
+    put(ws, X + '3', { formula: `SUBTOTAL(9,${X}5:${X}64435)`, result: sums[k] },
+      { font: k === 'bal' ? { bold: true, color: BLUE } : { bold: true }, fill: k === 'bal' ? 'FFFFFF00' : null, align: { vertical: 'middle', shrinkToFit: true }, fmt: NF });
+  });
+  const [h, i_, j, k, l, m] = ['H', 'I', 'J', 'K', 'L', 'M'].map(x => L[x] + '3'), r1 = `$${R}$1`, r2 = `$${R}$2`;
+  put(ws, L.rate + '3', { formula: `IFERROR(IF(${r1}="예산액만",IF(${r2}="원인행위액기준",${i_}/${h},${j}/${h}),IF(${r1}="일상경비만",IF(${r2}="원인행위액기준",${l}/${k},${m}/${k}),IF(${r2}="원인행위액기준",(${i_}-${k}+${l})/${h},(${j}-${k}+${m})/${h}))),0)`, result: tb ? te / tb : 0 },
+    { font: { bold: true }, align: { vertical: 'middle', shrinkToFit: true }, fmt: '0.00%' });
+  put(ws, L.mgr + '3', '(금액단위: 원)', { align: { horizontal: 'right', vertical: 'middle' } });
+  // 4행 제목
+  cols.forEach((c, i) => {
+    const X = colL(i + 1), isQ = c[0] === 'task';
+    put(ws, X + '4', c[1], {
+      font: isQ ? { bold: true, color: { argb: 'FFFFFFFF' } } : c[0] === 'bal' ? { bold: true, color: BLUE } : { bold: true },
+      fill: isQ ? 'FFFFFFFF' : 'FFD9D9D9',
+      border: isQ ? bdX(null, 'thin', null, 'thin') : bdX(i === 0 ? 'medium' : 'thin', c[0] === 'mgr' ? 'medium' : 'thin', 'medium', 'thin'),
+      align: { horizontal: 'center', vertical: 'middle', shrinkToFit: i > 0 },
+    });
+  });
+  // 자료
+  list.forEach(({ r, c }, idx) => {
+    const row = 5 + idx, f = deptFill(r.dept);
+    const vals = { no: { formula: `SUBTOTAL(103,$B$5:B${row})`, result: idx + 1 }, dept: r.dept, biz: r.biz, i1: r.i1, lv2: r.lv2, i3: r.i3, i4: r.i4, i5: r.i5, item: r.item,
+      H: r.H, I: r.I, J: r.J, K: r.K, L: r.L, M: r.M, bal: c.bal, rate: c.rate, mgr: mgrOf(r), task: taskOf(r) };
+    cols.forEach((col, ci) => {
+      const key = col[0], isQ = key === 'task';
+      put(ws, colL(ci + 1) + row, vals[key], {
+        fill: isQ ? 'FFFCE4D6' : f,
+        border: isQ ? bdX(null, 'thin', 'thin', 'thin') : bdX(ci === 0 ? 'medium' : 'thin', key === 'mgr' ? 'medium' : 'thin', 'thin', 'thin'),
+        fmt: key === 'rate' ? '0%' : ('HIJKLM'.includes(key) && key.length === 1) || key === 'bal' ? '#,##0' : undefined,
+      });
+    });
+  });
+  if (list.length) ws.addConditionalFormatting(dataBar(`${L.rate}5:${L.rate}${last}`, false, true));
+  ws.addConditionalFormatting(dataBar(`${L.rate}3`, false, false));
+  ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: Math.max(5, last), column: n } };
+  const xs = cols.findIndex(c => c[0] === 'item') + 1;
+  ws.views = [{ state: 'frozen', xSplit: xs, ySplit: 4, topLeftCell: colL(xs + 1) + '5', zoomScale: 85, zoomScaleNormal: 85, showGridLines: false }];
+  ws.pageSetup = Object.assign({}, PRINT_LAND, { horizontalCentered: true, printTitlesRow: '1:4' });
+  ws.headerFooter = { oddFooter: '&C&P/&N' };
+  return { L };
+}
+
+// ===== 부서별 (원본 첫 시트: SUMIFS 수식 그대로) =====
+function xDeptSheet(wb, list, L) {
+  const ws = wb.addWorksheet('부서별', { properties: { defaultRowHeight: 16.5 } });
+  [9, 19.25, 20.625, 20.625, 20.625, 10.625, 10.625].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+  const lab = amtLabels(), word = F.item || '';
+  const depts = [...new Set(list.map(o => o.r.dept))].sort((a, b) => dOrd(a) - dOrd(b) || ko(a, b));
+  const n = depts.length, tot = 5 + n;
+  ws.getRow(1).height = 39.95; ws.getRow(2).height = 30; ws.getRow(3).height = 17.25;
+  for (let r = 4; r <= tot; r++) ws.getRow(r).height = 30;
+  const year = new Date().getFullYear();
+  ws.mergeCells('A1:G1');
+  put(ws, 'A1', { formula: '상세사항!A1', result: `${year}년도 충청남도교육비특별회계 세출 예산 편성 및 집행 현황` }, { font: { size: 20, bold: true }, align: { horizontal: 'center', vertical: 'middle' } });
+  put(ws, 'I1', '검색어'); put(ws, 'I2', word, { fill: 'FFFFFF00' });
+  put(ws, 'A3', { formula: '상세사항!A3', result: S.base }, { font: { bold: true, color: BLUE }, align: { horizontal: 'left', vertical: 'middle' } });
+  put(ws, 'G3', '(금액단위: 원)', { align: { horizontal: 'right', vertical: 'middle' } });
+  ['순', '부서명', lab.bud, lab.exe, lab.bal, '집행률', '비고'].forEach((t, i) =>
+    put(ws, colL(i + 1) + '4', t, { font: { bold: true }, fill: 'FFDDEBF7', border: bdX(i === 0 ? 'medium' : 'thin', i === 6 ? 'medium' : 'thin', 'medium', 'thin'), align: { horizontal: 'center', vertical: 'middle', wrapText: true } }));
+  const budCol = S.m1 === '일상경비만' ? L.K : L.H, it = L.item, w = lc(word);
+  let TB = 0, TL = 0;
+  depts.forEach((d, i) => {
+    const r = 5 + i;
+    let b = 0, bl = 0;
+    for (const { r: x, c } of list) if (x.dept === d && lc(x.item).includes(w)) { b += c.bud; bl += c.bal; }
+    TB += b; TL += bl;
+    const crit = `상세사항!$B:$B,부서별!$B${r},상세사항!$${it}:$${it},"*"&부서별!$I$2&"*"`;
+    put(ws, 'A' + r, i + 1, { border: bdX('medium', 'thin', 'thin', 'thin'), align: { horizontal: 'center', vertical: 'middle' } });
+    put(ws, 'B' + r, d, { font: { bold: true }, border: bdX('thin', 'thin', 'thin', 'thin'), align: { horizontal: 'center', vertical: 'middle' }, fmt: '#,###' });
+    put(ws, 'C' + r, { formula: `SUMIFS(상세사항!$${budCol}:$${budCol},${crit})`, result: b }, { border: bdX('thin', 'thin', 'thin', 'thin'), fmt: NF });
+    put(ws, 'D' + r, { formula: `C${r}-E${r}`, result: b - bl }, { border: bdX('thin', 'thin', 'thin', 'thin'), fmt: NF });
+    put(ws, 'E' + r, { formula: `SUMIFS(상세사항!$${L.bal}:$${L.bal},${crit})`, result: bl }, { font: { bold: true }, border: bdX('thin', 'thin', 'thin', 'thin'), fmt: NF });
+    put(ws, 'F' + r, { formula: `IFERROR(D${r}/C${r},0)`, result: b ? (b - bl) / b : 0 }, { border: bdX('thin', 'thin', 'thin', 'thin'), fmt: '0.00%' });
+    put(ws, 'G' + r, null, { border: bdX('thin', 'medium', 'thin', 'thin') });
+  });
+  put(ws, 'B' + tot, null, { border: bdX(null, 'thin', 'thin', 'medium') });
+  put(ws, 'A' + tot, '합계', { font: { bold: true }, border: bdX('medium', 'thin', 'thin', 'medium'), align: { horizontal: 'center', vertical: 'middle' } });
+  ws.mergeCells(`A${tot}:B${tot}`); // 서식을 먼저 넣고 병합해야 가운데 정렬·테두리가 유지됨
+  const bt = bdX('thin', 'thin', 'thin', 'medium');
+  put(ws, 'C' + tot, { formula: `SUM(C5:C${tot - 1})`, result: TB }, { font: { bold: true }, border: bt, fmt: NF });
+  put(ws, 'D' + tot, { formula: `SUM(D5:D${tot - 1})`, result: TB - TL }, { font: { bold: true }, border: bt, fmt: NF });
+  put(ws, 'E' + tot, { formula: `C${tot}-D${tot}`, result: TL }, { font: { bold: true }, border: bt, fmt: NF });
+  put(ws, 'F' + tot, { formula: `IFERROR(D${tot}/C${tot},0)`, result: TB ? (TB - TL) / TB : 0 }, { font: { bold: true }, border: bt, fmt: '0.00%' });
+  put(ws, 'G' + tot, null, { font: { bold: true }, border: bdX('thin', 'medium', 'thin', 'medium') });
+  ws.addConditionalFormatting(dataBar(`F5:F${tot}`, true, false));
+  ws.views = [{ state: 'frozen', xSplit: 2, ySplit: 4, topLeftCell: 'C5', showGridLines: false }];
+  ws.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true,
+    margins: { left: 0.70866, right: 0.70866, top: 0.74803, bottom: 0.74803, header: 0.31496, footer: 0.31496 } };
+}
+
+// ===== 집계 (화면의 묶음 기준이 '부서'가 아닐 때 추가, 부서별과 같은 서식) =====
+function xGroupSheet(wb, list) {
+  const g = groupData(list);
+  const rows = g.out.sort(grpCmp(g.g1, g.g2));
+  const ws = wb.addWorksheet('집계', { properties: { defaultRowHeight: 16.5 } });
+  const hd = ['순', DIMS[g.g1][0], ...(g.g2 ? [DIMS[g.g2][0]] : []), '예산(기준액)', '집행액', '잔액', '집행률', '건수'];
+  const nc = hd.length, LC = colL(nc);
+  [9, 28, ...(g.g2 ? [28] : []), 20.625, 20.625, 20.625, 10.625, 10.625].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+  ws.getRow(1).height = 39.95; ws.getRow(2).height = 30; ws.getRow(4).height = 30;
+  ws.mergeCells(`A1:${LC}1`);
+  put(ws, 'A1', `집계 (${DIMS[g.g1][0]}${g.g2 ? ' > ' + DIMS[g.g2][0] : ''})`, { font: { size: 20, bold: true }, align: { horizontal: 'center', vertical: 'middle' } });
+  put(ws, 'A3', S.base, { font: { bold: true, color: BLUE }, align: { horizontal: 'left', vertical: 'middle' } });
+  put(ws, LC + '3', '(금액단위: 원)', { align: { horizontal: 'right', vertical: 'middle' } });
+  hd.forEach((t, i) => put(ws, colL(i + 1) + '4', t, { font: { bold: true }, fill: 'FFDDEBF7', border: bdX(i === 0 ? 'medium' : 'thin', i === nc - 1 ? 'medium' : 'thin', 'medium', 'thin'), align: { horizontal: 'center', vertical: 'middle', wrapText: true } }));
+  const off = g.g2 ? 1 : 0;
+  rows.forEach((o, i) => {
+    const r = 5 + i; ws.getRow(r).height = 30;
+    const v = [i + 1, o.k1, ...(g.g2 ? [o.k2] : []), o.bud, o.exe, o.bal, o.rate, o.n];
+    v.forEach((x, ci) => put(ws, colL(ci + 1) + r, x, {
+      font: ci === 1 || ci === 4 + off ? { bold: true } : {},
+      border: bdX(ci === 0 ? 'medium' : 'thin', ci === nc - 1 ? 'medium' : 'thin', 'thin', 'thin'),
+      align: ci <= 1 + off ? { horizontal: 'center', vertical: 'middle', wrapText: true } : MID,
+      fmt: ci >= 2 + off && ci <= 4 + off ? NF : ci === 5 + off ? '0.00%' : undefined }));
+  });
+  const tr = 5 + rows.length; ws.getRow(tr).height = 30;
+  const T = rows.reduce((a, o) => (a.bud += o.bud, a.exe += o.exe, a.bal += o.bal, a.n += o.n, a), { bud: 0, exe: 0, bal: 0, n: 0 });
+  [['합계'], ...(g.g2 ? [[null]] : []), [null], [T.bud], [T.exe], [T.bal], [T.bud ? T.exe / T.bud : 0], [T.n]].forEach(([x], ci) => put(ws, colL(ci + 1) + tr, x, {
+    font: { bold: true }, border: bdX(ci === 0 ? 'medium' : 'thin', ci === nc - 1 ? 'medium' : 'thin', 'thin', 'medium'),
+    align: ci === 0 ? { horizontal: 'center', vertical: 'middle' } : MID, fmt: ci >= 2 + off && ci <= 4 + off ? NF : ci === 5 + off ? '0.00%' : undefined }));
+  ws.mergeCells(`A${tr}:${colL(2 + off)}${tr}`);
+  ws.addConditionalFormatting(dataBar(`${colL(6 + off)}5:${colL(6 + off)}${tr}`, true, false));
+  ws.views = [{ state: 'frozen', xSplit: 2 + off, ySplit: 4, topLeftCell: colL(3 + off) + '5', showGridLines: false }];
+  ws.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true,
+    margins: { left: 0.70866, right: 0.70866, top: 0.74803, bottom: 0.74803, header: 0.31496, footer: 0.31496 } };
+}
+
+// ===== 재배정받은예산 =====
+function xReas(wb, onlyFiltered) {
+  const ws = wb.addWorksheet('재배정받은예산', { properties: { defaultRowHeight: 16.5 } });
+  const list = onlyFiltered ? rfiltered() : S.rrows.map(r => ({ r, c: rcalc(r) })), last = 4 + list.length;
+  const keys = ['no', 'owner', 'dept', 'biz', 'i1', 'code', 'se', 'item', 'bud', 'exe', 'bal', 'rate', 'note'];
+  [8.625, 17.375, 20, 20, 20, 20, 20, 20, 20, 20, 20, 10.625, 15.625].forEach((w, i) => { const c = ws.getColumn(i + 1); c.width = w; if (S.hide.reas.has(keys[i])) c.hidden = true; });
+  ws.getRow(1).height = 31.5; ws.getRow(3).height = 17.25;
+  const year = (S.rbase.match(/^(\d{4})/) || [])[1] || new Date().getFullYear();
+  ws.mergeCells('A1:M1');
+  put(ws, 'A1', `[재배정받은예산] ${year}년도 충청남도교육비특별회계 세출 예산 편성 및 집행 현황`, { font: { size: 20, bold: true }, align: { horizontal: 'center', vertical: 'middle' } });
+  ['C', 'D', 'E', 'F', 'G', 'H'].forEach((X, i) => {
+    const d = S.deptNames[i] || '';
+    put(ws, X + '2', { formula: `상세사항!${X}2`, result: d }, { fill: d ? deptFill(d) : null, align: { horizontal: 'center', vertical: 'middle', shrinkToFit: true }, fmt: i < 4 ? NF : '#,###;[Red]\\-#,###' });
+  });
+  put(ws, 'A3', S.rbase, { font: { bold: true, color: BLUE }, align: { horizontal: 'left', vertical: 'middle' } });
+  const T = list.reduce((a, { c }) => (a.bud += c.bud, a.exe += c.exe, a.bal += c.bal, a), { bud: 0, exe: 0, bal: 0 });
+  [['I', T.bud], ['J', T.exe], ['K', T.bal]].forEach(([X, v]) => put(ws, X + '3', { formula: `SUBTOTAL(9,${X}5:${X}79380)`, result: v },
+    { font: X === 'K' ? { bold: true, color: BLUE } : { bold: true }, fill: X === 'K' ? 'FFFFFF00' : null, align: { vertical: 'middle', shrinkToFit: true }, fmt: NF }));
+  put(ws, 'L3', { formula: 'J3/I3', result: T.bud ? T.exe / T.bud : 0 }, { font: { bold: true }, align: { vertical: 'middle', shrinkToFit: true }, fmt: '0.00%' });
+  put(ws, 'M3', '(금액단위: 원)', { align: { horizontal: 'right', vertical: 'middle' } });
+  ['순', '예산소관부서명', '단위업무부서', '세부사업', '사업항목명1', '세출세목코드', '세출세목', '원가통계비목', '예산현액', '원인행위금액', '원인행위 잔액', '집행률', '비고'].forEach((t, i) =>
+    put(ws, colL(i + 1) + '4', t, { font: i === 10 ? { bold: true, color: BLUE } : { bold: true }, fill: 'FFDBDBDB', border: bdX(i === 0 ? 'medium' : 'thin', i === 12 ? 'medium' : 'thin', 'medium', 'thin'), align: { horizontal: 'center', vertical: 'middle', shrinkToFit: i > 1 } }));
+  list.forEach(({ r, c }, idx) => {
+    const row = 5 + idx, f = deptFill(r.dept);
+    const v = [{ formula: `SUBTOTAL(103,$B$5:B${row})`, result: idx + 1 }, r.owner, r.dept, r.biz, r.i1, r.code, r.se, r.item, r.bud, r.exe,
+      { formula: `I${row}-J${row}`, result: c.bal }, { formula: `IFERROR(J${row}/I${row},0)`, result: c.rate }, mgrOf(r)]; // 비고 = 담당자(상세사항과 같게)
+    v.forEach((x, ci) => put(ws, colL(ci + 1) + row, x, {
+      font: ci === 11 ? { bold: true } : {}, fill: f, border: bdX(ci === 0 ? 'medium' : 'thin', ci === 12 ? 'medium' : 'thin', 'thin', 'thin'),
+      align: ci === 11 ? { vertical: 'middle', shrinkToFit: true } : MID, fmt: ci >= 8 && ci <= 10 ? '#,##0' : ci === 11 ? '0.00%' : undefined }));
+  });
+  if (list.length) ws.addConditionalFormatting(dataBar(`L2:L${last}`, true, false));
+  ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: Math.max(5, last), column: 13 } };
+  ws.views = [{ state: 'frozen', xSplit: 1, ySplit: 4, topLeftCell: 'B5' }];
+  ws.pageSetup = Object.assign({}, PRINT_LAND);
+}
+
+// ===== 예산 잔액 현황 =====
+function xPivot(wb, list) {
+  const p = pivotData(list);
+  const ws = wb.addWorksheet('예산 잔액 현황', { properties: { defaultRowHeight: 16.5 } });
+  const nc = 2 + p.cols.length, LC = colL(Math.max(2, nc));
+  ws.getColumn(1).width = 38.375;
+  for (let i = 2; i <= nc; i++) ws.getColumn(i).width = 15.625;
+  ws.getRow(1).height = 26.25; ws.getRow(2).height = 49.5;
+  const d8 = (S.base.match(/^(\d{4}\. \d{1,2}\. \d{1,2}\.)/) || [])[1] || S.base;
+  const vName = { bal: modeLabel(), bud: ' - 예산(기준액)', exe: ' - 집행액' }[p.valKey];
+  ws.mergeCells(`A1:${LC}1`);
+  const tb = bdX('thin', 'thin', 'thin', 'thin');
+  put(ws, 'A1', `예산 잔액 현황(${d8} 기준)${vName}`, { font: { size: 16, bold: true }, fill: 'FFFFFFCC', border: tb, align: { horizontal: 'center', vertical: 'middle' } });
+  const deptTxt = F.depts.size === 1 ? [...F.depts][0] : F.depts.size ? [...F.depts].join(', ') : '전체';
+  put(ws, 'A2', deptTxt, { fill: 'FFFFFFCC', border: tb });
+  put(ws, 'B2', '소계', { font: { bold: true }, fill: 'FFFFFFCC', border: tb, align: { horizontal: 'center', vertical: 'middle', wrapText: true } });
+  p.cols.forEach((c, i) => put(ws, colL(3 + i) + '2', c || '(빈칸)', { font: { bold: true }, fill: 'FFFFFFCC', border: tb, align: { horizontal: 'center', vertical: 'middle', wrapText: true } }));
+  p.rows.forEach((rk, i) => {
+    const r = 3 + i, bg = PROW_BG[rk[1]] ? 'FF' + PROW_BG[rk[1]].slice(1).toUpperCase() : null;
+    ws.getRow(r).height = 24.95;
+    const vs = p.cols.map(ck => p.val(rk, ck));
+    put(ws, 'A' + r, rk, { fill: bg, border: tb });
+    put(ws, 'B' + r, { formula: nc > 2 ? `SUM(C${r}:${LC}${r})` : '0', result: vs.reduce((a, b) => a + b, 0) }, { fill: bg, border: tb, fmt: '#,##0' });
+    vs.forEach((v, ci) => put(ws, colL(3 + ci) + r, v, { border: tb, fmt: '#,##0' }));
+  });
+  ws.views = [{ state: 'frozen', xSplit: 2, ySplit: 2, topLeftCell: 'C3', zoomScale: 85, zoomScaleNormal: 85 }];
+  ws.pageSetup = { paperSize: 9, orientation: 'portrait', margins: { left: 0.7, right: 0.7, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 } };
+}
+
+// ===== 통계비목(숨김) · 담당자 =====
+function xCodes(wb) {
+  const ws = wb.addWorksheet('통계비목', { state: 'hidden', properties: { defaultRowHeight: 16.5 } });
+  ws.getColumn(1).width = 9; ws.getColumn(2).width = 9;
+  ws.getRow(1).height = 33.75;
+  put(ws, 'A1', '원가통계목명', { font: { bold: true }, fill: 'FFFCE4D6', border: bdX('thick', 'thin', 'thick', 'thin'), align: { horizontal: 'center', vertical: 'middle', wrapText: true } });
+  put(ws, 'B1', '원가통계비목코드', { font: { bold: true }, fill: 'FFFCE4D6', border: bdX('thin', 'thick', 'thick', 'thin'), align: { vertical: 'middle', wrapText: true } });
+  Object.entries(S.codes).forEach(([nm, cd], i) => {
+    put(ws, 'A' + (2 + i), nm, { border: bdX('thick', 'thin', 'thin', 'thin'), align: { horizontal: 'center', vertical: 'middle', shrinkToFit: true } });
+    put(ws, 'B' + (2 + i), cd, { border: bdX('thin', 'thick', 'thin', null), align: { vertical: 'middle', shrinkToFit: true } });
+  });
+}
+function xMgr(wb) {
+  const ws = wb.addWorksheet('담당자', { properties: { defaultRowHeight: 16.5 } });
+  [28.625, 11, 24, 26.625, 14.625, 9, 30.625].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+  const tb = bdX('thin', 'thin', 'thin', 'thin');
+  ['주요업무', '부서', '사업항목명1', '2레벨', '담당자'].forEach((t, i) => put(ws, colL(i + 1) + '1', t, { font: { bold: true }, fill: 'FFFFFFCC', border: tb, align: { horizontal: 'center', vertical: 'middle' } }));
+  put(ws, 'G1', '◀ 주요업무 목록 (연도별로 이 칸만 직접 수정하세요)', { font: { bold: true, italic: true }, border: tb });
+  const keys = mgrKeysSorted();
+  keys.forEach((k, i) => { const v = S.map.get(k), r = 2 + i, [d, i1, l] = splitK(k); put(ws, 'A' + r, v.t); put(ws, 'B' + r, d); put(ws, 'C' + r, i1); put(ws, 'D' + r, l); put(ws, 'E' + r, v.m); });
+  S.tasks.forEach((t, i) => put(ws, 'G' + (2 + i), t));
+  const lastR = 1 + keys.length;
+  if (keys.length && S.tasks.length) {
+    const dv = { type: 'list', allowBlank: true, showErrorMessage: true, formulae: ['OFFSET($G$2,0,0,COUNTA($G$2:$G$1000),1)'] };
+    if (ws.dataValidations && typeof ws.dataValidations.add === 'function') ws.dataValidations.add(`A2:A${lastR}`, dv);
+    else for (let r = 2; r <= lastR; r++) ws.getCell('A' + r).dataValidation = dv;
+  }
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(2, lastR), column: 5 } };
+}
+
+function xRMgr(wb) {
+  const ws = wb.addWorksheet('재배정담당자', { properties: { defaultRowHeight: 16.5 } });
+  [28.625, 24, 28, 14.625, 16].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+  const tb = bdX('thin', 'thin', 'thin', 'thin');
+  ['주요업무', '세부사업', '사업항목명1', '담당자', '출처'].forEach((t, i) => put(ws, colL(i + 1) + '1', t, { font: { bold: true }, fill: 'FFFFFFCC', border: tb, align: { horizontal: 'center', vertical: 'middle' } }));
+  const keys = new Map(); S.rrows.forEach(r => keys.set(RK(r.biz, r.i1), [r.biz, r.i1]));
+  const ridx = reasIndex();
+  [...keys].sort((a, b) => ko(a[1][0], b[1][0]) || ko(a[1][1], b[1][1])).forEach(([k, [b, i]], n) => {
+    const own = S.rmap.get(k) || {}, auto = ridx.get(k) || {}, r = 2 + n;
+    put(ws, 'A' + r, own.t || auto.t || ''); put(ws, 'B' + r, b); put(ws, 'C' + r, i); put(ws, 'D' + r, own.m || auto.m || '');
+    put(ws, 'E' + r, own.m ? '직접 입력' : auto.m ? '상세사항에서 가져옴' : '', { font: { color: { argb: 'FF808080' } } });
+  });
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(2, 1 + keys.size), column: 5 } };
+}
+
+// ExcelJS가 기본 글꼴을 Calibri로 쓰므로, 원본처럼 '맑은 고딕'으로 바꿔 저장
+async function fixDefaultFont(buf) {
+  if (typeof JSZip === 'undefined') return buf;
+  const z = await JSZip.loadAsync(buf);
+  const p = 'xl/styles.xml';
+  let s = await z.file(p).async('string');
+  s = s.replace(/(<fonts[^>]*>)\s*<font>[\s\S]*?<\/font>/, '$1<font><sz val="11"/><color indexed="8"/><name val="맑은 고딕"/><family val="3"/><charset val="129"/><scheme val="minor"/></font>');
+  z.file(p, s);
+  return z.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
+}
+
+async function buildXlsx(onlyFiltered) {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = '집행실적 안내';
+  const fd = filterDesc();
+  const list = onlyFiltered ? filtered() : S.rows.map(r => ({ r, c: calc(r) }));
+  // 시트 순서 = 원본: 부서별 / (집계) / 상세사항 / 재배정받은예산 / 예산 잔액 현황 / 통계비목(숨김) / 담당자
+  const { L } = detailLayout();
+  xDeptSheet(wb, list, L);
+  const g1 = $('g1').value, g2 = $('g2').value;
+  if (S.src === 'detail' && !(g1 === 'dept' && !g2)) xGroupSheet(wb, list);
+  xDetail(wb, list, onlyFiltered ? fd : '');
+  xReas(wb, onlyFiltered);
+  xPivot(wb, filtered());
+  xCodes(wb);
+  if (!S.school) xMgr(wb);
+  if (S.rrows.length) xRMgr(wb);
+  const buf = await fixDefaultFont(await wb.xlsx.writeBuffer());
+  return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+// ---------- 시작 ----------
+async function init() {
+  if (typeof XLSX === 'undefined' || typeof ExcelJS === 'undefined') toast('인터넷 연결이 없어 엑셀 읽기·저장 기능을 쓸 수 없습니다(보기·필터는 가능).', 6000);
+  $('baseTxt').value = S.base; $('m1').value = S.m1; $('m2').value = S.m2;
+  applyLabels(); fillDims(); $('g1').value = 'dept';
+  refreshOptions(); switchTab('group'); showSlots(); renderDeptColors(); showOrg();
+  if (FS_OK) { const h = await kvGet('dir'); if (h) { try { if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') { S.dir = h; await loadMgrFromFolder(false); } else S.dirPending = h; } catch (e) {} } }
+  showFolder();
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+<script>window.__SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;</script>
+<!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
+<script>
+(function () {
+  var APP_ID = '집행실적안내', APP_VER = '1.0.0';
+  var URL = 'https://lovephj5864-ops.github.io/work-tools/version.json';
+  function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
+  function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
+  if (!window.fetch) return;
+  fetch(URL + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    var i = j[APP_ID]; if (!i || !newer(i.version, APP_VER)) return;
+    var bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#fff3bf;color:#222;border-bottom:2px solid #222;padding:8px 14px;font:14px "맑은 고딕",sans-serif;display:flex;gap:12px;align-items:center';
+    bar.innerHTML = '<b>새 버전이 있습니다</b><span>' + APP_VER + ' → ' + i.version + (i.notes ? ' · ' + String(i.notes).replace(/[<>&]/g, '') : '') + '</span>';
+    var a = document.createElement('a'); a.href = i.page || i.download; a.target = '_blank'; a.textContent = '최신판 열기/받기'; a.style.cssText = 'font-weight:bold;color:#1c4fd8';
+    var x = document.createElement('button'); x.textContent = '닫기'; x.style.cssText = 'margin-left:auto'; x.onclick = function () { bar.remove(); };
+    bar.appendChild(a); bar.appendChild(x); document.body.appendChild(bar);
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>
