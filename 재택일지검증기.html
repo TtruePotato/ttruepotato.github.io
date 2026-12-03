@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>재택일지검증기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --ink:#111; --yellow:#FFDE59; --mint:#A0E7E5; --blue:#2F6FE0; --coral:#FF6B6B; --paper:#FFFDF5; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 14px/1.5 'Pretendard','맑은 고딕','Malgun Gothic',sans-serif; color: var(--ink); background: var(--paper); display: flex; flex-direction: column; }
+  body.drag { background: #cce5ff; }
+  header { padding: 14px 18px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 3px solid var(--ink); background: var(--yellow); }
+  h1 { margin: 0 12px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  button, .btn { font: inherit; font-weight: 800; cursor: pointer; border: 3px solid var(--ink); border-right-width: 5px; border-bottom-width: 5px; background: #fff; padding: 7px 14px; border-radius: 4px; }
+  button:active, .btn:active { transform: translate(2px,2px); border-right-width: 3px; border-bottom-width: 3px; }
+  .primary { background: var(--blue); color: #fff; }
+  #status { flex-basis: 100%; font-size: 13px; color: #555; }
+  #status.busy { color: #d83b01; } #status.done { color: #107c10; }
+  main { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 12px; }
+  section { display: flex; flex-direction: column; min-height: 0; border: 3px solid var(--ink); border-right-width: 6px; border-bottom-width: 6px; background: #fff; }
+  section h2 { margin: 0; padding: 6px 12px; font-size: 15px; font-weight: 800; border-bottom: 3px solid var(--ink); }
+  #left { flex: 1 1 76%; min-width: 0; } #left h2 { background: var(--mint); }
+  #right { flex: 0 0 330px; } #right h2 { background: var(--coral); }
+  .scroll { overflow: auto; flex: 1; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th { position: sticky; top: 0; background: var(--ink); color: #fff; font-weight: 800; padding: 6px 8px; white-space: nowrap; z-index: 1; }
+  td { border-bottom: 1px solid #ddd; padding: 4px 8px; text-align: center; white-space: nowrap; }
+  td.reason { text-align: left; white-space: normal; min-width: 230px; }
+  td.fname { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+  tr.error td { color: red; font-weight: 800; }
+  tr.warning td { color: #d07000; font-weight: 800; }
+  tr.total td { background: #fff9c4; font-weight: 800; font-size: 14px; }
+  .empty { padding: 40px; text-align: center; color: #888; }
+  dialog { border: 3px solid var(--ink); border-right-width: 7px; border-bottom-width: 7px; padding: 18px 20px; width: min(480px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.3); }
+  dialog input { width: 100%; font: inherit; padding: 7px 9px; border: 2px solid var(--ink); margin: 6px 0; }
+  dialog .hint { font-size: 12px; color: #666; }
+  dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+  details { margin-top: 10px; font-size: 13px; }
+  a.manual { margin-left: auto; font-weight: 800; color: var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <h1>재택일지검증기</h1>
+  <label class="btn primary" for="pick">📁 파일 선택 및 검증 시작</label>
+  <input type="file" id="pick" multiple accept=".pdf,.hwp,.hwpx" hidden>
+  <button id="btnPw">🔑 OCR 비밀번호</button>
+  <button id="btnCsv" disabled>⬇ 결과 엑셀(CSV) 저장</button>
+  <a class="manual" href="https://lovephj5864-ops.github.io/work-tools/설명서/재택일지검증기.html" target="_blank">사용설명서</a>
+  <div id="status"></div>
+</header>
+<main>
+  <section id="left"><h2>📄 상세 업무 검증 내역</h2>
+    <div class="scroll"><table id="tbl"><thead><tr></tr></thead><tbody></tbody></table>
+      <div class="empty" id="empty">PDF · HWP · HWPX 일지 파일을 이 창에 끌어다 놓거나 [파일 선택]을 누르세요. 여러 개를 한 번에 넣을 수 있습니다.<br>파일은 이 PC 안에서만 읽습니다. (스캔본 OCR을 쓰는 쪽만 글자 인식을 위해 Google로 보냅니다)</div>
+    </div>
+  </section>
+  <section id="right"><h2>📊 개인별 요약 및 총합계</h2>
+    <div class="scroll"><table id="sum"><thead><tr><th>이름</th><th>작업횟수</th><th>누적시간(h)</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <div style="font-weight:800;font-size:16px">🔑 OCR 비밀번호</div>
+  <div class="hint" id="pwState"></div>
+  <input id="pwIn" type="password" placeholder="담당자에게 받은 비밀번호" autocomplete="off">
+  <div class="hint">비워 두고 저장하면 지웁니다. 이 브라우저에만 저장됩니다.</div>
+  <details><summary>개인 Google Vision API 키 (선택, 보통은 필요 없음)</summary>
+    <input id="keyIn" type="password" placeholder="AIza…" autocomplete="off">
+    <div class="hint">비밀번호가 있으면 비밀번호(중계)를 먼저 씁니다.</div>
+  </details>
+  <div class="row"><button id="pwCancel">취소</button><button class="primary" id="pwSave">💾 저장</button></div>
+</dialog>
+
+<script>
+/* 재택일지검증기 판정 로직 — PC프로그램/소스/재택일지검증기/일지검토.py 를 한 줄씩 옮긴 것.
+ * 웹판(재택일지검증기.html)과 대조 시험(test_compare)이 같이 쓴다. 판정 규칙을 고칠 때는 py와 함께 고친다. */
+(function (root) {
+  'use strict';
+
+  // ── 파이썬과 같은 숫자 처리 ──
+  // round(x, n): 정확히 반올림 경계(…5)일 때 짝수 쪽 (파이썬 은행가 반올림)
+  function pyRound(x, n) {
+    const f = Math.pow(10, n);
+    const exact = x.toFixed(Math.min(100, n + 40));          // x의 실제 2진값을 10진으로
+    const tail = exact.slice(exact.indexOf('.') + 1 + n);
+    const isTie = /^50*$/.test(tail);
+    if (!isTie) return Number(x.toFixed(n));
+    const fl = Math.floor(x * f);
+    return (fl % 2 === 0 ? fl : fl + 1) / f;
+  }
+  // 파이썬 float 문자열(5.0 → "5.0")
+  function pyFloat(x) {
+    if (Number.isInteger(x)) return x.toFixed(1);
+    return String(x);
+  }
+
+  const EXCLUDE_EXACT = new Set(['소속', '직급', '직위', '주무관', '연구사', '장학사', '교사', '성명', '이름', '생년월일',
+    '계좌번호', '은행', '개인정보', '동의여부', '동의함', '동의', '않음', '작업', '일시',
+    '재택', '내용', '순번', '시간', '결과', '사유', '국민', '농협', '신한', '우리', '하나',
+    '기업', '우체국', '새마을', '수협', '신협', '카카오', '토스', '케이뱅크', '수집', '이용', '제출', '작성',
+    '서명', '확인자', '순']);
+  const EXCLUDE_ENDSWITH = ['학교', '교육청', '지원청', '정보원', '연수원', '센터', '행정실', '교무실', '행정과', '교육과',
+    '은행', '조합', '팀장', '실장', '과장', '부장', '교장', '교감', '원장', '원감', '년', '월', '일', '시', '분'];
+  const SURNAMES = new Set('김이박최정강조윤장임한오서신권황안송전홍유고문양손배백허남심노하곽성차주우구나민진지엄채원천방공현함변염추도소석선설마길연위표명기반왕금옥육인맹제모탁국어은편용예경봉사부황보선우독고제갈사공남궁');
+  const COMPOUND = new Set(['남궁', '황보', '제갈', '사공', '선우', '독고']);
+  const HANGUL_GAP = /(?<=[가-힣])\s+(?=[가-힣])/g;
+
+  function isValidName(s) {
+    s = s.replace(HANGUL_GAP, '').replace(/[^가-힣]/g, '');
+    if (!(s.length >= 2 && s.length <= 4)) return false;
+    if (EXCLUDE_EXACT.has(s)) return false;
+    if (EXCLUDE_ENDSWITH.some(x => s.endsWith(x))) return false;
+    if (COMPOUND.has(s.slice(0, 2))) return true;
+    return SURNAMES.has(s[0]);
+  }
+
+  const LOG_PATTERN =
+    '(?<!\\d)(\\d{1,2})\\s*[.일번회]?\\s*' +
+    '(?:(20\\d{2}|\\d{2})\\s*[-.년]+\\s*)?' +
+    '(\\d{1,2})\\s*[-.월]+\\s*' +
+    '(\\d{1,2})\\s*[-.일]*\\s*' +
+    '\\(?\\s*([월화수목금토일])\\s*(?:요일)?\\s*\\)?\\s*' +
+    '(\\d{1,2})\\s*:\\s*(\\d{2})\\s*[~∼～\\-]\\s*(\\d{1,2})\\s*:\\s*(\\d{2})' +
+    '(?:\\s*\\(\\s*(\\d+(?:\\.\\d+)?)\\s*시간\\s*(?:(\\d+)\\s*분)?\\s*\\))?';
+  const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'];
+  const pad2 = n => String(n).padStart(2, '0');
+
+  function validDate(y, m, d) {
+    if (y < 1 || y > 9999 || m < 1 || m > 12 || d < 1) return null;
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+    if (y < 100) dt.setUTCFullYear(y);
+    return dt;
+  }
+
+  /** opts: { ocrAvailable, currentYear } */
+  function processDocumentText(fullText, fileName, sourceType, globalCount, fallbackName = '추출실패', ocrError = null, opts = {}) {
+    const ocrAvailable = !!opts.ocrAvailable;
+    const currentYear = opts.currentYear || new Date().getFullYear();
+    const out = [];
+    fullText = fullText.replace(/\r/g, '');
+
+    if (fullText.trim().length < 50) {
+      let msg;
+      if (ocrError) msg = `이미지 문서 검토요망 (OCR 실패: ${ocrError})`;
+      else if (ocrAvailable) msg = '이미지 문서 검토요망 (OCR 실패)';
+      else msg = '스캔본 (OCR 미설치)';
+      return [[{ '순': globalCount, '파일명': fileName, '소스': sourceType, '이름': '확인불가', '순_내': '-', '날짜': '-', '표기요일': '-', '계산요일': '-', '시작': '-', '종료': '-', '계산시간(시간)': 0, '결과': '스캔본', '사유': msg }], globalCount + 1, fallbackName];
+    }
+
+    // 1. 이름 추적
+    const namesInfo = [];
+    const lines = fullText.split('\n');
+    const nonEmpty = [];
+    lines.forEach((l, i) => { if (l.trim()) nonEmpty.push([i, l.trim()]); });
+    for (let idx = 0; idx < nonEmpty.length; idx++) {
+      const [i, line] = nonEmpty[idx];
+      if (line === '성명' || line === '이름') {
+        for (let j = idx + 1; j < Math.min(idx + 10, nonEmpty.length); j++) {
+          let cand = nonEmpty[j][1].replace(HANGUL_GAP, '');
+          let first = cand.split(/[\s\t]+/)[0].replace(/[^가-힣]/g, '');
+          if (isValidName(first)) {
+            const pos = lines.slice(0, i).join('\n').length;
+            namesInfo.push({ pos, name: first });
+            break;
+          }
+        }
+      }
+    }
+
+    // 2. 일지 줄 찾기
+    const re = new RegExp(LOG_PATTERN, 'g');
+    const blocks = [...fullText.matchAll(re)];
+    for (const m of blocks) {
+      const reason = [];
+      const blockPos = m.index;
+      let name = fallbackName;
+      for (let k = namesInfo.length - 1; k >= 0; k--) {
+        if (namesInfo[k].pos < blockPos && namesInfo[k].name !== '추출실패') { name = namesInfo[k].name; break; }
+      }
+      if ((name === '추출실패' || name === fallbackName) && name === '추출실패') {
+        for (const n of namesInfo) if (n.name !== '추출실패') { name = n.name; break; }
+      }
+      const ord = m[1];
+      let y;
+      if (m[2]) y = m[2].length === 2 ? 2000 + parseInt(m[2], 10) : parseInt(m[2], 10);
+      else y = currentYear;
+      const mo = parseInt(m[3], 10), d = parseInt(m[4], 10);
+      const statedW = m[5];
+      let h1 = parseInt(m[6], 10), m1 = parseInt(m[7], 10), h2 = parseInt(m[8], 10), m2 = parseInt(m[9], 10);
+      let statedDur = 0, hasStated = false;
+      if (m[10]) { hasStated = true; statedDur = parseFloat(m[10]); if (m[11]) statedDur += parseFloat(m[11]) / 60; }
+
+      let calcW;
+      const dt = validDate(y, mo, d);
+      if (dt) {
+        calcW = WEEKDAYS[(dt.getUTCDay() + 6) % 7];
+        if (statedW !== calcW) reason.push(`요일불일치(표기:${statedW}/계산:${calcW})`);
+      } else { calcW = '오류'; reason.push('날짜형식오류'); }
+
+      let extra = 0, durHours;
+      if (h2 === 24 && m2 === 0) { h2 = 23; m2 = 59; extra = 1; }
+      if (h1 <= 23 && m1 <= 59 && h2 <= 23 && m2 <= 59) {
+        const dur = (h2 * 60 + m2) - (h1 * 60 + m1) + extra;
+        durHours = pyRound(dur / 60, 2);
+        if (hasStated && Math.abs(durHours - pyRound(statedDur, 2)) > 0.02)
+          reason.push(`시간불일치(표기:${pyFloat(pyRound(statedDur, 2))}h/계산:${pyFloat(durHours)}h)`);
+        const statedShort = hasStated && statedDur <= 4.0;
+        const calcShort = dur <= 240;
+        if (statedShort || calcShort) {
+          const checkH = hasStated ? pyRound(statedDur, 1) : durHours;
+          reason.push(`시간(${pyFloat(checkH)}h)`);
+        }
+      } else { durHours = 0; reason.push('시간계산오류'); }
+
+      const hasMismatch = reason.some(r => r.includes('시간불일치'));
+      const hasShort = reason.some(r => r.startsWith('시간('));
+      const other = reason.some(r => r !== '시간불일치' && !r.startsWith('시간('));
+      const res = (hasMismatch || other) ? '위반' : hasShort ? '확인필요' : '이상없음';
+
+      out.push({ '순': globalCount, '파일명': fileName, '소스': sourceType, '이름': name,
+        '순_내': ord, '날짜': `${y}.${pad2(mo)}.${pad2(d)}`, '표기요일': statedW, '계산요일': calcW,
+        '시작': `${pad2(h1)}:${pad2(m1)}`, '종료': `${pad2(h2)}:${pad2(m2)}`, '계산시간(시간)': durHours,
+        '결과': res, '사유': reason.join(', ') });
+      globalCount += 1;
+    }
+
+    if (!blocks.length) {
+      let fb = fallbackName;
+      for (const n of namesInfo) if (n.name !== '추출실패') { fb = n.name; break; }
+      const preview = fullText.replace(/\s+/g, ' ').trim().slice(0, 300);
+      const msg = preview ? `양식 비표준 | 원문: ${preview}` : '양식 비표준 (추출된 원문 없음)';
+      out.push({ '순': globalCount, '파일명': fileName, '소스': sourceType, '이름': fb, '순_내': '-', '날짜': '-', '표기요일': '-', '계산요일': '-', '시작': '-', '종료': '-', '계산시간(시간)': 0, '결과': '추출실패', '사유': msg });
+      globalCount += 1;
+    }
+
+    let last = fallbackName;
+    for (const n of namesInfo) if (n.name !== '추출실패') { last = n.name; break; }
+    return [out, globalCount, last];
+  }
+
+  // OCR 결과에서 흩어진 순번/날짜/시간 블록을 다시 한 줄로
+  function normalizeOcrText(t) {
+    const lines = t.split('\n');
+    const dI = [], sI = [], tI = [], uI = [];
+    lines.forEach((line, i) => {
+      const s = line.trim();
+      if (/^\d{4}[\s.]*\d{1,2}[\s.]+\d{1,2}[\s.]*\([월화수목금토일]\)/.test(s)) dI.push(i);
+      else if (/^\d{1,2}$/.test(s)) sI.push(i);
+      else if (/^\d{1,2}:\d{2}\s*[~∼～\-]\s*\d{1,2}:\d{2}/.test(s)) tI.push(i);
+      else if (/^\(\d+시간/.test(s)) uI.push(i);
+    });
+    const used = new Set();
+    const closest = (arr, d) => { let best = null; for (const x of arr) if (!used.has(x) && (best === null || Math.abs(x - d) < Math.abs(best - d))) best = x; return best; };
+    const assign = new Map();
+    for (const d of dI) {
+      const bs = closest(sI, d), bt = closest(tI, d);
+      if (bs === null || bt === null) continue;
+      if (Math.abs(bs - d) > 10 || Math.abs(bt - d) > 10) continue;
+      let bu = closest(uI, d);
+      if (bu !== null && Math.abs(bu - d) > 10) bu = null;
+      used.add(bs); used.add(bt); if (bu !== null) used.add(bu);
+      assign.set(d, [bs, bt, bu]);
+    }
+    const remove = new Set();
+    for (const [d, [s, tt, u]] of assign) {
+      const parts = [lines[s].trim(), lines[d].trim(), lines[tt].trim()];
+      if (u !== null) { parts.push(lines[u].trim()); remove.add(u); }
+      remove.add(s); remove.add(tt);
+      lines[d] = parts.join(' ');
+    }
+    return lines.filter((_, i) => !remove.has(i)).join('\n');
+  }
+
+  // pdf.js 글자 조각 → PyMuPDF get_text("text")와 같은 줄 구조
+  function pdfItemsToText(items) {
+    let s = '', prev = null;
+    for (const it of items) {
+      if (!it.str.trim()) continue;
+      const x = it.transform[4], y = it.transform[5];
+      const glue = prev && Math.abs(prev.y - y) < 1 && x - prev.xe < 3;
+      s += glue ? it.str : (s ? '\n' : '') + it.str;
+      prev = { y, xe: x + it.width };
+    }
+    return s;
+  }
+
+  // kordoc 블록 → 한글 GetText 같은 문단·칸 단위 줄
+  function blocksToText(blocks) {
+    const out = [];
+    const walk = (bs) => {
+      for (const b of bs || []) {
+        if (b.type === 'table' && b.table) {
+          const seen = new Set();
+          for (const row of b.table.cells) for (const c of row) {
+            if (!c || seen.has(c)) continue; seen.add(c);
+            if (c.blocks && c.blocks.length) walk(c.blocks); else if (c.text) out.push(c.text);
+          }
+        } else {
+          if (b.text) out.push(b.text);
+          if (b.children) walk(b.children);
+        }
+      }
+    };
+    walk(blocks);
+    return out.join('\n');
+  }
+
+  const api = { processDocumentText, normalizeOcrText, pdfItemsToText, blocksToText, pyRound, pyFloat };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.JaetaekCore = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  const C = window.JaetaekCore;
+  const OCR_PROXY_URL = 'https://script.google.com/macros/s/AKfycbwLQS49Gs7q1H8ObkkbrcRtuWAht8zmh_rMjCrY-NXr9Na6nhzbCd_RWMZAPOcsZ9qA/exec';
+  const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+  const KORDOC_URL = (/^https?:$/.test(location.protocol) ? '' : 'https://lovephj5864-ops.github.io/work-tools/') + 'lib/kordoc-browser.js';
+  const LS_PW = 'jaetaek-ocr-pw', LS_KEY = 'jaetaek-vision-key';
+  const COLS = ['순', '파일명', '소스', '이름', '순_내', '날짜', '표기요일', '계산요일', '시작', '종료', '계산시간(시간)', '결과', '사유'];
+
+  let OCR_PASSWORD = (localStorage.getItem(LS_PW) || '').trim();
+  let VISION_KEY = (localStorage.getItem(LS_KEY) || '').trim();
+  const ocrAvailable = () => !!(VISION_KEY || OCR_PASSWORD);
+  let lastRows = [];
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  $('tbl').querySelector('thead tr').innerHTML = COLS.map(c => `<th>${c}</th>`).join('');
+
+  function setStatus(text, cls) { const s = $('status'); s.textContent = text; s.className = cls || ''; }
+  function readyStatus() {
+    setStatus('준비됨 | 스캔본 OCR(Google Vision): ' + (ocrAvailable() ? '🟢 활성화' : "🔴 비활성화 (비밀번호 없음 - 'OCR 비밀번호'에서 입력)"));
+  }
+  readyStatus();
+
+  // ── 라이브러리 (필요할 때만 불러옴) ──
+  let pdfjsP = null, kordocP = null;
+  function loadPdfjs() {
+    if (!pdfjsP) pdfjsP = import(PDFJS + 'build/pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = PDFJS + 'build/pdf.worker.min.mjs'; return m; });
+    return pdfjsP;
+  }
+  function loadKordoc() {
+    if (!kordocP) kordocP = new Promise((res, rej) => {
+      if (window.kordoc) return res(window.kordoc);
+      const s = document.createElement('script'); s.src = KORDOC_URL;
+      s.onload = () => window.kordoc ? res(window.kordoc) : rej(new Error('한글 읽기 도구를 불러오지 못했습니다'));
+      s.onerror = () => { kordocP = null; rej(new Error('한글 읽기 도구를 불러오지 못했습니다 (인터넷 연결 확인)')); };
+      document.head.appendChild(s);
+    });
+    return kordocP;
+  }
+
+  // ── OCR (일지검토.py ocr_image_with_google_vision 과 같은 처리) ──
+  async function ocrImage(b64) {
+    const reqBody = { requests: [{ image: { content: b64 }, features: [{ type: 'DOCUMENT_TEXT_DETECTION' }], imageContext: { languageHints: ['ko', 'en'] } }] };
+    try {
+      let r;
+      if (OCR_PASSWORD) {
+        r = await fetch(OCR_PROXY_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ocr', pw: OCR_PASSWORD, request: reqBody }) });
+      } else {
+        r = await fetch('https://vision.googleapis.com/v1/images:annotate?key=' + encodeURIComponent(VISION_KEY), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reqBody) });
+      }
+      const txt = await r.text();
+      let result; try { result = JSON.parse(txt); } catch (e) { result = null; }
+      if (!r.ok) {
+        const info = result && result.error ? (result.error.status || result.error.message || '') : '';
+        if (txt.includes('BILLING_DISABLED')) return ['', 'Google Cloud 결제(빌링) 비활성화 - 콘솔에서 빌링 활성화 필요'];
+        if (r.status === 403) return ['', `권한 오류(API 키 확인 필요): ${info}`];
+        if (r.status === 429) return ['', '호출량 초과(잠시 후 재시도 필요)'];
+        return ['', info ? `HTTP ${r.status} 오류: ${info}` : `HTTP ${r.status} 오류`];
+      }
+      if (!result) return ['', '네트워크/기타 오류: 응답을 읽지 못함'];
+      if (result.error && !result.responses) {
+        const map = { 'wrong password': "OCR 비밀번호가 틀렸습니다 ('OCR 비밀번호' 버튼에서 다시 입력)", 'daily limit': '오늘 OCR 사용량 상한에 도달했습니다 (내일 다시 시도)' };
+        return ['', map[result.error] || (typeof result.error === 'string' ? result.error : JSON.stringify(result.error))];
+      }
+      const rs = result.responses || [];
+      if (rs.length && rs[0].fullTextAnnotation) return [rs[0].fullTextAnnotation.text, null];
+      if (rs.length && rs[0].error) return ['', rs[0].error.message || '알 수 없는 오류'];
+      return ['', 'OCR 결과 없음 (인식된 글자가 없는 이미지)'];
+    } catch (e) {
+      return ['', `네트워크/기타 오류: ${e.message || e}`];
+    }
+  }
+  const canvasToB64 = (cv) => cv.toDataURL('image/png').split(',')[1];
+
+  // ── PDF: 쪽별 [텍스트, 종류, OCR오류] (get_text_from_pdf) ──
+  async function pdfPages(buf) {
+    const pages = [];
+    try {
+      const pdfjs = await loadPdfjs();
+      const doc = await pdfjs.getDocument({ data: buf, cMapUrl: PDFJS + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS + 'standard_fonts/' }).promise;
+      for (let i = 1; i <= doc.numPages; i++) {
+        const page = await doc.getPage(i);
+        const text = C.pdfItemsToText((await page.getTextContent()).items);
+        if (text.trim().length < 50 && ocrAvailable()) {
+          try {
+            const vp = page.getViewport({ scale: 300 / 72 });
+            const cv = document.createElement('canvas'); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+            const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            const [ocr, err] = await ocrImage(canvasToB64(cv));
+            if (ocr) pages.push([C.normalizeOcrText(ocr), 'ocr', null]);
+            else pages.push([text, 'empty', err]);
+          } catch (e) { pages.push([text, 'empty', `내부 오류: ${e.message || e}`]); }
+        } else pages.push([text, 'digital', null]);
+      }
+    } catch (e) { console.error(e); }
+    return pages;
+  }
+
+  // ── 한글: 전체 텍스트 (extract_text_from_hwp) ──
+  async function hwpText(buf) {
+    try {
+      const kd = await loadKordoc();
+      const r = await kd.parse(buf.slice(0));
+      return r && r.success !== false ? C.blocksToText(r.blocks || []) : '';
+    } catch (e) { console.error(e); return ''; }
+  }
+  // 스캔본 한글: 쪽 그림 → OCR (convert_hwp_to_pdf + get_text_from_pdf 대신)
+  async function hwpScanPages(buf) {
+    let res;
+    try { res = await (await loadKordoc()).renderDocumentToScene(new Uint8Array(buf.slice(0))); }
+    catch (e) { console.error(e); return null; }
+    const pages = [];
+    for (const n of [...res.pageSvgs.keys()].sort((a, b) => a - b)) {
+      const svg = res.pageSvgs.get(n);
+      try {
+        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        const img = await new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error('쪽 그림 변환 실패')); im.src = url; });
+        const W = 2480, H = Math.round(W * (img.naturalHeight || 1754) / (img.naturalWidth || 1240));
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.drawImage(img, 0, 0, W, H);
+        URL.revokeObjectURL(url);
+        const [ocr, err] = await ocrImage(canvasToB64(cv));
+        pages.push(ocr ? [C.normalizeOcrText(ocr), 'ocr', null] : ['', 'empty', err]);
+      } catch (e) { pages.push(['', 'empty', `내부 오류: ${e.message || e}`]); }
+    }
+    return pages;
+  }
+
+  // ── 처리 (_process_files) ──
+  async function processFiles(files) {
+    files = files.filter(f => /\.(hwp|hwpx|pdf)$/i.test(f.name));
+    if (!files.length) { setStatus('⚠️ HWP, HWPX, PDF 파일만 지원합니다.', 'busy'); return; }
+    $('tbl').querySelector('tbody').innerHTML = ''; $('sum').querySelector('tbody').innerHTML = '';
+    $('empty').style.display = 'none'; $('btnCsv').disabled = true;
+    setStatus('🔍 문서를 분석하고 있습니다. 잠시만 기다려주세요...', 'busy');
+    const opts = () => ({ ocrAvailable: ocrAvailable() });
+    const total = []; let g = 1;
+    for (let fi = 0; fi < files.length; fi++) {
+      const f = files[fi], fname = f.name;
+      setStatus(`🔍 문서를 분석하고 있습니다. 잠시만 기다려주세요... (${fi + 1}/${files.length} ${fname})`, 'busy');
+      const stype = /\.(hwp|hwpx)$/i.test(fname) ? 'HWP' : 'PDF';
+      let last = '추출실패';
+      const buf = await f.arrayBuffer();
+      const run = (text, err) => { const [res, gc, ln] = C.processDocumentText(text, fname, stype, g, last, err, opts()); total.push(...res); g = gc; last = ln; };
+      if (stype === 'HWP') {
+        const text = await hwpText(buf);
+        if (text.trim().length < 50 && ocrAvailable()) {
+          const pages = await hwpScanPages(buf);
+          if (pages) for (const [t, , err] of pages) run(t, err);
+          else run(text, null);
+        } else run(text, null);
+      } else {
+        for (const [t, , err] of await pdfPages(buf)) run(t, err);
+      }
+    }
+    render(total);
+    setStatus(`✅ 분석 완료 (총 ${total.length}건) | 스캔본 OCR: ` + (ocrAvailable() ? '🟢 Google Vision' : '🔴 비활성화'), 'done');
+  }
+
+  const showHours = (r) => (r['순_내'] === '-' || String(r['사유']).includes('시간계산오류')) ? String(r['계산시간(시간)']) : C.pyFloat(r['계산시간(시간)']);
+
+  function render(rows) {
+    lastRows = rows;
+    const tb = $('tbl').querySelector('tbody');
+    tb.innerHTML = rows.map(r => {
+      const cls = r['결과'] === '위반' ? 'error' : r['결과'] === '확인필요' ? 'warning' : '';
+      return `<tr class="${cls}">` + COLS.map(c => {
+        const v = c === '계산시간(시간)' ? showHours(r) : r[c];
+        return `<td class="${c === '사유' ? 'reason' : c === '파일명' ? 'fname' : ''}" title="${esc(v)}">${esc(v)}</td>`;
+      }).join('') + '</tr>';
+    }).join('');
+    const sum = new Map();
+    for (const r of rows) {
+      if (!['추출실패', '확인불가', '실패', '오류'].includes(r['이름']) && r['계산시간(시간)'] > 0) {
+        if (!sum.has(r['이름'])) sum.set(r['이름'], { cnt: 0, time: 0 });
+        const s = sum.get(r['이름']); s.cnt += 1; s.time += r['계산시간(시간)'];
+      }
+    }
+    let gc = 0, gt = 0, h = '';
+    for (const [n, s] of sum) { h += `<tr><td>${esc(n)}</td><td>${s.cnt} 회</td><td>${s.time.toFixed(2)}</td></tr>`; gc += s.cnt; gt += s.time; }
+    h += `<tr class="total"><td>【 총 합 계 】</td><td>${gc} 회</td><td>${gt.toFixed(2)}</td></tr>`;
+    $('sum').querySelector('tbody').innerHTML = h;
+    $('btnCsv').disabled = !rows.length;
+  }
+
+  // ── 결과 CSV (엑셀에서 열림) ──
+  $('btnCsv').onclick = () => {
+    const q = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+    const lines = [COLS.map(q).join(',')].concat(lastRows.map(r => COLS.map(c => q(c === '계산시간(시간)' ? showHours(r) : r[c])).join(',')));
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); const d = new Date();
+    a.href = URL.createObjectURL(blob); a.download = `재택일지_검증결과_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.csv`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+
+  // ── 파일 넣기 ──
+  $('pick').onchange = (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) processFiles(fs); };
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; document.body.classList.add('drag'); });
+  window.addEventListener('dragleave', (e) => { e.preventDefault(); if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('drag'); } });
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => { e.preventDefault(); dragDepth = 0; document.body.classList.remove('drag'); processFiles([...(e.dataTransfer.files || [])]); });
+
+  // ── OCR 비밀번호 ──
+  const dlg = $('dlg');
+  $('btnPw').onclick = () => {
+    $('pwState').textContent = (ocrAvailable() ? '현재: 설정됨' : '현재: 없음') + '  |  없어도 일반 PDF·한글 파일 검증은 됩니다.';
+    $('pwIn').value = ''; $('keyIn').value = VISION_KEY; dlg.showModal(); $('pwIn').focus();
+  };
+  $('pwCancel').onclick = () => dlg.close();
+  $('pwSave').onclick = () => {
+    const k = $('pwIn').value.trim();
+    if (k) localStorage.setItem(LS_PW, k); else localStorage.removeItem(LS_PW);   // 비워 두고 저장하면 지움 (exe와 같음)
+    OCR_PASSWORD = k;
+    VISION_KEY = $('keyIn').value.trim(); if (VISION_KEY) localStorage.setItem(LS_KEY, VISION_KEY); else localStorage.removeItem(LS_KEY);
+    dlg.close();
+    setStatus('준비됨 | 스캔본 OCR(Google Vision): ' + (ocrAvailable() ? '🟢 활성화' : '🔴 비활성화'));
+  };
+})();
+</script>
+<script>
+(function () {
+  var APP_ID = '재택일지검증기웹', APP_VER = '1.0.0';
+  var URL = 'https://lovephj5864-ops.github.io/work-tools/version.json';
+  function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
+  function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
+  if (!window.fetch) return;
+  fetch(URL + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    var i = j[APP_ID]; if (!i || !newer(i.version, APP_VER)) return;
+    var bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#fff3bf;color:#222;border-bottom:2px solid #222;padding:8px 14px;font:14px "맑은 고딕",sans-serif;display:flex;gap:12px;align-items:center';
+    bar.innerHTML = '<b>새 버전이 있습니다</b><span>' + APP_VER + ' → ' + i.version + (i.notes ? ' · ' + String(i.notes).replace(/[<>&]/g, '') : '') + '</span>';
+    var a = document.createElement('a'); a.href = i.page || i.download; a.target = '_blank'; a.textContent = '최신판 열기/받기'; a.style.cssText = 'font-weight:bold;color:#1c4fd8';
+    var x = document.createElement('button'); x.textContent = '닫기'; x.style.cssText = 'margin-left:auto'; x.onclick = function () { bar.remove(); };
+    bar.appendChild(a); bar.appendChild(x); document.body.appendChild(bar);
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

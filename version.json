@@ -19,6 +19,11 @@
     "page": "https://lovephj5864-ops.github.io/work-tools/세출각목증감비교.html",
     "notes": ""
   },
+  "재택일지검증기웹": {
+    "version": "1.0.0",
+    "page": "https://lovephj5864-ops.github.io/work-tools/재택일지검증기.html",
+    "notes": ""
+  },
   "의회용": {
     "version": "1.0.0",
     "download": "https://github.com/lovephj5864-ops/work-tools/releases/download/uihoe-v1.0.0/uihoe.exe",
