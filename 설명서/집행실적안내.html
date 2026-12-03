@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>집행실적안내 사용설명서</title>
+</head>
+<body style="margin:24px auto;padding:0 12px;background:#FFFDF5;">
+<div style="max-width:752px;margin:0 auto 8px;font-family:'Pretendard','맑은 고딕',Malgun Gothic,sans-serif;">
+  <a style="display:inline-block;background:#fff;color:#000;font-weight:800;text-decoration:none;border:3px solid #000;border-right-width:6px;border-bottom-width:6px;padding:6px 14px;margin:0 8px 8px 0;" href="../">← 도구 목록</a><a style="display:inline-block;background:#FFDE59;color:#000;font-weight:800;text-decoration:none;border:3px solid #000;border-right-width:6px;border-bottom-width:6px;padding:6px 14px;margin:0 8px 8px 0;" href="../집행실적안내.html">▶ 집행실적안내 열기</a>
+</div>
+<div style="max-width:752px;margin:0 auto;padding:0 8px 8px 0;font-family:'Pretendard','맑은 고딕',Malgun Gothic,sans-serif;color:#111;line-height:1.75;font-size:15px;">
+
+  <div style="background:#FFDE59;border:3px solid #000;border-right-width:8px;border-bottom-width:8px;border-radius:6px;padding:20px 24px;margin:8px 0 24px;">
+    <div style="margin-bottom:10px;"><span style="display:inline-block;background:#000;color:#fff;font-size:12px;font-weight:800;padding:2px 10px;border-radius:4px;letter-spacing:0.05em;">사용설명서</span></div>
+    <div style="font-size:26px;font-weight:800;color:#000;letter-spacing:-0.02em;line-height:1.35;">집행실적 안내 파일 사용설명서</div>
+    <div style="font-size:14px;font-weight:700;color:#000;margin-top:8px;">- 집행실적안내.html로 예산 잔액·담당자 확인하고 엑셀로 내보내기 -</div>
+  </div>
+
+  <p>예전 <b>★집행실적 안내.xlsm</b>(엑셀 매크로 파일)이 <b>집행실적안내.html</b>(웹 화면)로 바뀌었습니다. 크롬이나 엣지에서 파일을 더블클릭해 열고, 에듀파인에서 받은 <b>102-B·102-C 파일을 끌어 놓기만</b> 하면 집계·상세사항·재배정·예산 잔액 현황이 바로 만들어집니다. 매크로 허용이나 R1·R2 셀 조작은 더 이상 필요 없습니다.</p>
+
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#FFF3B0;padding:14px 18px;margin:24px 0;font-size:14px;">
+    <span style="display:inline-block;background:#FFDE59;border:2px solid #000;font-weight:800;font-size:12px;padding:1px 8px;margin-bottom:8px;">흐름</span><br>
+    ※ 전체 흐름: <b>1.파일 열기 → 2.102-B·102-C 끌어 놓기 → 3.잔액 기준·부서 고르기 → 4.메뉴별로 보기·필터 → 5.담당자 관리 → 6.<span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[내보내기]</span>로 엑셀·안내용 HTML 저장</b>
+  </div>
+
+  <h2 style="font-size:21px;font-weight:800;color:#000;letter-spacing:-0.02em;margin:48px 0 16px;padding-bottom:6px;border-bottom:4px solid #000;">1. 화면 구성 한눈에 보기</h2>
+  <p>화면 왼쪽에 <b>메뉴</b>, 오른쪽에 <b>필터와 표</b>가 있습니다.</p>
+  <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+    <tr style="background:#000;">
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;width:150px;color:#fff;font-weight:800;">왼쪽 메뉴</th>
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;color:#fff;font-weight:800;">하는 일</th>
+    </tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>기준 시각</b></td><td style="border:1px solid #000;padding:10px 12px;">저장할 파일 이름에 들어가는 날짜·시각 (예: 2026. 11. 16.(월) 13시)</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>자료 넣기</b></td><td style="border:1px solid #000;padding:10px 12px;">102-B(상세사항)·102-C(재배정받은예산) 파일을 끌어 놓는 칸, 아래에 기관명과 [비우기] 버튼</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>메뉴</b></td><td style="border:1px solid #000;padding:10px 12px;">집계 / 상세사항 / 재배정받은예산 / 예산 잔액 현황 / 담당자 관리</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>부서 색</b></td><td style="border:1px solid #000;padding:10px 12px;">부서마다 화면·엑셀 행에 칠할 색 고르기</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>저장</b></td><td style="border:1px solid #000;padding:10px 12px;">[저장 폴더 연결], [내보내기]</td></tr>
+  </table>
+
+  <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+    <tr style="background:#000;">
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;width:150px;color:#fff;font-weight:800;">메뉴</th>
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;color:#fff;font-weight:800;">보여주는 내용 (예전 엑셀 시트)</th>
+    </tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>집계</b></td><td style="border:1px solid #000;padding:10px 12px;">부서·세부사업·담당자 등 원하는 기준으로 묶은 예산·집행액·잔액·집행률 (예전 '부서별')</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>상세사항</b></td><td style="border:1px solid #000;padding:10px 12px;">102-B 원본 한 줄 한 줄 (예전 '상세사항')</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>재배정받은예산</b></td><td style="border:1px solid #000;padding:10px 12px;">102-C 원본 (예전 '재배정받은예산')</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>예산 잔액 현황</b></td><td style="border:1px solid #000;padding:10px 12px;">행 = [원가통계비목코드]비목명, 열 = 2레벨·세부사업·부서·담당자 중 선택 (예전 '예산 잔액 현황')</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>담당자 관리</b></td><td style="border:1px solid #000;padding:10px 12px;">2레벨별 담당자·주요업무 입력 (예전 '담당자')</td></tr>
+  </table>
+
+  <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#A0E7E5;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 1. 파일 열기</h2>
+  <p><b>집행실적안내.html</b>을 <b>크롬 또는 엣지</b>로 엽니다. 엑셀 읽기·저장 도구를 인터넷에서 불러오므로 <b>인터넷이 연결된 PC</b>에서 여세요. (인터넷이 없으면 보기·필터만 되고 파일 넣기·저장은 안 된다는 안내가 뜹니다.)</p>
+
+  <h2 style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.02em;background:#2F6FE0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 2. 102-B · 102-C 파일 넣기</h2>
+  <p>에듀파인에서 받은 집행실적 파일을 왼쪽 <b>[102-B · 102-C 파일을 여기로 끌어 놓기]</b> 칸에 끌어다 놓거나, 칸을 눌러 선택합니다. <b>두 파일을 한꺼번에</b> 넣어도 됩니다.</p>
+  <ul>
+    <li>파일 이름에 <b>102-B</b>가 있으면 상세사항, <b>102-C</b>가 있으면 재배정받은예산으로 자동 인식합니다. (102B, 102_b처럼 써도 됩니다)</li>
+    <li>이름으로 알 수 없으면 B인지 C인지 묻는 창이 뜹니다. 취소하면 그 파일은 건너뜁니다.</li>
+    <li>예전 <b>★집행실적 안내 xlsm</b> 파일 자체를 넣으면 상세사항·재배정 두 시트를 모두 읽어 옵니다.</li>
+    <li>자료 속 "OO교육지원청"으로 <b>기관</b>을 알아내어 왼쪽 '기관' 줄에 표시합니다. 담당자·부서 색은 기관별로 따로 보관됩니다.</li>
+  </ul>
+
+  <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#FF6B6B;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 3. 잔액 기준과 부서 고르기 (공통 필터)</h2>
+  <p>표 위의 <b>필터</b>는 집계·상세사항·재배정·예산 잔액 현황에 함께 적용됩니다. 예전 엑셀 R1·R2 셀 드롭다운이 첫 줄의 선택 상자 두 개로 바뀌었습니다.</p>
+
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:16px 20px;margin:16px 0;background:#fff;">
+    <div style="display:inline-block;font-weight:800;font-size:16px;margin-bottom:10px;background:#FFDE59;border:2px solid #000;padding:0 8px;">① 잔액 기준 (예전 R1 · R2)</div>
+    <ul style="margin-top:8px;">
+      <li><b>예산액만 / 일상경비만 / 예산+일상경비</b> : 무엇을 기준으로 잔액을 볼지</li>
+      <li><b>원인행위액기준 / 지출금액기준</b> : 계약·발주로 묶인 금액까지 뺄지, 실제 지급한 금액만 뺄지</li>
+    </ul>
+    <div style="margin-top:10px;color:#333;font-size:13.5px;">바꾸는 즉시 모든 표가 다시 계산됩니다. 계산식은 아래 7번 표를 보세요.</div>
+  </div>
+
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:16px 20px;margin:16px 0;background:#fff;">
+    <div style="display:inline-block;font-weight:800;font-size:16px;margin-bottom:10px;background:#FFDE59;border:2px solid #000;padding:0 8px;">② 부서 · 검색 조건</div>
+    <ul style="margin-top:8px;">
+      <li><b>부서 단추</b> : 누른 부서만 표시 (여러 개 선택 가능)</li>
+      <li><b>세부사업 · 2레벨 · 통계비목 · 담당자 · 주요업무</b> : 글자 일부만 넣어도 찾습니다. 칸을 누르면 목록에서 고를 수도 있습니다. 담당자가 없는 것은 "(미지정)"으로 찾습니다.</li>
+      <li><b>금액 범위</b> : 예산(기준액)/집행액/잔액 중 하나를 골라 "이상 ~ 이하"로 거르기</li>
+      <li><b>집행률 ~ %</b>, <b>잔액 있는 것만</b>, <b>전체 검색</b>(아무 글자)</li>
+      <li><b>[필터 초기화]</b> : 조건을 모두 지움</li>
+    </ul>
+  </div>
+
+  <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#A0E7E5;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 4. 메뉴별로 보기</h2>
+
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:16px 20px;margin:16px 0;background:#fff;">
+    <div style="display:inline-block;font-weight:800;font-size:16px;margin-bottom:10px;background:#FFDE59;border:2px solid #000;padding:0 8px;">집계</div>
+    <p style="margin:6px 0;"><b>묶음 기준</b>과 <b>다음 기준</b>(부서, 세부사업, 2레벨, 원가통계비목, 담당자, 주요업무, 사업항목명1·3·4·5, 예산소관부서)을 골라 건수·예산(기준액)·집행액·잔액·집행률을 봅니다. 맨 위 줄은 합계입니다.</p>
+    <ul style="margin:0;">
+      <li>표의 <b>이름을 누르면</b> 그 조건으로 상세사항(또는 재배정) 화면으로 넘어가 걸러집니다.</li>
+      <li>위쪽 <b>[자료: 상세사항/재배정]</b>을 바꾸면 재배정받은예산 기준으로도 집계합니다.</li>
+    </ul>
+  </div>
+
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:16px 20px;margin:16px 0;background:#fff;">
+    <div style="display:inline-block;font-weight:800;font-size:16px;margin-bottom:10px;background:#FFDE59;border:2px solid #000;padding:0 8px;">상세사항 · 재배정받은예산</div>
+    <ul style="margin:0;">
+      <li>표 위에 건수·예산·집행·잔액 합계가 나옵니다.</li>
+      <li><b>열 제목을 누르면</b> 정렬, <b>제목 오른쪽 끝을 끌면</b> 열 너비 조정(두 번 클릭하면 원래대로), 잘린 칸은 마우스를 올리면 전체 글자가 보입니다.</li>
+      <li><b>[열 숨기기/보이기]</b> 또는 열 제목의 ✕로 필요 없는 열을 숨깁니다. 숨긴 열은 엑셀로 내보낼 때도 빠집니다.</li>
+      <li>재배정받은예산에는 <b>예산소관부서</b> 필터가 추가로 나옵니다.</li>
+    </ul>
+    <div style="margin-top:10px;color:#333;font-size:13.5px;">열 너비·숨긴 열은 이 브라우저에 기억되어 다음에 열어도 그대로입니다.</div>
+  </div>
+
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:16px 20px;margin:16px 0;background:#fff;">
+    <div style="display:inline-block;font-weight:800;font-size:16px;margin-bottom:10px;background:#FFDE59;border:2px solid #000;padding:0 8px;">예산 잔액 현황</div>
+    <p style="margin:6px 0;">행은 <b>[원가통계비목코드]비목명</b>, 열은 <b>2레벨 / 세부사업 / 부서 / 담당자</b> 중에서 고릅니다. 값은 <b>잔액 / 예산(기준액) / 집행액</b> 중 선택합니다.</p>
+    <ul style="margin:0;">
+      <li>예전처럼 A2 셀에서 부서를 고르는 대신, 위 공통 필터의 <b>부서 단추</b>를 누르면 그 부서 표가 됩니다.</li>
+      <li><b>0인 행·열 숨기기</b>(기본 체크)로 빈 칸을 줄여 봅니다.</li>
+    </ul>
+  </div>
+
+  <h2 style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.02em;background:#2F6FE0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 5. 담당자 관리</h2>
+  <p>2레벨마다 <b>담당자</b>와 <b>주요업무</b>를 적어 두면 모든 표의 담당자 열과 필터에 쓰입니다.</p>
+  <ul>
+    <li><b>구분</b> : 상세사항(부서+사업항목명1+2레벨 기준) / 재배정받은예산(세부사업+사업항목명1 기준)</li>
+    <li><b>담당자 빈 것만</b>, <b>현재 데이터에 있는 2레벨만</b>, <b>여러 곳에 있는 2레벨만</b>(같은 이름이 여러 부서·사업에 있는 경우) 체크로 걸러 봅니다.</li>
+    <li><b>노란 줄</b> = 이번 자료에서 새로 생긴 2레벨입니다. 담당자를 채워 주세요.</li>
+    <li>위쪽 <b>주요업무 목록</b>에 업무 이름을 추가해 두면 목록에서 골라 넣을 수 있습니다.</li>
+    <li><b>[사업설명서로 담당자 채우기(hwpx)]</b> : 사업설명서 hwpx를 넣으면 사업명(=사업항목명1)별 담당자로 <b>빈 칸만</b> 채웁니다. 이미 있는 담당자는 그대로 두고, 다른 것만 결과 창에 알려 줍니다.</li>
+    <li><b>[담당자 엑셀 불러오기] / [담당자 엑셀 내려받기]</b> : 담당자 목록을 엑셀로 주고받습니다.</li>
+  </ul>
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#FFF3B0;padding:14px 18px;margin:24px 0;font-size:14px;">
+    ※ 입력한 담당자는 이 브라우저에 자동 보관됩니다. 저장 폴더를 연결해 두면 <b>[담당자 저장]</b>·<b>[내보내기]</b> 때 그 폴더의 <b>담당자연결.xlsx</b>에도 쌓여서, 다음 달 자료나 다른 PC에서도 그대로 이어 쓸 수 있습니다.
+  </div>
+
+  <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#FF6B6B;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 6. 저장 폴더 연결하고 [내보내기]</h2>
+  <ul>
+    <li><b>[저장 폴더 연결]</b> : 저장할 폴더를 한 번 골라 두면 다음부터 그 폴더에 바로 저장합니다. 연결하지 않으면 '내려받기' 폴더로 저장됩니다.</li>
+    <li><b>[내보내기]</b>를 누르고 저장할 것을 고릅니다.
+      <ul>
+        <li><b>엑셀(.xlsx)</b> : 부서별·집계·상세사항·재배정·예산 잔액 현황·담당자 시트 (원본 엑셀 서식·합계 수식 재현)</li>
+        <li><b>안내용 HTML(.html)</b> : 받는 사람이 파일 없이 바로 열어 필터링할 수 있는 화면 파일 → 부서에 배포용</li>
+        <li><b>엑셀은 현재 필터 결과만 담기</b> : 체크하면 지금 걸러 놓은 것만 엑셀에 넣습니다</li>
+      </ul>
+    </li>
+    <li>파일 이름은 <b>★집행실적 안내(기준 시각).xlsx / .html</b> 형식입니다.</li>
+  </ul>
+
+  <h2 style="font-size:21px;font-weight:800;color:#000;letter-spacing:-0.02em;margin:48px 0 16px;padding-bottom:6px;border-bottom:4px solid #000;">2. 부서 색 바꾸기</h2>
+  <p>왼쪽 <b>부서 색</b>에서 색을 고르면 화면의 부서 표시·엑셀 행 색·범례가 한꺼번에 바뀝니다. 처음 색은 원본 엑셀의 행 색이며, <b>[원래 색으로]</b>를 누르면 되돌아갑니다. 바꾼 색은 담당자연결.xlsx에도 저장되어 함께 쓰는 사람과 공유됩니다.</p>
+
+  <h2 style="font-size:21px;font-weight:800;color:#000;letter-spacing:-0.02em;margin:48px 0 16px;padding-bottom:6px;border-bottom:4px solid #000;">3. 다른 기관에 줄 빈 파일 만들기</h2>
+  <p>왼쪽 '기관' 줄의 <b>[비우기]</b>를 누르면 화면의 자료와 기관 정보가 지워집니다. 이 상태에서 <b>[내보내기] → 안내용 HTML</b>로 저장하면 다른 기관이 자기 102-B·102-C를 넣어 쓸 수 있는 빈 파일이 됩니다. (브라우저에 보관된 우리 기관 담당자는 지워지지 않습니다.)</p>
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#FFD6D6;padding:14px 18px;margin:24px 0;font-size:14px;">
+    ⚠ 연결한 폴더의 담당자연결.xlsx가 <b>다른 기관</b> 것이면, 그 파일은 읽지도 덮어쓰지도 않고 내려받기 폴더로 저장합니다. 기관마다 저장 폴더를 따로 쓰세요.
+  </div>
+
+  <h2 style="font-size:21px;font-weight:800;color:#000;letter-spacing:-0.02em;margin:48px 0 16px;padding-bottom:6px;border-bottom:4px solid #000;">4. 잔액 계산 기준 한눈에 정리</h2>
+  <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+    <tr style="background:#000;">
+      <th style="border:1px solid #000;padding:10px 12px;color:#fff;font-weight:800;">첫째 선택</th>
+      <th style="border:1px solid #000;padding:10px 12px;color:#fff;font-weight:800;">둘째 선택</th>
+      <th style="border:1px solid #000;padding:10px 12px;color:#fff;font-weight:800;">계산식</th>
+      <th style="border:1px solid #000;padding:10px 12px;color:#fff;font-weight:800;">의미</th>
+    </tr>
+    <tr>
+      <td style="border:1px solid #000;padding:10px 12px;" rowspan="2">예산액만</td>
+      <td style="border:1px solid #000;padding:10px 12px;">원인행위액기준</td>
+      <td style="border:1px solid #000;padding:10px 12px;">예산현액 − 원인행위금액</td>
+      <td style="border:1px solid #000;padding:10px 12px;">계약·발주까지 반영한 순수 예산 잔액</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #000;padding:10px 12px;">지출금액기준</td>
+      <td style="border:1px solid #000;padding:10px 12px;">예산현액 − 지출금액</td>
+      <td style="border:1px solid #000;padding:10px 12px;">실제 지급된 돈만 뺀 잔액</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #000;padding:10px 12px;" rowspan="2">일상경비만</td>
+      <td style="border:1px solid #000;padding:10px 12px;">원인행위액기준</td>
+      <td style="border:1px solid #000;padding:10px 12px;">일상경비배부액 − 일상경비지급원인행위액</td>
+      <td style="border:1px solid #000;padding:10px 12px;">일상경비 계좌 안에서 아직 안 묶인 잔액</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #000;padding:10px 12px;">지출금액기준</td>
+      <td style="border:1px solid #000;padding:10px 12px;">일상경비배부액 − 일상경비지급액</td>
+      <td style="border:1px solid #000;padding:10px 12px;">일상경비 계좌 안에서 아직 안 쓴 잔액</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #000;padding:10px 12px;" rowspan="2">예산+일상경비</td>
+      <td style="border:1px solid #000;padding:10px 12px;">원인행위액기준</td>
+      <td style="border:1px solid #000;padding:10px 12px;">예산현액 − 원인행위금액 + (일상경비배부액 − 일상경비지급원인행위액)</td>
+      <td style="border:1px solid #000;padding:10px 12px;" rowspan="2">일상경비로 내려간 금액 중 아직 안 쓴 부분까지 반영한 진짜 잔액</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #000;padding:10px 12px;">지출금액기준</td>
+      <td style="border:1px solid #000;padding:10px 12px;">예산현액 − 지출금액 + (일상경비배부액 − 일상경비지급액)</td>
+    </tr>
+  </table>
+
+  <h2 style="font-size:21px;font-weight:800;color:#000;letter-spacing:-0.02em;margin:48px 0 16px;padding-bottom:6px;border-bottom:4px solid #000;">5. 자주 묻는 질문</h2>
+
+  <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+    <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 파일을 끌어 놓았는데 아무것도 안 나와요.</div>
+    <div style="padding:10px 14px;">A. 인터넷 연결을 확인하고, 크롬이나 엣지로 열었는지 확인하세요. 파일 이름에 102-B·102-C가 없으면 B/C를 묻는 창이 뜨는데, 이때 취소하면 그 파일은 건너뜁니다.</div>
+  </div>
+  <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+    <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. "예산+일상경비"로 하니 잔액이 더 크게 나와요.</div>
+    <div style="padding:10px 14px;">A. 일상경비로 내려간 금액을 예산 쪽과 일상경비 쪽에서 이중으로 빼지 않도록 보정한 값입니다. 다른 기준보다 잔액이 크게 나올 수 있으며 정상입니다.</div>
+  </div>
+  <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+    <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 입력한 담당자가 다른 PC에서는 안 보여요.</div>
+    <div style="padding:10px 14px;">A. 담당자는 브라우저마다 따로 보관됩니다. 공용 폴더를 [저장 폴더 연결]로 연결하고 [담당자 저장]을 누르면 담당자연결.xlsx에 저장되고, 다른 PC에서 같은 폴더를 연결하면 자동으로 불러옵니다.</div>
+  </div>
+  <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+    <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 표 제목 줄의 합계는 어떤 기준인가요?</div>
+    <div style="padding:10px 14px;">A. 집계 표 맨 위 합계 줄에 "합계 (예산액만 · 원인행위액기준)"처럼 지금 고른 잔액 기준이 함께 표시됩니다. 표를 볼 때 이 문구를 먼저 확인하세요.</div>
+  </div>
+  <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+    <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. [저장 폴더 연결]을 눌렀는데 안 돼요.</div>
+    <div style="padding:10px 14px;">A. 폴더 저장은 크롬·엣지에서만 됩니다. 다른 브라우저에서는 내려받기 폴더로 저장되니, 저장 후 원하는 폴더로 옮겨 주세요.</div>
+  </div>
+
+  <div style="background:#FFFDF5;border:2px dashed #000;padding:14px 18px;margin-top:32px;font-size:13.5px;color:#333;">
+    본 안내문은 집행실적안내.html(2026. 11. 18. 판) 화면을 기준으로 작성되었습니다. 화면 구성이 바뀌면 내용도 함께 갱신이 필요할 수 있습니다.
+  </div>
+
+</div>
+
+<script>
+fetch('../version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
+  document.querySelectorAll('[data-dl]').forEach(a => { const i = j[a.dataset.dl]; if (i && i.download) a.href = i.download; });
+}).catch(() => {});
+</script>
+</body>
+</html>

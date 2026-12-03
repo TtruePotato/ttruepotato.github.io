@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수당여비정산 사용설명서</title>
+</head>
+<body style="margin:24px auto;padding:0 12px;background:#FFFDF5;">
+<div style="max-width:752px;margin:0 auto 8px;font-family:'Pretendard','맑은 고딕',Malgun Gothic,sans-serif;">
+  <a style="display:inline-block;background:#fff;color:#000;font-weight:800;text-decoration:none;border:3px solid #000;border-right-width:6px;border-bottom-width:6px;padding:6px 14px;margin:0 8px 8px 0;" href="../">← 도구 목록</a><a style="display:inline-block;background:#FFDE59;color:#000;font-weight:800;text-decoration:none;border:3px solid #000;border-right-width:6px;border-bottom-width:6px;padding:6px 14px;margin:0 8px 8px 0;" href="../수당여비정산.html">▶ 수당여비정산 열기</a>
+</div>
+<div style="max-width:752px;margin:0 auto;padding:0 8px 8px 0;font-family:'Pretendard','맑은 고딕',Malgun Gothic,sans-serif;color:#111;line-height:1.75;font-size:15px;">
+
+  <div style="background:#FFDE59;border:3px solid #000;border-right-width:8px;border-bottom-width:8px;border-radius:6px;padding:20px 24px;margin:8px 0 24px;">
+    <div style="margin-bottom:10px;"><span style="display:inline-block;background:#000;color:#fff;font-size:12px;font-weight:800;padding:2px 10px;border-radius:4px;letter-spacing:0.05em;">사용설명서</span></div>
+    <div style="font-size:26px;font-weight:800;color:#000;letter-spacing:-0.02em;line-height:1.35;">수당·여비 정산 사용설명서</div>
+    <div style="font-size:14px;font-weight:700;color:#000;margin-top:8px;">- 참석자 명단 → 수당·여비 산정 → 에듀파인 업로드 파일·등록부·기안문까지 한 번에 -</div>
+  </div>
+
+  <p><b>수당여비정산</b>은 연수·위원회·심사 등 행사의 <b>수당·원고료·여비</b>를 2026년도 세출예산 집행지침에 맞춰 계산하고, K-에듀파인에 바로 올리는 <b>여비품의일괄·지급대상자정보·공제정보</b> 파일과 <b>등록부·기안문</b>을 만들어 주는 웹 도구입니다. 설치 없이 크롬·엣지에서 아래 주소로 엽니다.</p>
+
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#FFF3B0;padding:14px 18px;margin:24px 0;font-size:14px;">주소: <b>https://lovephj5864-ops.github.io/work-tools/수당여비정산.html</b><br>입력한 내용은 이 PC의 브라우저에 자동 저장됩니다. 다른 PC에서 이어 하려면 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[단가표·데이터]</span> 탭에서 백업 파일을 받아 옮기세요.</div>
+
+  <h2 style="font-size:21px;font-weight:800;color:#000;letter-spacing:-0.02em;margin:48px 0 16px;padding-bottom:6px;border-bottom:4px solid #000;">0. 화면 구성</h2>
+
+  <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+    <tr style="background:#000;">
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;width:150px;color:#fff;font-weight:800;">탭</th>
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;color:#fff;font-weight:800;">하는 일</th>
+    </tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>산정 내역</b></td><td style="border:1px solid #000;padding:10px 12px;">참석자별 소속·성명·수당·원고료·여비 입력 (엑셀처럼 복사·붙여넣기 가능)</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>지급·내보내기</b></td><td style="border:1px solid #000;padding:10px 12px;">산정 내역서 엑셀, 여비품의일괄, 지급대상자정보, 공제정보 파일 받기</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>등록부</b></td><td style="border:1px solid #000;padding:10px 12px;">참석자 서명용 등록부 인쇄 (구글폼 QR 넣기 가능)</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>기안문</b></td><td style="border:1px solid #000;padding:10px 12px;">지급 기안 본문 자동 작성 → 복사해서 결재</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>구글폼·QR</b></td><td style="border:1px solid #000;padding:10px 12px;">참석자가 은행·계좌를 직접 입력하는 구글폼과 QR 만들기</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>단가표·데이터</b></td><td style="border:1px solid #000;padding:10px 12px;">수당 단가표(지침), 백업·불러오기, 연결 설정</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>사용 방법·지침</b></td><td style="border:1px solid #000;padding:10px 12px;">사용 순서와 적용한 지침 요약</td></tr>
+  </table>
+
+  <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#A0E7E5;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 1. 행사 정보와 참석자 입력</h2>
+
+  <ul>
+    <li>위쪽에 <b>건명·일시(기간)·장소</b>를 넣습니다. 자가용 연료비를 계산하려면 출장 시작일 유가도 넣습니다(<span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[오피넷에서 유가 확인]</span>).</li>
+    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[산정 내역]</span> 탭에 소속·직위·성명을 입력합니다. 엑셀에서 여러 칸을 복사해 붙여넣어도 됩니다.</li>
+    <li>구글폼으로 계좌를 받았다면 응답 시트를 제목 행까지 복사해 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[구글폼 응답 붙여넣기]</span>에 넣습니다. 성명이 같은 행에 은행·계좌가 채워집니다.</li>
+    <li>재택근무일지 PDF가 있으면 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[재택일지 PDF 불러오기]</span>로 소속·성명·계좌·작업 일시를 한 번에 넣을 수 있습니다(스캔본 쪽은 건너뜀).</li>
+  </ul>
+
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#FFF3B0;padding:14px 18px;margin:24px 0;font-size:14px;">키보드: ↑↓←→ 칸 이동, Enter 아래 칸, <b>Ctrl+D</b> 윗칸 복사, 목록 칸은 Space 또는 Alt+↓로 펼치기.</div>
+
+  <h2 style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.02em;background:#2F6FE0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 2. 수당·원고료·여비 입력</h2>
+
+  <ul>
+    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[수당 일괄 입력]</span>으로 여러 사람에게 같은 수당유형·종류·횟수를 한 번에 넣습니다.</li>
+    <li>이동수단이 <b>버스</b>면 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[버스요금 일괄 조회]</span>로 고속·시외버스 요금을 자동으로 넣습니다(일시의 첫날 기준). 따로 키를 넣을 필요가 없습니다.</li>
+    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[일비·식비 기준액 채우기]</span>: 1일 25,000원 × 출장일수. 같은 시·군 안 출장은 관내여비(4시간 이상 2만원, 미만 1만원)를 일비 칸에 넣습니다.</li>
+  </ul>
+
+  <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+    <tr style="background:#000;">
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;width:150px;color:#fff;font-weight:800;">표시</th>
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;color:#fff;font-weight:800;">뜻</th>
+    </tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b style="color:#c00">!</b> 지급 제한</td><td style="border:1px solid #000;padding:10px 12px;">지침상 지급할 수 없을 가능성 (내보낼 때 한 번 더 확인)</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b style="color:#c00">!</b> 입력 확인</td><td style="border:1px solid #000;padding:10px 12px;">빠진 값 또는 확인이 필요한 값</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b style="color:#2F6FE0">i</b> 상한 적용</td><td style="border:1px solid #000;padding:10px 12px;">지침 상한에 맞춰 금액을 자동으로 줄임</td></tr>
+  </table>
+
+  <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#FF6B6B;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 3. 파일 받기 → K-에듀파인 업로드</h2>
+
+  <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+    <tr style="background:#000;">
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;width:170px;color:#fff;font-weight:800;">파일</th>
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;color:#fff;font-weight:800;">K-에듀파인에서 올리는 곳</th>
+    </tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>여비품의일괄</b></td><td style="border:1px solid #000;padding:10px 12px;">지출품의목록 → 신규 → 품의유형 '일반' → 업로드</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>지급대상자정보</b> (수당)</td><td style="border:1px solid #000;padding:10px 12px;">재무회계 → 지출관리 → 일용임금관리 → 일용임금일괄설정 → 신규 → 파일 업로드</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>공제정보</b></td><td style="border:1px solid #000;padding:10px 12px;">위 화면에서 공제정보 업로드 (같은 순번으로 소득세·지방소득세 자동 계산)</td></tr>
+  </table>
+
+  <ul>
+    <li>지급대상자정보의 노란 칸(소득구분·소득구분상세)은 사람마다 꼭 확인하세요. 기본값은 <b>거주자기타소득(강의료 및 수당 등)</b>입니다.</li>
+    <li>공제: 기타소득 = 지급액×40%×20%, 사업소득 3%, 지방소득세 = 소득세의 10%, 10원 미만 버림. 기타소득 125,000원 이하·소득세 1,000원 미만은 넣지 않습니다.</li>
+    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[산정 내역서]</span>는 기존 엑셀 양식(행사용 시트)과 같은 서식으로 만들어집니다.</li>
+  </ul>
+
+  <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#A0E7E5;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 4. 등록부·기안문</h2>
+
+  <ul>
+    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[등록부]</span> 탭에서 서명용 등록부를 인쇄합니다. 구글폼 QR을 넣을 수 있습니다.</li>
+    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[기안문]</span> 탭의 본문을 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[본문 복사]</span>해서 결재를 올립니다.</li>
+  </ul>
+
+  <h2 style="font-size:21px;font-weight:800;color:#000;letter-spacing:-0.02em;margin:48px 0 16px;padding-bottom:6px;border-bottom:4px solid #000;">계좌 데이터 자동 채우기 (선택)</h2>
+
+  <p>오른쪽 위 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[폴더 연결]</span>로 이 HTML이 있는 폴더를 고르면, 그 폴더의 <b>지급계좌데이터.xlsx</b>를 읽어 소속·성명이 같은 사람의 은행·계좌를 자동으로 채웁니다(초록 글씨). 파일을 내보낼 때마다 이 엑셀에 누적됩니다. 크롬·엣지에서만 되며, 엑셀에서 이 파일을 열어 둔 채로 내보내면 저장되지 않습니다.</p>
+
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#FFD6D6;padding:14px 18px;margin:24px 0;font-size:14px;">웹 주소로 열어 쓰는 경우에는 브라우저 보안 때문에 폴더 연결이 제한될 수 있습니다. 계좌 자동 채우기를 쓰려면 사이트에서 html 파일을 받아 계좌 데이터 엑셀과 같은 폴더에 두고 여세요. 받은 파일도 새 버전이 나오면 화면 위에 안내가 뜹니다.</div>
+
+  <div>
+    <div style="display:inline-block;font-weight:800;font-size:16px;margin-bottom:10px;background:#FFDE59;border:2px solid #000;padding:0 8px;">자주 묻는 질문</div>
+    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 버스요금이 안 나와요.</div>
+      <div style="padding:10px 14px;">공공데이터포털에 그 노선·날짜 자료가 없으면 빈 값으로 나옵니다. 이 경우 요금을 직접 넣으세요.</div>
+    </div>
+    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 구글폼 자동 생성이 안 돼요.</div>
+      <div style="padding:10px 14px;">구글폼 자동 생성은 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[단가표·데이터]</span> → 연결 설정에 담당자에게 받은 서버 주소를 넣어야 합니다. 없으면 구글폼을 직접 만든 뒤 응답자용·관리자용 URL을 붙여넣으면 QR은 만들 수 있습니다.</div>
+    </div>
+    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 지침 단가가 바뀌었어요.</div>
+      <div style="padding:10px 14px;"><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[단가표·데이터]</span> 탭의 수당 단가표에서 고치면 됩니다. <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[기본값 복원]</span>으로 되돌릴 수 있습니다.</div>
+    </div>
+    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 기존에 쓰던 엑셀(xlsm) 자료를 가져올 수 있나요?</div>
+      <div style="padding:10px 14px;"><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[단가표·데이터]</span> → <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[기존 엑셀(xlsm) 불러오기]</span>로 가져옵니다.</div>
+    </div>
+  </div>
+
+  <div style="background:#FFFDF5;border:2px dashed #000;padding:14px 18px;margin-top:32px;font-size:13.5px;color:#333;">적용 지침: 2026년도 교육비특별회계 세출예산 집행지침. 상한은 자동 반영(파란 i), 지급 제한은 빨간 !로 표시합니다. 세부 기준은 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[사용 방법·지침]</span> 탭에 있습니다.</div>
+
+</div>
+
+<script>
+fetch('../version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
+  document.querySelectorAll('[data-dl]').forEach(a => { const i = j[a.dataset.dl]; if (i && i.download) a.href = i.download; });
+}).catch(() => {});
+</script>
+</body>
+</html>
