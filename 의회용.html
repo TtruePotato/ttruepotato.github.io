@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>의회용 PDF/HWPX 검색 뷰어</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --ink:#111; --yellow:#FFDE59; --mint:#A0E7E5; --blue:#2F6FE0; --coral:#FF6B6B; --paper:#FFFDF5; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 14px/1.45 'Pretendard','맑은 고딕','Malgun Gothic',sans-serif; color: var(--ink); background: var(--paper); display: flex; flex-direction: column; }
+  body.drag { background: #cce5ff; }
+  header { padding: 10px 14px 6px; border-bottom: 3px solid var(--ink); background: var(--yellow); display: flex; flex-direction: column; gap: 6px; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  h1 { margin: 0 8px 0 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+  button, .btn { font: inherit; font-weight: 800; cursor: pointer; border: 3px solid var(--ink); border-right-width: 5px; border-bottom-width: 5px; background: #fff; padding: 5px 12px; border-radius: 4px; white-space: nowrap; }
+  button:active, .btn:active { transform: translate(2px,2px); border-right-width: 3px; border-bottom-width: 3px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .primary { background: var(--blue); color: #fff; }
+  #filesLabel { flex: 1 1 160px; min-width: 120px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #q { flex: 2 1 260px; font: inherit; font-size: 15px; padding: 6px 10px; border: 3px solid var(--ink); border-radius: 4px; min-width: 160px; }
+  label.chk { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+  .filters { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; font-size: 13px; }
+  .filters > b { white-space: nowrap; }
+  .filters label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap; }
+  .hint { color: #555; font-size: 12.5px; margin-left: auto; }
+  a.manual { font-weight: 800; color: var(--ink); white-space: nowrap; }
+  main { flex: 1; min-height: 0; display: flex; padding: 10px; gap: 0; }
+  #listWrap { flex: 0 0 350px; min-width: 130px; border: 3px solid var(--ink); border-right-width: 6px; border-bottom-width: 6px; background: #fff; overflow: auto; outline: none; }
+  #splitter { flex: 0 0 10px; cursor: col-resize; }
+  #previewWrap { flex: 1; min-width: 0; border: 3px solid var(--ink); border-right-width: 6px; border-bottom-width: 6px; background: #fff; position: relative; overflow: hidden; }
+  #list { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; align-content: flex-start; user-select: none; }
+  .item { width: 110px; border: 1px solid #a0a0a0; border-radius: 4px; padding: 4px; text-align: center; font-size: 11.5px; cursor: pointer; background: #fff; }
+  .item .ic { width: 90px; height: 120px; margin: 0 auto 3px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; }
+  .item img { max-width: 90px; max-height: 120px; display: block; }
+  .item .nm { word-break: break-all; line-height: 1.25; }
+  .item.sel { border: 2px solid #2f7cff; background: #dce8ff; padding: 3px; }
+  .item.cur { outline: 2px dotted #2f7cff; outline-offset: 1px; }
+  #pv, #ov { position: absolute; left: 0; top: 0; }
+  #pvMsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #666; font-size: 15px; text-align: center; padding: 20px; pointer-events: none; }
+  footer { border-top: 3px solid var(--ink); padding: 4px 12px; font-size: 13px; background: #fff; min-height: 28px; display: flex; gap: 12px; align-items: center; }
+  #status { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #prog { color: #d83b01; font-weight: 700; }
+  .menu { position: fixed; z-index: 50; background: #fff; border: 3px solid var(--ink); border-right-width: 5px; border-bottom-width: 5px; min-width: 220px; max-width: 60vw; padding: 4px 0; }
+  .menu div { padding: 6px 14px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu div:hover { background: var(--mint); }
+  .menu hr { border: 0; border-top: 2px solid var(--ink); margin: 4px 0; }
+  dialog { border: 3px solid var(--ink); border-right-width: 7px; border-bottom-width: 7px; padding: 18px 20px; width: min(520px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.3); }
+  dialog .btns { display: flex; justify-content: flex-end; margin-top: 12px; }
+  #dlgMsg { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>의회용 검색 뷰어</h1>
+    <label class="btn primary" for="pick">파일 추가 (PDF/HWPX/HWP)</label>
+    <input type="file" id="pick" multiple accept=".pdf,.hwpx,.hwp" hidden>
+    <button id="btnRemove" disabled>파일 빼기 ▾</button>
+    <span id="filesLabel">불러온 파일 없음</span>
+    <input id="q" type="search" placeholder="검색어 입력 후 Enter" autocomplete="off">
+    <button id="btnSearch">검색</button>
+    <label class="chk" title="미리보기에서 종이 여백·빈 공간을 잘라 내용만 크게 보여줍니다"><input type="checkbox" id="crop" checked> 여백 자르기</label>
+    <button id="btnSave" disabled title="선택한 쪽이 속한 사업/질의의 모든 쪽을 jpg로 저장 (썸네일을 끌어다 놓는 것과 같음)">⬇ jpg 저장</button>
+    <a class="manual" href="https://lovephj5864-ops.github.io/work-tools/설명서/의회용.html" target="_blank">사용설명서</a>
+  </div>
+  <div class="filters" id="fileFilters"><b>파일 필터:</b></div>
+  <div class="filters" id="regionFilters"><b>지역 필터:</b><span class="hint">미리보기: 클릭·드래그=이미지 복사 · 오른쪽 버튼=글자 복사 · 썸네일을 끌어 바탕화면에 놓으면 jpg 저장</span></div>
+</header>
+<main>
+  <div id="listWrap" tabindex="0"><div id="list"></div></div>
+  <div id="splitter"></div>
+  <div id="previewWrap"><canvas id="pv"></canvas><canvas id="ov"></canvas><div id="pvMsg">PDF · HWPX · HWP 파일을 이 창에 끌어다 놓거나 [파일 추가]를 누르세요.<br>파일은 이 PC 안에서만 읽습니다. (서버로 올라가지 않습니다)</div></div>
+</main>
+<footer><span id="status"></span><span id="prog"></span></footer>
+<dialog id="dlg"><div id="dlgMsg"></div><div class="btns"><button id="dlgOk">확인</button></div></dialog>
+
+<script id="coreSrc">
+/* 의회용 웹판 핵심 규칙 — PC프로그램\소스\의회용\pdf_hwp_core.py 를 그대로 옮긴 것.
+ * PDF 읽기는 mupdf.js(PyMuPDF와 같은 MuPDF 엔진)로 하고, PyMuPDF가 엔진 위에 덧붙인
+ * 처리(글자 상자·단어 나누기·글 블록·선 묶기·여백 계산)도 PyMuPDF 소스대로 옮겼다.
+ * exe와 결과를 맞추는 것이 목적이므로 규칙을 고칠 때는 두 쪽을 같이 고친다.
+ *
+ * 사용: const core = UihoeCore(mupdf);  (브라우저 Worker / Node 공용)
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory;
+  else root.UihoeCore = factory;
+})(typeof self !== "undefined" ? self : this, function (mupdf) {
+  "use strict";
+
+  // ------------------------------------------------------------------ 파이썬 흉내
+  // 파이썬 str.split()/strip() 이 공백으로 보는 글자
+  const PY_WS = [9, 10, 11, 12, 13, 0x1c, 0x1d, 0x1e, 0x1f, 32, 0x85, 0xa0, 0x1680, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004,
+    0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000].map((u) => String.fromCharCode(u)).join("");
+  const WS_SET = new Set(PY_WS);
+  const WS_RE = new RegExp("[" + PY_WS + "]", "g"); // 목록에 ]·^·-·\ 가 없어 그대로 넣어도 된다
+  const isWs = (c) => WS_SET.has(c);
+  function pyStrip(s) {
+    let a = 0, b = s.length;
+    while (a < b && isWs(s[a])) a++;
+    while (b > a && isWs(s[b - 1])) b--;
+    return s.slice(a, b);
+  }
+  function normalize(text) {
+    return text.normalize("NFC").replace(WS_RE, "");
+  }
+  // 파이썬 round(): 반올림이 정확히 .5면 짝수 쪽
+  function pyRound(x) {
+    const f = Math.floor(x), d = x - f;
+    if (d > 0.5) return f + 1;
+    if (d < 0.5) return f;
+    return f % 2 === 0 ? f : f + 1;
+  }
+
+  // ------------------------------------------------------------------ fitz.Rect 흉내 [x0,y0,x1,y1]
+  const W = (r) => Math.max(0, r[2] - r[0]);
+  const H = (r) => Math.max(0, r[3] - r[1]);
+  const isEmpty = (r) => r[0] >= r[2] || r[1] >= r[3];
+  const isValid = (r) => r[0] <= r[2] && r[1] <= r[3];
+  const EMPTY = () => [Infinity, Infinity, -Infinity, -Infinity];
+  // fz_union_rect
+  function fzUnion(a, b) {
+    if (!isValid(b)) return a.slice();
+    if (!isValid(a)) return b.slice();
+    return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+  }
+  // fitz Rect | Rect  (include_rect)
+  function rOr(a, b) {
+    if (isEmpty(b)) return a.slice();
+    if (isEmpty(a)) return b.slice();
+    return fzUnion(a, b);
+  }
+  // fitz Rect & Rect  (intersect)
+  function rAnd(a, b) {
+    if (isEmpty(b)) return b.slice();
+    if (isEmpty(a)) return a.slice();
+    return [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
+  }
+  // fz_include_point_in_rect
+  function inclPt(r, x, y) {
+    r = r.slice();
+    if (x < r[0]) r[0] = x;
+    if (x > r[2]) r[2] = x;
+    if (y < r[1]) r[1] = y;
+    if (y > r[3]) r[3] = y;
+    return r;
+  }
+  // fitz: rect in rect
+  const containsRect = (a, b) => a[0] <= b[0] && b[0] <= b[2] && b[2] <= a[2] && a[1] <= b[1] && b[1] <= b[3] && b[3] <= a[3];
+  // fz_is_point_inside_rect
+  const containsPt = (r, x, y) => x >= r[0] && x < r[2] && y >= r[1] && y < r[3];
+  // fitz Rect.intersects
+  const intersects = (a, b) => !isEmpty(a) && !isEmpty(b) && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  // JM_rects_overlap
+  const rectsOverlap = (a, b) => !(a[0] >= b[2] || a[1] >= b[3] || a[2] <= b[0] || a[3] <= b[1]);
+  const quadRect = (q) => [Math.min(q[0], q[2], q[4], q[6]), Math.min(q[1], q[3], q[5], q[7]),
+                           Math.max(q[0], q[2], q[4], q[6]), Math.max(q[1], q[3], q[5], q[7])];
+  const xf = (m, x, y) => [x * m[0] + y * m[2] + m[4], x * m[1] + y * m[3] + m[5]];
+
+  // ------------------------------------------------------------------ 글자 추출 (PyMuPDF TextPage 흉내)
+  // PyMuPDF TEXTFLAGS_TEXT/WORDS/BLOCKS 와 같은 옵션 (MEDIABOX_CLIP = clip)
+  const OPT_TEXT = "preserve-ligatures,preserve-whitespace,clip,use-cid-for-unknown-unicode";
+  const OPT_DICT = OPT_TEXT + ",preserve-images";
+
+  /** stext → {mediabox, blocks:[{type, bbox, lines:[{wmode, dir, chars:[{c,bbox,size}]}]}]} */
+  function stext(page, opt) {
+    if (page.virtual) return virtualStext(page, opt);
+    const st = page.toStructuredText(opt);
+    const blocks = [];
+    let blk = null, line = null;
+    st.walk({
+      onImageBlock(bbox) { blocks.push({ type: 1, bbox: bbox.slice(), lines: [] }); },
+      beginTextBlock(bbox) { blk = { type: 0, bbox: bbox.slice(), lines: [] }; blocks.push(blk); },
+      beginLine(bbox, wmode, dir) { line = { wmode, dir, chars: [] }; blk.lines.push(line); },
+      onChar(c, origin, font, size, quad) {
+        let r = quadRect(quad);
+        if (line.wmode && r[3] < r[1] + size) r = [r[0], r[3] - size, r[2], r[3]]; // JM_char_bbox (세로쓰기)
+        line.chars.push({ c, bbox: r, size });
+      },
+    });
+    st.destroy && st.destroy();
+    return { mediabox: page.getBounds(), blocks };
+  }
+
+  // TextPage.extractText()  (JM_print_stext_page_as_text)
+  function tpText(tp) {
+    let out = "";
+    for (const b of tp.blocks) {
+      if (b.type !== 0) continue;
+      for (const l of b.lines) {
+        let last = "";
+        for (const ch of l.chars) {
+          if (rectsOverlap(tp.mediabox, ch.bbox)) { out += ch.c; last = ch.c; }
+        }
+        if (last !== "\n" && last !== "") out += "\n";
+      }
+    }
+    return out;
+  }
+
+  // JM_is_word_delimiter (기본 구분자)
+  function isDelim(c) {
+    const u = c.codePointAt(0);
+    return u <= 32 || u === 160 || (u >= 0x202a && u <= 0x202e);
+  }
+  function isRtl(c) {
+    const u = c.codePointAt(0);
+    return u < 0x590 || u > 0x900 ? 0 : 1;
+  }
+  // TextPage.extractWORDS() → [x0,y0,x1,y1,word,bno,lno,wno]  (extra.extractWORDS 그대로)
+  function tpWords(tp) {
+    const out = [];
+    let bno = -1, lastRtl = 0, wb = EMPTY();
+    for (const b of tp.blocks) {
+      bno++;
+      if (b.type !== 0) continue;
+      let lno = -1;
+      for (const l of b.lines) {
+        lno++;
+        let wno = 0, buf = "";
+        for (const ch of l.chars) {
+          if (!rectsOverlap(tp.mediabox, ch.bbox)) continue;
+          if (!buf && ch.c === "‍") continue;
+          const d = isDelim(ch.c), rtl = isRtl(ch.c);
+          if (d || rtl !== lastRtl) {
+            if (!buf && d) continue;
+            if (!isEmpty(wb)) { out.push([wb[0], wb[1], wb[2], wb[3], buf, bno, lno, wno]); wno++; wb = EMPTY(); }
+            buf = "";
+            if (d) continue;
+          }
+          buf += ch.c;
+          lastRtl = rtl;
+          wb = fzUnion(wb, ch.bbox);
+        }
+        if (buf && !isEmpty(wb)) { out.push([wb[0], wb[1], wb[2], wb[3], buf, bno, lno, wno]); wno++; wb = EMPTY(); }
+      }
+    }
+    return out;
+  }
+
+  // TextPage.extractBLOCKS() (글 블록만 필요) → [x0,y0,x1,y1,text,bno,type]
+  function tpBlocks(tp) {
+    const out = [];
+    let bno = -1;
+    for (const b of tp.blocks) {
+      bno++;
+      let br = EMPTY(), text = "";
+      if (b.type === 0) {
+        let last = "";
+        for (const l of b.lines) {
+          let lr = EMPTY();
+          for (const ch of l.chars) {
+            if (!rectsOverlap(tp.mediabox, ch.bbox)) continue;
+            text += ch.c; last = ch.c;
+            lr = fzUnion(lr, ch.bbox);
+          }
+          if (last !== "\n" && !isEmpty(lr)) text += "\n";
+          br = fzUnion(br, lr);
+        }
+      } else if (rectsOverlap(tp.mediabox, b.bbox)) {
+        text = "<image>";
+        br = fzUnion(br, b.bbox);
+      }
+      if (!isEmpty(br)) out.push([br[0], br[1], br[2], br[3], text, bno, b.type]);
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------ 그림 정보 (bboxlog / drawings)
+  function runDevice(page, fns) {
+    const dev = new mupdf.Device(fns);
+    page.run(dev, mupdf.Matrix.identity);
+    dev.close();
+  }
+  const imgRect = (ctm) => {
+    const p = [xf(ctm, 0, 0), xf(ctm, 1, 0), xf(ctm, 0, 1), xf(ctm, 1, 1)];
+    return [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))];
+  };
+  /** Page.get_bboxlog() → [[kind, rect]] */
+  function bboxlog(page) {
+    if (page.virtual) return page.virtual.log;
+    const out = [];
+    runDevice(page, {
+      fillPath(path, eo, ctm) { out.push(["fill-path", path.getBounds(null, ctm)]); },
+      strokePath(path, stroke, ctm) { out.push(["stroke-path", path.getBounds(stroke, ctm)]); },
+      fillText(text, ctm) { out.push(["fill-text", text.getBounds(null, ctm)]); },
+      strokeText(text, stroke, ctm) { out.push(["stroke-text", text.getBounds(stroke, ctm)]); },
+      ignoreText(text, ctm) { out.push(["ignore-text", text.getBounds(null, ctm)]); },
+      fillShade(shade, ctm) { try { out.push(["fill-shade", shade.getBounds(ctm)]); } catch (e) { /* 드묾 */ } },
+      fillImage(img, ctm) { out.push(["fill-image", imgRect(ctm)]); },
+      fillImageMask(img, ctm) { out.push(["fill-imgmask", imgRect(ctm)]); },
+    });
+    return out.map(([k, r]) => [k, Array.from(r)]);
+  }
+  /** Page.get_drawings() 의 rect 목록 (점으로만 계산, moveto는 첫 점만) */
+  function drawingRects(page) {
+    if (page.virtual) return page.virtual.draw;
+    const out = [];
+    const walk = (path, ctm) => {
+      let rect = null, items = 0, last = [0, 0], first = [0, 0], havemove = false, inf = true;
+      let pr = [-Infinity, -Infinity, Infinity, Infinity];
+      path.walk({
+        moveTo(x, y) {
+          last = xf(ctm, x, y);
+          if (inf) { pr = [last[0], last[1], last[0], last[1]]; inf = false; }
+          first = last; havemove = true;
+        },
+        lineTo(x, y) {
+          const p = xf(ctm, x, y);
+          if (!inf) pr = inclPt(pr, p[0], p[1]);
+          last = p; items++;
+        },
+        curveTo(x1, y1, x2, y2, x3, y3) {
+          for (const p of [xf(ctm, x1, y1), xf(ctm, x2, y2), xf(ctm, x3, y3)]) if (!inf) pr = inclPt(pr, p[0], p[1]);
+          last = xf(ctm, x3, y3); items++;
+        },
+        closePath() {
+          if (havemove && (last[0] !== first[0] || last[1] !== first[1])) { items++; last = first; }
+          havemove = false;
+        },
+      });
+      if (items) out.push(pr);
+    };
+    runDevice(page, {
+      fillPath(path, eo, ctm) { walk(path, ctm); },
+      strokePath(path, stroke, ctm) { walk(path, ctm); },
+    });
+    return out;
+  }
+
+  // Page.cluster_drawings()
+  function clusterDrawings(prect, drawings, dx = 3, dy = 3) {
+    const norm = (r) => [Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3])];
+    const nb = (r1, r2) => {
+      const a = norm(r1), b = norm(r2);
+      return !(a[2] < b[0] - dx || a[0] > b[2] + dx || a[3] < b[1] - dy || a[1] > b[3] + dy);
+    };
+    const key = (r) => r.join(",");
+    const sortR = (arr) => arr.sort((a, b) => a[3] - b[3] || a[0] - b[0]);
+    const uniq = (arr) => { const m = new Map(); for (const r of arr) if (!m.has(key(r))) m.set(key(r), r); return [...m.values()]; };
+    let prects = sortR(drawings.filter((r) => r[0] >= prect[0] && r[2] <= prect[2] && r[1] >= prect[1] && r[3] <= prect[3]).map((r) => r.slice()));
+    const out = [];
+    while (prects.length) {
+      let r = prects[0].slice();
+      let repeat = true;
+      while (repeat) {
+        repeat = false;
+        for (let i = prects.length - 1; i > 0; i--) {
+          if (nb(prects[i], r)) {
+            r = inclPt(r, prects[i][0], prects[i][1]);
+            r = inclPt(r, prects[i][2], prects[i][3]);
+            prects.splice(i, 1);
+            repeat = true;
+          }
+        }
+      }
+      out.push(r);
+      prects.shift();
+      prects = sortR(uniq(prects));
+    }
+    return sortR(uniq(out)).filter((r) => W(r) > dx && H(r) > dy);
+  }
+
+  // ------------------------------------------------------------------ 한글(hwp·hwpx) 가상 쪽
+  // exe는 한글 프로그램으로 PDF를 만들어 읽는다. 웹판은 kordoc이 그린 쪽 SVG(한글과 같은 쪽 나눔)를
+  // 읽어 PDF 글자 추출과 같은 모양(블록·줄·글자 상자, 선·사각형)으로 바꾼 뒤 같은 규칙에 넣는다.
+  const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+  const unent = (t) => t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) =>
+    e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : (ENT[e] ?? m));
+  const attrsOf = (s) => { const o = {}; for (const m of s.matchAll(/([a-zA-Z0-9:\-]+)="([^"]*)"/g)) o[m[1]] = m[2]; return o; };
+  const ASC = 0.85, DSC = 0.15; // 글자 상자 높이 (한글 글꼴 평균)
+  // 기본 글자 너비(글꼴 크기 1 기준). 브라우저에서는 measure로 실제 글꼴 너비를 잰다.
+  function approxAdvance(c) {
+    const u = c.codePointAt(0);
+    if (u === 32) return 0.3;
+    if (u < 0x80) return /[0-9]/.test(c) ? 0.55 : /[A-Z]/.test(c) ? 0.65 : /[a-z]/.test(c) ? 0.5 : 0.33;
+    return 1;
+  }
+  function pathPoints(d) {
+    const pts = []; let x = 0, y = 0, sx = 0, sy = 0;
+    const toks = d.match(/[a-zA-Z]|-?\d*\.?\d+(?:e[-+]?\d+)?/g) || [];
+    let i = 0, cmd = "";
+    const num = () => parseFloat(toks[i++]);
+    while (i < toks.length) {
+      if (/[a-zA-Z]/.test(toks[i])) cmd = toks[i++];
+      const rel = cmd === cmd.toLowerCase(), C = cmd.toUpperCase();
+      if (C === "Z") { x = sx; y = sy; pts.push(["z"]); continue; }
+      if (C === "H") { x = (rel ? x : 0) + num(); pts.push(["l", x, y]); continue; }
+      if (C === "V") { y = (rel ? y : 0) + num(); pts.push(["l", x, y]); continue; }
+      const n = { M: 1, L: 1, T: 1, S: 2, Q: 2, C: 3, A: 0 }[C];
+      if (C === "A") { i += 5; x = (rel ? x : 0) + num(); y = (rel ? y : 0) + num(); pts.push(["l", x, y]); continue; }
+      if (n === undefined) { i++; continue; }
+      const ps = []; for (let k = 0; k < n; k++) { const px = (rel ? x : 0) + num(), py = (rel ? y : 0) + num(); ps.push(px, py); }
+      x = ps[ps.length - 2]; y = ps[ps.length - 1];
+      if (C === "M") { pts.push(["m", x, y]); sx = x; sy = y; cmd = rel ? "l" : "L"; } else pts.push(["c", ...ps]);
+    }
+    return pts;
+  }
+  /** kordoc 쪽 SVG → 가상 쪽. measure(글자, 글꼴CSS) → 너비(px, 글꼴크기 기준 실제값) */
+  function virtualPageFromSvg(svg, measure) {
+    const vb = /viewBox="([^"]+)"/.exec(svg)[1].split(/[\s,]+/).map(Number);
+    const bounds = [0, 0, vb[2], vb[3]];
+    const blocks = [], draw = [], log = [];
+    const gstack = [];
+    let inDefs = 0, curPara = null, blk = null;
+    const re = /<(\/?)([a-zA-Z]+)((?:\s+[a-zA-Z0-9:\-]+="[^"]*")*)\s*(\/?)>|([^<]+)/g;
+    let m, textAttrs = null, textBuf = "";
+    const addRectPath = (x, y, w, h) => { draw.push([x, y, x + w, y + h].map(Number)); };
+    while ((m = re.exec(svg))) {
+      if (m[5] !== undefined) { if (textAttrs) textBuf += m[5]; continue; }
+      const close = m[1] === "/", tag = m[2], selfClose = m[4] === "/";
+      if (tag === "defs" || tag === "clipPath" || tag === "symbol") { if (!selfClose) inDefs += close ? -1 : 1; continue; }
+      if (inDefs > 0) continue;
+      if (tag === "g") {
+        if (close) { const g = gstack.pop(); if (g && g.para) curPara = g.prev; }
+        else if (!selfClose) {
+          const a = attrsOf(m[3]);
+          const isPara = a["data-kordoc-type"] === "paragraph";
+          gstack.push({ para: isPara, prev: curPara });
+          if (isPara) curPara = a["data-kordoc-id"];
+        }
+        continue;
+      }
+      if (tag === "text") {
+        if (!close) { textAttrs = attrsOf(m[3]); textBuf = ""; if (selfClose) textAttrs = null; continue; }
+        const a = textAttrs; textAttrs = null;
+        const str = unent(textBuf);
+        const chars = Array.from(str);
+        if (!chars.length) continue;
+        const size = parseFloat(a["font-size"] || "10"), x0 = parseFloat(a.x || "0"), base = parseFloat(a.y || "0");
+        const font = `${a["font-weight"] === "bold" ? "bold " : ""}${size}px ${a["font-family"] || "serif"}`;
+        const adv = chars.map((c) => (measure ? measure(c, font, size) : approxAdvance(c) * size));
+        const natural = adv.reduce((s, v) => s + v, 0);
+        const tl = a.textLength ? parseFloat(a.textLength) : null;
+        const extra = tl !== null && chars.length > 1 ? (tl - natural) / (chars.length - 1) : 0;
+        // 블록 = kordoc 문단(표는 칸마다 문단), 줄 = <text> 하나. 표 칸끼리 한 줄로 이으면
+        // exe(한글 PDF)보다 검색이 칸을 넘어 이어져 결과가 달라진다(시험: 일치율 96%→75%).
+        const key = curPara || "_t" + blocks.length;
+        if (!blk || blk.key !== key) { blk = { type: 0, key, lines: [] }; blocks.push(blk); }
+        const line = { wmode: 0, dir: [1, 0], chars: [] };
+        let x = x0;
+        for (let k = 0; k < chars.length; k++) {
+          line.chars.push({ c: chars[k], bbox: [x, base - ASC * size, x + adv[k], base + DSC * size], size });
+          x += adv[k] + extra;
+        }
+        blk.lines.push(line);
+        log.push(["fill-text", [x0, base - ASC * size, Math.max(x0, x - extra), base + DSC * size]]);
+        continue;
+      }
+      if (close) continue;
+      const a = attrsOf(m[3]);
+      if (tag === "rect") {
+        const x = +(a.x || 0), y = +(a.y || 0), w = +(a.width || 0), h = +(a.height || 0);
+        // kordoc이 깔아 두는 쪽 전체 흰 바탕(한글 PDF에는 없음) — 넣으면 표들이 한 덩어리로 묶인다
+        if (w >= bounds[2] * 0.9 && h >= bounds[3] * 0.9) continue;
+        addRectPath(x, y, w, h);
+        log.push([a.stroke ? "stroke-path" : "fill-path", [x, y, x + w, y + h]]);
+      } else if (tag === "line") {
+        const x1 = +a.x1, y1 = +a.y1, x2 = +a.x2, y2 = +a.y2, hw = (+(a["stroke-width"] || 1)) / 2;
+        draw.push([Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)]);
+        log.push(["stroke-path", [Math.min(x1, x2) - hw, Math.min(y1, y2) - hw, Math.max(x1, x2) + hw, Math.max(y1, y2) + hw]]);
+      } else if (tag === "path" && a.d) {
+        let r = null, items = 0;
+        for (const p of pathPoints(a.d)) {
+          if (p[0] === "m") { if (!r) r = [p[1], p[2], p[1], p[2]]; }
+          else if (p[0] === "l") { if (r) r = inclPt(r, p[1], p[2]); items++; }
+          else if (p[0] === "c") { for (let k = 1; k < p.length; k += 2) if (r) r = inclPt(r, p[k], p[k + 1]); items++; }
+        }
+        if (r && items) { draw.push(r); log.push([a.stroke && a.stroke !== "none" ? "stroke-path" : "fill-path", r]); }
+      } else if (tag === "use" || tag === "image") {
+        const x = +(a.x || 0), y = +(a.y || 0), w = +(a.width || 0), h = +(a.height || 0);
+        if (w && h) log.push(["fill-image", [x, y, x + w, y + h]]);
+      }
+    }
+    return { virtual: { bounds, blocks, draw, log }, getBounds: () => bounds.slice() };
+  }
+  function virtualStext(page, opt) {
+    const v = page.virtual;
+    const m = /clip-rect=([^,]+)/.exec(opt);
+    const clip = m ? m[1].split(":").map(Number) : null;
+    const blocks = v.blocks.map((b) => ({ type: 0, bbox: null, lines: b.lines.map((l) => ({
+      wmode: 0, dir: l.dir, chars: clip ? l.chars.filter((c) => rectsOverlap(clip, c.bbox)) : l.chars })) }));
+    return { mediabox: v.bounds, blocks };
+  }
+
+  // ------------------------------------------------------------------ 문서 종류·지역·단위 규칙 (pdf_hwp_core 그대로)
+  const DOC_TYPE_CONTENT_RULES = [
+    ["예답서", (t) => t.includes("질의요지") || t.includes("예상질의답변서작성근거")],
+    ["사업설명서", (t) => t.includes("사업설명서")],
+  ];
+  const REGION_NAMES = ["천안", "공주", "보령", "아산", "서산", "논산계룡", "계룡", "당진", "금산", "부여", "서천", "청양", "홍성", "예산", "태안"];
+  const REGION_ALIASES = { 논산계룡: "논산", 계룡: "논산" };
+  const REGION_PATTERN = new RegExp("(" + REGION_NAMES.join("|") + ")교육지원청", "u");
+  const isBusinessUnitStart = (t) => t.startsWith("정책") || cp(t, 80).includes("예산총괄□");
+  const PAGE_HEADER = /^[가-힣]{0,10}-\p{Nd}+-/u;
+  const stripPageHeader = (t) => t.replace(PAGE_HEADER, "");
+  const QA_SECTION_TOC = /^(?:\p{Nd}*행정사무감사예상질의·답변자료\p{Nd}*)?(?:\p{Nd}+\.[^□]{1,15})?□/u;
+  const isQaUnitStart = (t) => t.includes("질의요지") || stripPageHeader(t).startsWith("예상질의답변서작성근거");
+  function isQaExcludedPage(t) {
+    const body = stripPageHeader(t);
+    return t.includes("순부서예상질문") || t.includes("순부서예상질의목록") ||
+      (body.startsWith("예상질의답변") && !body.startsWith("예상질의답변서")) ||
+      (!t.includes("【답변】") && QA_SECTION_TOC.test(body));
+  }
+  // 파이썬 t[:n] (코드포인트 기준)
+  function cp(t, n) { return Array.from(t).slice(0, n).join(""); }
+  const UNIT_START_CHECKS = { 사업설명서: isBusinessUnitStart, 예답서: isQaUnitStart };
+  const EXCLUDE_PAGE_CHECKS = { 사업설명서: (t) => t.includes("쪽번호"), 예답서: isQaExcludedPage };
+  const isUnitStart = (tag, t) => (UNIT_START_CHECKS[tag] ? UNIT_START_CHECKS[tag](t) : true);
+  const isExcludedPage = (tag, t) => (EXCLUDE_PAGE_CHECKS[tag] ? EXCLUDE_PAGE_CHECKS[tag](t) : false);
+  function deriveDocType(stem, matchTexts) {
+    const combined = matchTexts.join("");
+    for (const [tag, check] of DOC_TYPE_CONTENT_RULES) if (check(combined)) return tag;
+    return stem;
+  }
+  function detectRegion(text) {
+    const m = REGION_PATTERN.exec(text);
+    if (!m) return null;
+    return REGION_ALIASES[m[1]] || m[1];
+  }
+
+  // ------------------------------------------------------------------ 검색용 글자 순서
+  const GAP_MARK = "\x00";
+  function adjacent(a, b) {
+    const h = Math.max(H(a), H(b), 1);
+    const overlap = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+    if (overlap >= 0.5 * Math.min(Math.max(H(a), 1), Math.max(H(b), 1))) {
+      const g = b[0] - a[2];
+      return -0.5 * h <= g && g <= 1.5 * h;
+    }
+    return b[1] >= a[1] + 0.5 * h && b[1] - a[3] <= 1.2 * h && b[0] <= a[2];
+  }
+  function gapLines(words) {
+    const gaps = new Set();
+    let prev = null, prevLine = null;
+    for (const [x0, y0, x1, y1, word, bno, lno] of words) {
+      if (!normalize(word)) continue;
+      const rect = [x0, y0, x1, y1], ln = bno + ":" + lno;
+      if (prev !== null && ln !== prevLine && !adjacent(prev, rect)) gaps.add(ln);
+      prev = rect; prevLine = ln;
+    }
+    return gaps;
+  }
+  function pageSearchText(words) {
+    const out = [];
+    let prev = null, prevLine = null;
+    for (const [x0, y0, x1, y1, word, bno, lno] of words) {
+      const w = normalize(word);
+      if (!w) continue;
+      const rect = [x0, y0, x1, y1], ln = bno + ":" + lno;
+      if (prev !== null && ln !== prevLine && !adjacent(prev, rect)) out.push(GAP_MARK);
+      out.push(w);
+      prev = rect; prevLine = ln;
+    }
+    return out.join("");
+  }
+  /** ordered_chars: [[글자, rect, 줄번호]] — rawdict(그림 블록 포함) 순서 */
+  function orderedChars(page) {
+    const gaps = gapLines(tpWords(stext(page, OPT_TEXT)));
+    const tp = stext(page, OPT_DICT);
+    const out = [];
+    let lineId = 0, bno = -1;
+    for (const block of tp.blocks) {
+      if (block.type !== 0) continue;
+      bno++;
+      block.lines.forEach((line, lno) => {
+        lineId++;
+        let first = true;
+        for (const ch of line.chars) {
+          if (!rectsOverlap(tp.mediabox, ch.bbox)) continue;
+          const c = normalize(ch.c);
+          if (!c) continue;
+          if (first && gaps.has(bno + ":" + lno)) out.push([GAP_MARK, ch.bbox, lineId]);
+          first = false;
+          for (const sub of Array.from(c)) out.push([sub, ch.bbox, lineId]);
+        }
+      });
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------ 색인
+  /** build_index (PDF 하나). rawText 는 회전을 푼 '원래 방향'으로 읽어야 exe와 같다. */
+  function buildIndex(doc, stem, onProgress) {
+    const n = doc.countPages();
+    const rawTexts = [], searchTexts = [];
+    for (let i = 0; i < n; i++) {
+      const page = doc.loadPage(i);
+      rawTexts.push(tpText(withRotation0(doc, page, i)));
+      searchTexts.push(pageSearchText(tpWords(stext(page, OPT_TEXT))));
+      page.destroy && page.destroy();
+      if (onProgress && (i % 10 === 9 || i === n - 1)) onProgress(i + 1, n);
+    }
+    const matchTexts = rawTexts.map(normalize);
+    const docTag = deriveDocType(stem, matchTexts);
+    const index = [];
+    let currentRegion = null, unitNum = 0, seenFirst = false;
+    const counters = {};
+    for (let i = 0; i < n; i++) {
+      const mt = matchTexts[i];
+      const region = detectRegion(rawTexts[i].normalize("NFC"));
+      if (region) currentRegion = region;
+      if (isExcludedPage(docTag, mt)) continue;
+      const starts = isUnitStart(docTag, mt);
+      if (!seenFirst) {
+        if (!starts) continue;
+        seenFirst = true;
+      }
+      const prefix = currentRegion ? `${docTag}_${currentRegion}` : docTag;
+      if (starts) unitNum++;
+      counters[prefix] = (counters[prefix] || 0) + 1;
+      index.push({ prefix, region: currentRegion, page_index: i, page: counters[prefix], match_text: mt, search_text: searchTexts[i], unit: unitNum });
+    }
+    return index;
+  }
+  // 회전된 쪽: PyMuPDF get_text()는 잠시 회전을 0으로 두고 읽는다
+  function withRotation0(doc, page, i) {
+    if (page.virtual) return stext(page, OPT_TEXT);
+    let rot = 0, obj = null;
+    try { obj = page.getObject(); rot = obj.getInheritable ? obj.getInheritable("Rotate") : obj.get("Rotate"); rot = rot && rot.isNumber && rot.isNumber() ? rot.asNumber() : 0; } catch (e) { rot = 0; }
+    if (!rot) return stext(page, OPT_TEXT);
+    obj.put("Rotate", 0);
+    const p0 = doc.loadPage(i);
+    const tp = stext(p0, OPT_TEXT);
+    obj.put("Rotate", rot);
+    return tp;
+  }
+
+  function search(index, query) {
+    const q = normalize(query);
+    if (!q) return [];
+    const units = new Set(index.filter((e) => e.search_text.includes(q)).map((e) => e.unit_key));
+    if (!units.size) return [];
+    return index.filter((e) => units.has(e.unit_key));
+  }
+
+  // ------------------------------------------------------------------ 미리보기용
+  function findHighlightRects(page, query) {
+    const q = Array.from(normalize(query));
+    if (!q.length) return [];
+    const chars = orderedChars(page);
+    const text = chars.map((c) => c[0]);
+    const rects = [];
+    const findFrom = (s) => {
+      outer: for (let i = s; i + q.length <= text.length; i++) {
+        for (let j = 0; j < q.length; j++) if (text[i + j] !== q[j]) continue outer;
+        return i;
+      }
+      return -1;
+    };
+    let start = findFrom(0);
+    while (start !== -1) {
+      const byLine = new Map();
+      for (const [, rect, lid] of chars.slice(start, start + q.length)) {
+        byLine.set(lid, byLine.has(lid) ? rOr(byLine.get(lid), rect) : rect.slice());
+      }
+      rects.push(...byLine.values());
+      start = findFrom(start + q.length);
+    }
+    if (!rects.length && !page.virtual) {
+      try {
+        for (const hit of page.search(query)) for (const quad of hit) rects.push(quadRect(quad));
+      } catch (e) { /* 없음 */ }
+    }
+    return rects;
+  }
+
+  function contentRect(page, pad = 14) {
+    const pr = Array.from(page.getBounds());
+    let area = [0, 0, 0, 0];
+    for (const [kind, bbox] of bboxlog(page)) {
+      if (kind === "ignore-text") continue;
+      const r = rAnd(bbox, pr);
+      if (isEmpty(r)) continue;
+      if (W(r) > W(pr) * 0.9 && H(r) > H(pr) * 0.9) continue;
+      if (r[1] > pr[1] + H(pr) * 0.9) continue;
+      area = rOr(area, r);
+    }
+    if (isEmpty(area)) return pr;
+    return rAnd([area[0] - pad, area[1] - pad, area[2] + pad, area[3] + pad], pr);
+  }
+
+  const PARA_MARKER = /^([◉▣□■○●◦ㅇ\-–·•※▶►▷*<〈【\[]|\p{Nd}+[.)]|[가-하][.)]|[①-⑳])/u;
+
+  function findRegions(page) {
+    const pr = Array.from(page.getBounds());
+    let clusters = [];
+    try { clusters = clusterDrawings(pr, drawingRects(page)); } catch (e) { clusters = []; }
+    const boxes = [];
+    for (let r of clusters) {
+      r = rAnd(r, pr);
+      if (W(r) < 80 || H(r) < 25) continue;
+      if (W(r) > W(pr) * 0.9 && H(r) > H(pr) * 0.9) continue;
+      boxes.push(r);
+    }
+    const inBox = (rect) => boxes.some((b) => containsRect(b, rect));
+    const blocks = tpBlocks(stext(page, OPT_TEXT)).filter((b) => b[6] === 0 && pyStrip(b[4]));
+    blocks.sort((a, b) => pyRound(a[1]) - pyRound(b[1]) || a[0] - b[0]);
+    const paras = [];
+    for (const [x0, y0, x1, y1, text] of blocks) {
+      const rect = [x0, y0, x1, y1];
+      const boxed = inBox(rect);
+      const first = pyStrip(text);
+      if (paras.length && !boxed) {
+        const [px0, prect, pboxed] = paras[paras.length - 1];
+        const gap = y0 - prect[3];
+        if (!pboxed && !PARA_MARKER.test(first) && x0 > px0 + 5 && gap >= 0 && gap < 15 && x0 < prect[2]) {
+          paras[paras.length - 1][1] = rOr(prect, rect);
+          continue;
+        }
+      }
+      paras.push([x0, rect, boxed]);
+    }
+    return paras.map((p) => [p[1], "para"]).concat(boxes.map((b) => [b, "box"]));
+  }
+
+  /** get_text(clip=area) 와 같게: MuPDF clip-rect 옵션으로 MuPDF가 직접 잘라낸다
+   *  (경계에 걸친 쉼표처럼 글자 모양이 영역 밖인 것은 빠진다 — exe와 같음). */
+  function stextClipped(page, area, opt) {
+    return stext(page, opt + ",clip-rect=" + area.join(":"));
+  }
+
+  function regionText(page, rect, kind) {
+    const area = [rect[0] - 2, rect[1] - 2, rect[2] + 2, rect[3] + 2];
+    const tp = stextClipped(page, area, OPT_DICT);
+    const chars = [];
+    for (const b of tp.blocks) {
+      if (b.type !== 0) continue;
+      for (const l of b.lines) for (const ch of l.chars) {
+        const [x0, y0, x1, y1] = ch.bbox;
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        if (!containsPt(area, cx, cy)) continue;
+        chars.push([x0, x1, cy, ch.size || 10, ch.c]);
+      }
+    }
+    if (!chars.length) return "";
+    chars.sort((a, b) => a[2] - b[2]);
+    const lines = [];
+    for (const c of chars) {
+      if (lines.length && Math.abs(c[2] - lines[lines.length - 1][0]) < c[3] * 0.4) lines[lines.length - 1][1].push(c);
+      else lines.push([c[2], [c]]);
+    }
+    const outLines = [];
+    for (const [, lc] of lines) {
+      lc.sort((a, b) => a[0] - b[0]);
+      let text = "", prevX1 = null, endsWithSpace = false;
+      const endsSp = () => text.endsWith(" ") || text.endsWith("\t");
+      for (const [x0, x1, , size, c] of lc) {
+        if (!pyStrip(c)) {
+          endsWithSpace = true;
+          if (text && !endsSp()) text += " ";
+          prevX1 = x1;
+          continue;
+        }
+        endsWithSpace = false;
+        if (prevX1 !== null && text && !endsSp()) {
+          const gap = x0 - prevX1;
+          if (kind === "box" && gap > size * 1.5) text += "\t";
+          else if (gap > size * 0.25) text += " ";
+        }
+        text += c;
+        prevX1 = x1;
+      }
+      outLines.push([pyStrip(text), endsWithSpace]);
+    }
+    if (kind === "para") {
+      let result = "";
+      outLines.forEach(([text], i) => {
+        if (i > 0) {
+          if (PARA_MARKER.test(text)) result += "\n";
+          else if (outLines[i - 1][1]) result += " ";
+        }
+        result += text;
+      });
+      return pyStrip(result);
+    }
+    return outLines.filter(([t]) => t).map(([t]) => t).join("\n");
+  }
+
+  return {
+    normalize, buildIndex, search, findHighlightRects, contentRect, findRegions, regionText, orderedChars,
+    containsRect, intersects, rOr, rAnd, W, H, GAP_MARK, virtualPageFromSvg,
+  };
+});
+
+</script>
+<script id="workerSrc" type="text/plain">
+/* 의회용 웹판 백그라운드 작업자 — 문서 열기·색인·그리기·영역 계산 (화면이 멈추지 않게)
+ * build.py 가 core.js 와 이 파일을 합쳐 Worker로 띄운다. 설정값(MUPDF_URL, KORDOC_URL)은 화면 쪽에서 넘긴다.
+ */
+/* global UihoeCore */
+"use strict";
+let mupdf = null, core = null, CFG = null;
+const docs = new Map(); // id → { kind:'pdf'|'hwp', doc, pages?, svgs?, stem }
+
+async function ensureMupdf() {
+  if (core) return;
+  mupdf = await import(CFG.MUPDF_URL);
+  core = UihoeCore(mupdf);
+}
+let kordocReady = null;
+function ensureKordoc() {
+  if (!kordocReady) kordocReady = new Promise((res, rej) => {
+    try {
+      self.window = self; // 번들이 window.kordoc 에 붙는다
+      importScripts(CFG.KORDOC_URL);
+      self.kordoc ? res(self.kordoc) : rej(new Error("한글 읽기 도구를 불러오지 못했습니다"));
+    } catch (e) { kordocReady = null; rej(new Error("한글 읽기 도구를 불러오지 못했습니다 (인터넷 연결 확인)")); }
+  });
+  return kordocReady;
+}
+
+// 글자 너비 재기 (한글 문서 가상 쪽용) — 화면에 그릴 때와 같은 글꼴로 잰다
+let mctx = null;
+const mcache = new Map();
+function measure(c, font, size) {
+  if (!mctx) mctx = new OffscreenCanvas(8, 8).getContext("2d");
+  const k = font + "\u0001" + c;
+  let w = mcache.get(k);
+  if (w === undefined) {
+    if (mctx.font !== font) mctx.font = font;
+    w = mctx.measureText(c).width;
+    if (!(w >= 0)) w = size;
+    mcache.set(k, w);
+  }
+  return w;
+}
+
+function getPage(d, pi) {
+  if (d.kind === "pdf") {
+    if (!d.cache) d.cache = new Map();
+    let p = d.cache.get(pi);
+    if (!p) {
+      p = d.doc.loadPage(pi);
+      d.cache.set(pi, p);
+      if (d.cache.size > 24) { const k = d.cache.keys().next().value; const old = d.cache.get(k); d.cache.delete(k); try { old.destroy(); } catch (e) { /* */ } }
+    }
+    return p;
+  }
+  return d.pages[pi];
+}
+
+// RGB 픽스맵 → RGBA ImageData 바이트
+function pixToRgba(pix) {
+  const w = pix.getWidth(), h = pix.getHeight(), n = pix.getNumberOfComponents() + pix.getAlpha(), stride = pix.getStride();
+  const src = pix.getPixels(), out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    let si = y * stride, di = y * w * 4;
+    for (let x = 0; x < w; x++, si += n, di += 4) { out[di] = src[si]; out[di + 1] = src[si + 1]; out[di + 2] = src[si + 2]; out[di + 3] = 255; }
+  }
+  return { w, h, data: out };
+}
+function renderPdf(d, pi, zoom) {
+  const page = getPage(d, pi);
+  const pix = page.toPixmap(mupdf.Matrix.scale(zoom, zoom), mupdf.ColorSpace.DeviceRGB, false, true);
+  return pix;
+}
+async function pixToBlob(pix, type, quality) {
+  if (type === "image/jpeg") return new Blob([pix.asJPEG(quality || 95)], { type });
+  return new Blob([pix.asPNG()], { type: "image/png" });
+}
+// 사각형 영역만 잘라낸 픽스맵 (PyMuPDF get_pixmap(clip=) 과 같은 픽셀 범위)
+function clipRgba(full, clip, zoom) {
+  const x0 = Math.floor(clip[0] * zoom), y0 = Math.floor(clip[1] * zoom);
+  const x1 = Math.min(full.w, Math.ceil(clip[2] * zoom)), y1 = Math.min(full.h, Math.ceil(clip[3] * zoom));
+  const w = Math.max(1, x1 - Math.max(0, x0)), h = Math.max(1, y1 - Math.max(0, y0));
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const sy = Math.max(0, y0) + y; if (sy >= full.h) break;
+    out.set(full.data.subarray((sy * full.w + Math.max(0, x0)) * 4, (sy * full.w + Math.max(0, x0) + w) * 4), y * w * 4);
+  }
+  return { w, h, data: out };
+}
+async function rgbaToBlob(img, type, quality) {
+  const c = new OffscreenCanvas(img.w, img.h);
+  c.getContext("2d").putImageData(new ImageData(img.data, img.w, img.h), 0, 0);
+  return c.convertToBlob({ type, quality });
+}
+
+const handlers = {
+  async init(cfg) { CFG = cfg; await ensureMupdf(); return true; },
+
+  async open({ id, name, bytes }, post) {
+    await ensureMupdf();
+    const ext = name.toLowerCase().split(".").pop();
+    const stem = name.replace(/\.[^.]+$/, "");
+    let d;
+    if (ext === "pdf") {
+      const doc = mupdf.Document.openDocument(new Uint8Array(bytes), "application/pdf");
+      if (doc.needsPassword && doc.needsPassword()) throw new Error("암호가 걸린 PDF입니다");
+      d = { kind: "pdf", doc, stem };
+    } else if (ext === "hwp" || ext === "hwpx") {
+      post({ type: "progress", id, text: "한글 문서 읽는 중..." });
+      const kd = await ensureKordoc();
+      const r = await kd.renderDocumentToScene(bytes, {});
+      const keys = [...r.pageSvgs.keys()].sort((a, b) => a - b);
+      const svgs = keys.map((k) => r.pageSvgs.get(k));
+      if (!svgs.length) throw new Error("쪽을 그리지 못했습니다 (배포용·암호 문서인지 확인)");
+      const pages = svgs.map((s) => core.virtualPageFromSvg(s, measure));
+      d = { kind: "hwp", svgs, pages, stem, doc: { countPages: () => pages.length, loadPage: (i) => pages[i] } };
+    } else throw new Error("지원하지 않는 형식: " + name);
+    docs.set(id, d);
+    const index = core.buildIndex(d.doc, stem, (i, n) => post({ type: "progress", id, text: `색인 중... (${i}/${n}쪽)` }));
+    const sizes = [];
+    const n = d.doc.countPages();
+    for (let i = 0; i < n; i++) { const b = getPage(d, i).getBounds(); sizes.push([b[2] - b[0], b[3] - b[1]]); }
+    return { kind: d.kind, pageCount: n, sizes, index };
+  },
+
+  close({ id }) {
+    const d = docs.get(id);
+    if (d && d.kind === "pdf") { if (d.cache) for (const p of d.cache.values()) try { p.destroy(); } catch (e) { /* */ } try { d.doc.destroy(); } catch (e) { /* */ } }
+    docs.delete(id);
+    return true;
+  },
+
+  // 썸네일: 긴 변 기준 크기로 JPEG
+  async thumb({ id, pi, w, h }) {
+    const d = docs.get(id);
+    if (d.kind === "hwp") return { svg: d.svgs[pi] };
+    const b = getPage(d, pi).getBounds();
+    const zoom = Math.min(w / (b[2] - b[0]), h / (b[3] - b[1]));
+    const pix = renderPdf(d, pi, zoom);
+    return { blob: new Blob([pix.asJPEG(85)], { type: "image/jpeg" }) };
+  },
+
+  // 미리보기: 그림 + 여백자르기 영역 + 하이라이트 + 마우스 영역
+  async preview({ id, pi, zoom, crop, query }) {
+    const d = docs.get(id);
+    const page = getPage(d, pi);
+    const bounds = Array.from(page.getBounds());
+    const clip = crop ? core.contentRect(page) : bounds;
+    const hl = query ? core.findHighlightRects(page, query) : [];
+    let regions = [];
+    try { regions = core.findRegions(page); } catch (e) { regions = []; }
+    const res = { bounds, clip, hl, regions };
+    if (d.kind === "hwp") { res.svg = d.svgs[pi]; return res; }
+    const pix = renderPdf(d, pi, zoom);
+    const full = pixToRgba(pix);
+    const part = clipRgba(full, clip, zoom);
+    res.bitmap = await createImageBitmap(new ImageData(part.data, part.w, part.h));
+    res.transfer = [res.bitmap];
+    return res;
+  },
+
+  regionText({ id, pi, items }) {
+    const d = docs.get(id);
+    const page = getPage(d, pi);
+    return items.map(([rect, kind]) => core.regionText(page, rect, kind));
+  },
+
+  // 영역 이미지(PDF만, 한글은 화면 쪽에서 SVG로 그림)
+  async clipImage({ id, pi, clip, zoom }) {
+    const d = docs.get(id);
+    const pix = renderPdf(d, pi, zoom);
+    const part = clipRgba(pixToRgba(pix), clip, zoom);
+    return { blob: await rgbaToBlob(part, "image/png"), w: part.w, h: part.h };
+  },
+
+  // 쪽 전체 jpg (내보내기)
+  async exportJpg({ id, pi, zoom }) {
+    const d = docs.get(id);
+    if (d.kind === "hwp") return { svg: d.svgs[pi] };
+    const pix = renderPdf(d, pi, zoom);
+    return { blob: await pixToBlob(pix, "image/jpeg", 95) };
+  },
+};
+
+self.onmessage = async (e) => {
+  const { seq, cmd, arg } = e.data;
+  const post = (m) => self.postMessage(m);
+  try {
+    const result = await handlers[cmd](arg, post);
+    const transfer = result && result.transfer ? result.transfer : [];
+    if (result && result.transfer) delete result.transfer;
+    self.postMessage({ seq, ok: true, result }, transfer);
+  } catch (err) {
+    self.postMessage({ seq, ok: false, error: String((err && err.message) || err) });
+  }
+};
+
+</script>
+<script>
+(() => {
+  "use strict";
+  // ---------------------------------------------------------------- 설정 (exe와 같은 값)
+  const PREVIEW_DPI = 200, EXPORT_DPI = 200, CLIP_COPY_DPI = 200;
+  const ICON_W = 90, ICON_H = 120, THUMB_OVERSAMPLE = 3;
+  const UNCLASSIFIED = "미분류";
+  const BASE = /^https?:$/.test(location.protocol) ? new URL(".", location.href).href : "https://lovephj5864-ops.github.io/work-tools/";
+  const CFG = {
+    MUPDF_URL: "https://cdn.jsdelivr.net/npm/mupdf@1.28.6/dist/mupdf.js",
+    KORDOC_URL: BASE + "lib/kordoc-browser.js",
+  };
+  const core = UihoeCore(null); // normalize·search 만 화면 쪽에서 씀
+
+  const $ = (id) => document.getElementById(id);
+  const listEl = $("list"), listWrap = $("listWrap"), pv = $("pv"), ov = $("ov"), pvWrap = $("previewWrap"), pvMsg = $("pvMsg");
+
+  // ---------------------------------------------------------------- Worker
+  const wsrc = $("coreSrc").textContent + "\n" + $("workerSrc").textContent;
+  const worker = new Worker(URL.createObjectURL(new Blob([wsrc], { type: "text/javascript" })));
+  let seq = 0;
+  const pending = new Map();
+  const progressCb = new Map();
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.type === "progress") { const cb = progressCb.get(m.id); if (cb) cb(m.text); return; }
+    const p = pending.get(m.seq); if (!p) return;
+    pending.delete(m.seq);
+    m.ok ? p.res(m.result) : p.rej(new Error(m.error));
+  };
+  worker.onerror = (e) => setStatus("작업자 오류: " + (e.message || e), 8000);
+  const call = (cmd, arg, transfer) => new Promise((res, rej) => { const s = ++seq; pending.set(s, { res, rej }); worker.postMessage({ seq: s, cmd, arg }, transfer || []); });
+  const ready = call("init", CFG).catch((e) => { setStatus("PDF 엔진을 불러오지 못했습니다 (인터넷 연결 확인): " + e.message); throw e; });
+
+  // ---------------------------------------------------------------- 상태
+  const files = [];               // {id, name, size, mtime, kind, sizes, index}
+  let nextId = 1;
+  let index = [];                 // 불러온 파일 순서대로 합친 색인
+  let ambiguous = new Set();
+  const fileChecks = new Map();   // id → checkbox
+  const regionChecks = new Map(); // 지역 → checkbox
+  let results = [];               // 화면 목록 항목 [{e, name}]
+  let items = [];                 // DOM
+  let selected = new Set();       // results 번호
+  let cur = -1, anchor = -1;
+  const thumbCache = new Map();   // "id:pi" → objectURL
+  let statusTimer = null;
+
+  function setStatus(t, ms) {
+    $("status").textContent = t || "";
+    clearTimeout(statusTimer);
+    if (ms) statusTimer = setTimeout(() => { $("status").textContent = ""; }, ms);
+  }
+  function alertBox(msg) { $("dlgMsg").textContent = msg; $("dlg").showModal(); }
+  $("dlgOk").onclick = () => $("dlg").close();
+
+  // ---------------------------------------------------------------- 파일 추가/빼기
+  $("pick").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+  document.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); document.body.classList.add("drag"); } });
+  document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("drag"); });
+  document.addEventListener("drop", (e) => {
+    document.body.classList.remove("drag");
+    if (!e.dataTransfer.files.length) return;
+    e.preventDefault();
+    addFiles([...e.dataTransfer.files].filter((f) => /\.(pdf|hwpx?|HWPX?|PDF)$/i.test(f.name)));
+  });
+
+  let busy = false;
+  async function addFiles(list) {
+    if (!list.length) return;
+    if (busy) { setStatus("앞의 파일을 처리하는 중입니다. 끝난 뒤 다시 넣어 주세요.", 5000); return; }
+    busy = true;
+    const skipped = [];
+    let added = 0;
+    try {
+      await ready;
+      for (const f of list) {
+        if (files.some((x) => x.name === f.name && x.size === f.size && x.mtime === f.lastModified)) { skipped.push(f.name); continue; }
+        const id = nextId++;
+        setStatus(`${f.name} 처리 중...`);
+        progressCb.set(id, (t) => setStatus(`${f.name} ${t}`));
+        try {
+          const bytes = await f.arrayBuffer();
+          const r = await call("open", { id, name: f.name, bytes }, [bytes]);
+          files.push({ id, name: f.name, stem: f.name.replace(/\.[^.]+$/, ""), size: f.size, mtime: f.lastModified, kind: r.kind, sizes: r.sizes,
+            index: r.index.map((e) => ({ ...e, fileId: id, unit_key: id + ":" + e.unit })) });
+          added++;
+        } catch (err) {
+          alertBox(`파일 처리 실패\n${f.name}\n${err.message}`);
+        } finally { progressCb.delete(id); }
+      }
+    } catch (e) { /* ready 실패는 이미 표시 */ }
+    busy = false;
+    if (skipped.length) alertBox("아래 파일은 이미 불러와 있어 건너뛰었습니다.\n\n" + skipped.join("\n"));
+    if (added) onFilesChanged();
+    setStatus("완료", 3000);
+  }
+
+  $("btnRemove").onclick = (e) => {
+    if (!files.length) return;
+    const m = document.createElement("div");
+    m.className = "menu";
+    for (const f of files) {
+      const d = document.createElement("div"); d.textContent = f.name; d.title = f.name;
+      d.onclick = () => { m.remove(); removeFiles([f.id]); };
+      m.appendChild(d);
+    }
+    m.appendChild(document.createElement("hr"));
+    const all = document.createElement("div"); all.textContent = "전부 빼기"; all.onclick = () => { m.remove(); removeFiles(files.map((f) => f.id)); };
+    m.appendChild(all);
+    const r = e.currentTarget.getBoundingClientRect();
+    m.style.left = r.left + "px"; m.style.top = r.bottom + 2 + "px";
+    document.body.appendChild(m);
+    setTimeout(() => document.addEventListener("mousedown", function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener("mousedown", off); } }), 0);
+  };
+  function removeFiles(ids) {
+    for (const id of ids) {
+      const i = files.findIndex((f) => f.id === id);
+      if (i < 0) continue;
+      files.splice(i, 1);
+      call("close", { id });
+      for (const k of [...thumbCache.keys()]) if (k.startsWith(id + ":")) { URL.revokeObjectURL(thumbCache.get(k)); thumbCache.delete(k); }
+    }
+    onFilesChanged();
+  }
+
+  function onFilesChanged() {
+    index = files.flatMap((f) => f.index);
+    const by = new Map();
+    for (const e of index) { if (!by.has(e.prefix)) by.set(e.prefix, new Set()); by.get(e.prefix).add(e.fileId); }
+    ambiguous = new Set([...by].filter(([, s]) => s.size > 1).map(([p]) => p));
+    $("filesLabel").textContent = files.length ? `${files.length}개 파일 / ${index.length}페이지 로드됨` : "불러온 파일 없음";
+    $("filesLabel").title = files.map((f) => f.name).join("\n");
+    $("btnRemove").disabled = !files.length;
+    rebuildChecks($("fileFilters"), fileChecks, files.map((f) => f.id), (id) => files.find((f) => f.id === id).stem);
+    const regions = [...new Set(index.filter((e) => e.region).map((e) => e.region))].sort();
+    if (index.some((e) => !e.region)) regions.push(UNCLASSIFIED);
+    rebuildChecks($("regionFilters"), regionChecks, regions, (r) => r);
+    refreshView();
+  }
+  function rebuildChecks(box, map, keys, labelOf) {
+    const prev = new Map([...map].map(([k, cb]) => [k, cb.checked]));
+    for (const cb of map.values()) cb.parentElement.remove();
+    map.clear();
+    const before = box.querySelector(".hint");
+    for (const k of keys) {
+      const label = labelOf(k);
+      const l = document.createElement("label");
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = prev.has(k) ? prev.get(k) : true;
+      cb.onchange = refreshView;
+      l.title = label;
+      l.append(cb, label.length <= 30 ? label : label.slice(0, 28) + "…");
+      box.insertBefore(l, before);
+      map.set(k, cb);
+    }
+  }
+
+  // ---------------------------------------------------------------- 목록
+  $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") refreshView(); });
+  $("btnSearch").onclick = refreshView;
+  const query = () => $("q").value.trim();
+
+  function entryName(e) {
+    let n = `${e.prefix}_${String(e.page).padStart(2, "0")}`;
+    if (ambiguous.has(e.prefix)) n += "_" + files.find((f) => f.id === e.fileId).stem;
+    return n;
+  }
+
+  function refreshView() {
+    const q = query();
+    let entries = q ? core.search(index, q) : index.slice();
+    if (fileChecks.size) { const ok = new Set([...fileChecks].filter(([, cb]) => cb.checked).map(([k]) => k)); entries = entries.filter((e) => ok.has(e.fileId)); }
+    if (regionChecks.size) { const ok = new Set([...regionChecks].filter(([, cb]) => cb.checked).map(([k]) => k)); entries = entries.filter((e) => ok.has(e.region || UNCLASSIFIED)); }
+    populate(entries);
+    if (!index.length) setStatus("");
+    else if (q) setStatus(`매칭 페이지 ${entries.length}건`, 5000);
+    else setStatus(`전체 ${entries.length}페이지 표시 중`, 5000);
+  }
+
+  let thumbObserver = null;
+  function populate(entries) {
+    results = entries.map((e) => ({ e, name: entryName(e) }));
+    selected = new Set(); cur = -1; anchor = -1;
+    listEl.textContent = "";
+    if (thumbObserver) thumbObserver.disconnect();
+    thumbQueue.length = 0;
+    thumbObserver = new IntersectionObserver((ents) => {
+      for (const en of ents) if (en.isIntersecting) { const i = +en.target.dataset.i; thumbObserver.unobserve(en.target); queueThumb(i); }
+    }, { root: listWrap, rootMargin: "300px" });
+    const frag = document.createDocumentFragment();
+    items = results.map((r, i) => {
+      const d = document.createElement("div");
+      d.className = "item"; d.dataset.i = i; d.draggable = true; d.title = r.name;
+      const ic = document.createElement("div"); ic.className = "ic";
+      const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = r.name;
+      d.append(ic, nm);
+      const url = thumbCache.get(r.e.fileId + ":" + r.e.page_index);
+      if (url) { const img = new Image(); img.src = url; ic.appendChild(img); } else thumbObserver.observe(d);
+      frag.appendChild(d);
+      return d;
+    });
+    listEl.appendChild(frag);
+    clearPreview(entries.length ? "페이지를 선택하세요" : (index.length ? "" : null));
+    $("btnSave").disabled = true;
+    thumbTotal = 0; thumbDone = 0;
+  }
+
+  // 썸네일: 보이는 것부터 조금씩
+  const thumbQueue = [];
+  let thumbRunning = false, thumbTotal = 0, thumbDone = 0;
+  function queueThumb(i) { thumbQueue.push(i); thumbTotal++; if (!thumbRunning) runThumbs(); }
+  async function runThumbs() {
+    thumbRunning = true;
+    const myResults = results;
+    while (thumbQueue.length) {
+      const i = thumbQueue.shift();
+      if (myResults !== results) break;
+      const r = results[i];
+      const key = r.e.fileId + ":" + r.e.page_index;
+      try {
+        let url = thumbCache.get(key);
+        if (!url) {
+          const dpr = window.devicePixelRatio || 1;
+          const t = await call("thumb", { id: r.e.fileId, pi: r.e.page_index, w: ICON_W * dpr * THUMB_OVERSAMPLE, h: ICON_H * dpr * THUMB_OVERSAMPLE });
+          const blob = t.blob || await svgToJpeg(t.svg, ICON_W * dpr * THUMB_OVERSAMPLE, ICON_H * dpr * THUMB_OVERSAMPLE);
+          url = URL.createObjectURL(blob);
+          thumbCache.set(key, url);
+        }
+        if (myResults !== results) break;
+        const ic = items[i].firstChild;
+        if (!ic.firstChild) { const img = new Image(); img.src = url; ic.appendChild(img); }
+      } catch (e) { /* 한 쪽 실패로 목록이 멈추지 않게 */ }
+      thumbDone++;
+      if (thumbQueue.length) $("prog").textContent = `썸네일 불러오는 중... (${thumbDone}/${thumbTotal})`;
+    }
+    $("prog").textContent = "";
+    thumbRunning = false;
+    if (thumbQueue.length) runThumbs();
+  }
+
+  // 한글 쪽(SVG) → 그림
+  function svgImage(svg) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); res(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("쪽 그림을 만들지 못했습니다")); };
+      img.src = url;
+    });
+  }
+  function pageSizeOf(e) { return files.find((f) => f.id === e.fileId).sizes[e.page_index]; }
+  async function svgToCanvas(svg, pageW, pageH, zoom, clip) {
+    const img = await svgImage(svg);
+    clip = clip || [0, 0, pageW, pageH];
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round((clip[2] - clip[0]) * zoom)); c.height = Math.max(1, Math.round((clip[3] - clip[1]) * zoom));
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, -clip[0] * zoom, -clip[1] * zoom, pageW * zoom, pageH * zoom);
+    return c;
+  }
+  async function svgToJpeg(svg, w, h) {
+    const vb = /viewBox="([^"]+)"/.exec(svg)[1].split(/[\s,]+/).map(Number);
+    const zoom = Math.min(w / vb[2], h / vb[3]);
+    const c = await svgToCanvas(svg, vb[2], vb[3], zoom);
+    return new Promise((res) => c.toBlob(res, "image/jpeg", 0.85));
+  }
+
+  // ---------------------------------------------------------------- 선택·키보드
+  listEl.addEventListener("click", (ev) => {
+    const d = ev.target.closest(".item"); if (!d) return;
+    const i = +d.dataset.i;
+    if (ev.shiftKey && anchor >= 0) {
+      if (!ev.ctrlKey) selected.clear();
+      for (let k = Math.min(anchor, i); k <= Math.max(anchor, i); k++) selected.add(k);
+    } else if (ev.ctrlKey || ev.metaKey) {
+      selected.has(i) ? selected.delete(i) : selected.add(i); anchor = i;
+    } else { selected = new Set([i]); anchor = i; }
+    setCurrent(i, false);
+  });
+  listWrap.addEventListener("keydown", (ev) => {
+    if (!results.length) return;
+    const cols = Math.max(1, Math.floor((listEl.clientWidth - 8) / (items[0].offsetWidth + 8)));
+    let n = cur < 0 ? 0 : cur;
+    const k = ev.key;
+    if (k === "ArrowRight") n++; else if (k === "ArrowLeft") n--; else if (k === "ArrowDown") n += cols; else if (k === "ArrowUp") n -= cols;
+    else if (k === "Home") n = 0; else if (k === "End") n = results.length - 1;
+    else if (k === "PageDown") n += cols * 3; else if (k === "PageUp") n -= cols * 3;
+    else if ((ev.ctrlKey || ev.metaKey) && k.toLowerCase() === "a") { ev.preventDefault(); selected = new Set(results.map((_, i) => i)); paintSel(); return; }
+    else return;
+    ev.preventDefault();
+    n = Math.max(0, Math.min(results.length - 1, n));
+    if (ev.shiftKey) { if (anchor < 0) anchor = cur < 0 ? 0 : cur; selected.clear(); for (let x = Math.min(anchor, n); x <= Math.max(anchor, n); x++) selected.add(x); }
+    else { selected = new Set([n]); anchor = n; }
+    setCurrent(n, true);
+  });
+  function paintSel() {
+    items.forEach((d, i) => { d.classList.toggle("sel", selected.has(i)); d.classList.toggle("cur", i === cur); });
+    $("btnSave").disabled = !selected.size;
+  }
+  function setCurrent(i, scroll) {
+    const changed = i !== cur;
+    cur = i;
+    paintSel();
+    if (scroll) items[i].scrollIntoView({ block: "nearest" });
+    if (changed) showPreview();
+  }
+  function stepPage(dir) {
+    if (!results.length) return;
+    let n = (cur >= 0 ? cur : 0) + dir;
+    n = Math.max(0, Math.min(results.length - 1, n));
+    if (n === cur) return;
+    selected = new Set([n]); anchor = n;
+    setCurrent(n, true);
+  }
+
+  // ---------------------------------------------------------------- 미리보기
+  let pvState = null; // {e, src(canvas|bitmap), clip, zoom, regions, kind}
+  let pvToken = 0;
+  $("crop").onchange = () => { if (cur >= 0) showPreview(); };
+  function clearPreview(msg) {
+    pvState = null; hover = null; drag = null;
+    pv.width = pv.height = 0; ov.width = ov.height = 0;
+    pvMsg.style.display = msg === "" ? "none" : "flex";
+    if (msg) pvMsg.textContent = msg;
+    else if (msg === null) pvMsg.innerHTML = "PDF · HWPX · HWP 파일을 이 창에 끌어다 놓거나 [파일 추가]를 누르세요.<br>파일은 이 PC 안에서만 읽습니다. (서버로 올라가지 않습니다)";
+  }
+  async function showPreview() {
+    const r = results[cur]; if (!r) return;
+    const token = ++pvToken;
+    const e = r.e, zoom = PREVIEW_DPI / 72, q = query();
+    try {
+      const res = await call("preview", { id: e.fileId, pi: e.page_index, zoom, crop: $("crop").checked, query: q });
+      if (token !== pvToken) return;
+      let src;
+      if (res.svg) { const [w, h] = pageSizeOf(e); src = await svgToCanvas(res.svg, w, h, zoom, res.clip); }
+      else { src = document.createElement("canvas"); src.width = res.bitmap.width; src.height = res.bitmap.height; src.getContext("2d").drawImage(res.bitmap, 0, 0); res.bitmap.close(); }
+      if (token !== pvToken) return;
+      if (res.hl.length) {
+        const g = src.getContext("2d");
+        g.fillStyle = "rgba(255,255,0,0.353)"; g.strokeStyle = "rgba(255,180,0,0.784)"; g.lineWidth = 2;
+        for (const h of res.hl) {
+          const x = Math.trunc((h[0] - res.clip[0]) * zoom), y = Math.trunc((h[1] - res.clip[1]) * zoom);
+          const w = Math.trunc((h[2] - h[0]) * zoom), hh = Math.trunc((h[3] - h[1]) * zoom);
+          g.fillRect(x, y, w, hh); g.strokeRect(x, y, w, hh);
+        }
+      }
+      pvState = { e, src, clip: res.clip, zoom, regions: res.regions, bounds: res.bounds, kind: res.svg ? "hwp" : "pdf", svg: res.svg };
+      hover = null; drag = null;
+      pvMsg.style.display = "none";
+      drawPreview();
+    } catch (err) {
+      if (token === pvToken) clearPreview("미리보기 실패: " + err.message);
+    }
+  }
+  let geo = null; // {ox, oy, s}
+  function drawPreview() {
+    const W = pvWrap.clientWidth, H = pvWrap.clientHeight, dpr = window.devicePixelRatio || 1;
+    for (const c of [pv, ov]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + "px"; c.style.height = H + "px"; }
+    if (!pvState) return;
+    const sw = pvState.src.width, sh = pvState.src.height;
+    const s = Math.min(W / sw, H / sh);
+    const dw = sw * s, dh = sh * s, ox = (W - dw) / 2, oy = (H - dh) / 2;
+    geo = { ox, oy, s };
+    const g = pv.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+    g.drawImage(pvState.src, ox, oy, dw, dh);
+    drawOverlay();
+  }
+  new ResizeObserver(() => drawPreview()).observe(pvWrap);
+
+  // 화면 ↔ 쪽 좌표
+  const toPdf = (x, y) => [pvState.clip[0] + (x - geo.ox) / geo.s / pvState.zoom, pvState.clip[1] + (y - geo.oy) / geo.s / pvState.zoom];
+  const toScreen = (r) => { const k = geo.s * pvState.zoom; return [geo.ox + (r[0] - pvState.clip[0]) * k, geo.oy + (r[1] - pvState.clip[1]) * k, (r[2] - r[0]) * k, (r[3] - r[1]) * k]; };
+  const rW = (r) => Math.max(0, r[2] - r[0]), rH = (r) => Math.max(0, r[3] - r[1]);
+  const isEmpty = (r) => r[0] >= r[2] || r[1] >= r[3];
+  const rIntersects = (a, b) => !isEmpty(a) && !isEmpty(b) && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  const rContains = (a, b) => a[0] <= b[0] && b[0] <= b[2] && b[2] <= a[2] && a[1] <= b[1] && b[1] <= b[3] && b[3] <= a[3];
+  const ptIn = (r, x, y) => x >= r[0] && x < r[2] && y >= r[1] && y < r[3];
+
+  let hover = null, drag = null; // drag {px,py,button,rect,sel}
+  function pickRegion(x, y) {
+    if (!pvState || !geo) return null;
+    const [px, py] = toPdf(x, y);
+    const hits = pvState.regions.filter(([r]) => ptIn([r[0] - 3, r[1] - 3, r[2] + 3, r[3] + 3], px, py));
+    if (!hits.length) return null;
+    return hits.reduce((a, b) => (rW(b[0]) * rH(b[0]) < rW(a[0]) * rH(a[0]) ? b : a));
+  }
+  function selectIn(dr) {
+    const R = pvState.regions;
+    const boxes = R.filter(([r, k]) => k === "box" && rIntersects(r, dr) && !rContains(r, dr));
+    const paras = R.filter(([r, k]) => k === "para" && rIntersects(r, dr) && !boxes.some(([b]) => rContains(b, r)));
+    let chosen = boxes.concat(paras);
+    if (!chosen.length) {
+      const inner = R.filter(([r, k]) => k === "box" && rContains(r, dr));
+      if (inner.length) chosen = [inner.reduce((a, b) => (rW(b[0]) * rH(b[0]) < rW(a[0]) * rH(a[0]) ? b : a))];
+    }
+    const pyRound = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1); };
+    chosen.sort((a, b) => pyRound(a[0][1]) - pyRound(b[0][1]) || a[0][0] - b[0][0]);
+    return chosen;
+  }
+  function drawOverlay() {
+    const dpr = window.devicePixelRatio || 1;
+    const g = ov.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, ov.width, ov.height);
+    if (!pvState || !geo) return;
+    const targets = drag && drag.rect ? drag.sel : (hover ? [hover] : []);
+    g.strokeStyle = "rgb(230,30,30)"; g.lineWidth = 2; g.fillStyle = "rgba(230,30,30,0.1)";
+    for (const [r] of targets) { const [x, y, w, h] = toScreen(r); g.fillRect(x - 3, y - 3, w + 6, h + 6); g.strokeRect(x - 3, y - 3, w + 6, h + 6); }
+    if (drag && drag.rect) {
+      const [x, y, w, h] = toScreen(drag.rect);
+      g.setLineDash([4, 3]); g.strokeStyle = "rgb(40,110,255)"; g.lineWidth = 1; g.fillStyle = "rgba(40,110,255,0.08)";
+      g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h); g.setLineDash([]);
+    }
+  }
+  const pos = (ev) => { const b = ov.getBoundingClientRect(); return [ev.clientX - b.left, ev.clientY - b.top]; };
+  ov.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  ov.addEventListener("mousedown", (ev) => {
+    if ((ev.button !== 0 && ev.button !== 2) || !pvState) return;
+    ev.preventDefault();
+    const [x, y] = pos(ev);
+    drag = { px: x, py: y, button: ev.button, rect: null, sel: [] };
+  });
+  window.addEventListener("mousemove", (ev) => {
+    if (!pvState) return;
+    const [x, y] = pos(ev);
+    if (drag) {
+      if (drag.rect || Math.abs(x - drag.px) + Math.abs(y - drag.py) >= 5) {
+        const a = toPdf(drag.px, drag.py), b = toPdf(x, y);
+        drag.rect = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
+        drag.sel = selectIn(drag.rect); hover = null; drawOverlay();
+      }
+      return;
+    }
+    if (ev.target !== ov) { if (hover) { hover = null; drawOverlay(); ov.style.cursor = ""; } return; }
+    const h = pickRegion(x, y);
+    if (h !== hover) { hover = h; ov.style.cursor = h ? "pointer" : ""; drawOverlay(); }
+  });
+  window.addEventListener("mouseup", (ev) => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    const chosen = d.rect ? d.sel.slice() : (hover ? [hover] : []);
+    drawOverlay();
+    if (chosen.length) copyRegions(chosen, d.button === 2);
+  });
+  ov.addEventListener("wheel", (ev) => { if (!ev.deltaY) return; ev.preventDefault(); stepPage(ev.deltaY > 0 ? 1 : -1); }, { passive: false });
+
+  async function copyRegions(chosen, asText) {
+    if (!pvState) return;
+    const st = pvState, e = st.e;
+    const note = chosen.length > 1 ? `${chosen.length}개 영역 ` : "";
+    try {
+      if (asText) {
+        const boxes = st.regions.filter(([, k]) => k === "box").map(([r]) => r);
+        const its = chosen.map(([r, k]) => [r, k === "para" && boxes.some((b) => rContains(b, r)) ? "box" : k]);
+        const parts = await call("regionText", { id: e.fileId, pi: e.page_index, items: its });
+        let text = "", prev = null, noText = 0;
+        its.forEach(([rect], i) => {
+          const part = parts[i];
+          if (!part) { noText++; return; }
+          if (prev) { const overlap = Math.min(prev[3], rect[3]) - Math.max(prev[1], rect[1]); text += overlap > 0.5 * Math.min(rH(prev), rH(rect)) ? "\t" : "\n"; }
+          text += part; prev = rect;
+        });
+        if (!text) { setStatus("이 부분은 글자가 그림으로 그려져 있어 글자로 복사할 수 없습니다 - 왼쪽 버튼(이미지 복사)을 쓰세요", 6000); return; }
+        await navigator.clipboard.writeText(text);
+        const p = text.replace(/\n/g, " ");
+        setStatus(`${note}텍스트 복사됨 (${Array.from(text).length}자): ${p.slice(0, 40)}${p.length > 40 ? "…" : ""}${noText ? ` ※ ${noText}곳은 그림으로 된 글자라 빠짐` : ""}`, 6000);
+      } else {
+        let r = chosen[0][0].slice();
+        for (const [x] of chosen.slice(1)) r = [Math.min(r[0], x[0]), Math.min(r[1], x[1]), Math.max(r[2], x[2]), Math.max(r[3], x[3])];
+        const b = st.bounds, pad = 4;
+        const clip = [Math.max(r[0] - pad, b[0]), Math.max(r[1] - pad, b[1]), Math.min(r[2] + pad, b[2]), Math.min(r[3] + pad, b[3])];
+        const zoom = CLIP_COPY_DPI / 72;
+        let blob, w, h;
+        if (st.kind === "hwp") {
+          const [pw, ph] = pageSizeOf(e);
+          const c = await svgToCanvas(st.svg, pw, ph, zoom, clip);
+          w = c.width; h = c.height;
+          blob = await new Promise((res) => c.toBlob(res, "image/png"));
+        } else ({ blob, w, h } = await call("clipImage", { id: e.fileId, pi: e.page_index, clip, zoom }));
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        setStatus(`${note}이미지 복사됨 (${w}×${h}) - Ctrl+V로 붙여넣기 / 글자로 복사하려면 오른쪽 버튼`, 5000);
+      }
+    } catch (err) {
+      setStatus("복사 실패: " + err.message + " (창을 한 번 클릭한 뒤 다시 해 보세요)", 6000);
+    }
+  }
+
+  // ---------------------------------------------------------------- jpg 내보내기 (드래그 / 버튼)
+  function exportTargets(fromIdx) {
+    const units = new Set([...fromIdx].map((i) => results[i].e.unit_key));
+    const seen = new Set(), out = [];
+    results.forEach((r) => {
+      if (!units.has(r.e.unit_key)) return;
+      const k = r.e.fileId + ":" + r.e.page_index;
+      if (seen.has(k)) return;
+      seen.add(k); out.push(r);
+    });
+    return out;
+  }
+  const safeName = (n) => n.replace(/[\\/:*?"<>|]/g, "_");
+  async function exportJpg(r) {
+    const zoom = EXPORT_DPI / 72;
+    const t = await call("exportJpg", { id: r.e.fileId, pi: r.e.page_index, zoom });
+    if (t.blob) return t.blob;
+    const [w, h] = pageSizeOf(r.e);
+    const c = await svgToCanvas(t.svg, w, h, zoom);
+    return new Promise((res) => c.toBlob(res, "image/jpeg", 0.95));
+  }
+  // 끌어다 놓기: 브라우저는 파일 하나만 끌어낼 수 있어, 미리 만들어 둔 jpg를 넘긴다
+  const dragReady = new Map(); // unit 묶음 키 → [{name,url}]
+  async function prepareDrag(idxSet) {
+    const t = exportTargets(idxSet);
+    const key = t.map((r) => r.e.fileId + ":" + r.e.page_index).join("|");
+    if (dragReady.has(key)) return dragReady.get(key);
+    const out = [];
+    for (const r of t.slice(0, 1)) out.push({ name: safeName(r.name) + ".jpg", url: URL.createObjectURL(await exportJpg(r)) });
+    const v = { files: out, total: t.length };
+    dragReady.set(key, v);
+    if (dragReady.size > 30) { const k = dragReady.keys().next().value; dragReady.get(k).files.forEach((f) => URL.revokeObjectURL(f.url)); dragReady.delete(k); }
+    return v;
+  }
+  listEl.addEventListener("mousedown", (ev) => {
+    const d = ev.target.closest(".item"); if (!d) return;
+    const i = +d.dataset.i;
+    const set = selected.has(i) ? new Set(selected) : new Set([i]);
+    prepareDrag(set).catch(() => {});
+  });
+  listEl.addEventListener("dragstart", (ev) => {
+    const d = ev.target.closest(".item"); if (!d) return;
+    const i = +d.dataset.i;
+    const set = selected.has(i) ? new Set(selected) : new Set([i]);
+    const t = exportTargets(set);
+    const key = t.map((r) => r.e.fileId + ":" + r.e.page_index).join("|");
+    const v = dragReady.get(key);
+    if (v && v.total === 1 && v.files.length) {
+      ev.dataTransfer.setData("DownloadURL", `image/jpeg:${v.files[0].name}:${v.files[0].url}`);
+      ev.dataTransfer.effectAllowed = "copy";
+      setStatus(`${v.files[0].name} 내보내는 중 - 놓은 곳에 저장됩니다`, 4000);
+    } else if (t.length > 1) {
+      ev.preventDefault();
+      saveUnits(set);
+    } else {
+      ev.preventDefault();
+      setStatus("jpg를 만드는 중입니다. 잠시 뒤 다시 끌어 주세요.", 3000);
+    }
+  });
+  $("btnSave").onclick = () => saveUnits(new Set(selected));
+  let saveDir = null;
+  async function saveUnits(set) {
+    const t = exportTargets(set);
+    if (!t.length) return;
+    try {
+      if (window.showDirectoryPicker) {
+        try { saveDir = await window.showDirectoryPicker({ id: "uihoe-jpg", mode: "readwrite", startIn: saveDir || "desktop" }); }
+        catch (e) { if (e.name === "AbortError") return; throw e; }
+        let n = 0;
+        for (const r of t) {
+          setStatus(`jpg 저장 중... (${n + 1}/${t.length})`);
+          const blob = await exportJpg(r);
+          const fh = await saveDir.getFileHandle(safeName(r.name) + ".jpg", { create: true });
+          const w = await fh.createWritable(); await w.write(blob); await w.close();
+          n++;
+        }
+        setStatus(`${n}개 쪽을 jpg로 저장했습니다 (폴더: ${saveDir.name})`, 6000);
+      } else {
+        for (const r of t) {
+          const blob = await exportJpg(r);
+          const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = safeName(r.name) + ".jpg"; a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+        }
+        setStatus(`${t.length}개 쪽을 다운로드 폴더에 저장했습니다`, 6000);
+      }
+    } catch (err) { alertBox("내보내기 실패\n" + err.message); }
+  }
+
+  // ---------------------------------------------------------------- 나누기 막대
+  (() => {
+    const sp = $("splitter"); let on = false;
+    sp.addEventListener("mousedown", (e) => { on = true; e.preventDefault(); });
+    window.addEventListener("mousemove", (e) => { if (!on) return; const left = listWrap.getBoundingClientRect().left; listWrap.style.flexBasis = Math.max(130, Math.min(window.innerWidth - 260, e.clientX - left)) + "px"; });
+    window.addEventListener("mouseup", () => { on = false; });
+  })();
+
+  window.__uihoe = { get preview() { return pvState; } }; // 점검용
+  clearPreview(null);
+  ready.then(() => setStatus("준비됨", 3000)).catch(() => {});
+})();
+</script>
+<script>
+(function () {
+  var APP_ID = '의회용웹', APP_VER = '1.0.0';
+  var URL = 'https://lovephj5864-ops.github.io/work-tools/version.json';
+  function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
+  function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
+  if (!window.fetch) return;
+  fetch(URL + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    var i = j[APP_ID]; if (!i || !newer(i.version, APP_VER)) return;
+    var bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#fff3bf;color:#222;border-bottom:2px solid #222;padding:8px 14px;font:14px "맑은 고딕",sans-serif;display:flex;gap:12px;align-items:center';
+    bar.innerHTML = '<b>새 버전이 있습니다</b><span>' + APP_VER + ' → ' + i.version + (i.notes ? ' · ' + String(i.notes).replace(/[<>&]/g, '') : '') + '</span>';
+    var a = document.createElement('a'); a.href = i.page || i.download; a.target = '_blank'; a.textContent = '최신판 열기/받기'; a.style.cssText = 'font-weight:bold;color:#1c4fd8';
+    var x = document.createElement('button'); x.textContent = '닫기'; x.style.cssText = 'margin-left:auto'; x.onclick = function () { bar.remove(); };
+    bar.appendChild(a); bar.appendChild(x); document.body.appendChild(bar);
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>
