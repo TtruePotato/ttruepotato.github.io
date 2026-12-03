@@ -1918,7 +1918,7 @@ document.addEventListener('DOMContentLoaded', init);
 <script>
 (function () {
   var APP_ID = '집행실적안내', APP_VER = '1.0.0';
-  var URL = 'https://lovephj5864-ops.github.io/work-tools/version.json';
+  var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
   if (!window.fetch) return;

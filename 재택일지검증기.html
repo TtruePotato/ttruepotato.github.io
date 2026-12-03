@@ -49,7 +49,7 @@
   <input type="file" id="pick" multiple accept=".pdf,.hwp,.hwpx" hidden>
   <button id="btnPw">🔑 OCR 비밀번호</button>
   <button id="btnCsv" disabled>⬇ 결과 엑셀(CSV) 저장</button>
-  <a class="manual" href="https://lovephj5864-ops.github.io/work-tools/설명서/재택일지검증기.html" target="_blank">사용설명서</a>
+  <a class="manual" href="https://ttruepotato.github.io/설명서/재택일지검증기.html" target="_blank">사용설명서</a>
   <div id="status"></div>
 </header>
 <main>
@@ -321,7 +321,7 @@
   const C = window.JaetaekCore;
   const OCR_PROXY_URL = 'https://script.google.com/macros/s/AKfycbwLQS49Gs7q1H8ObkkbrcRtuWAht8zmh_rMjCrY-NXr9Na6nhzbCd_RWMZAPOcsZ9qA/exec';
   const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
-  const KORDOC_URL = (/^https?:$/.test(location.protocol) ? '' : 'https://lovephj5864-ops.github.io/work-tools/') + 'lib/kordoc-browser.js';
+  const KORDOC_URL = (/^https?:$/.test(location.protocol) ? '' : 'https://ttruepotato.github.io/') + 'lib/kordoc-browser.js';
   const LS_PW = 'jaetaek-ocr-pw', LS_KEY = 'jaetaek-vision-key';
   const COLS = ['순', '파일명', '소스', '이름', '순_내', '날짜', '표기요일', '계산요일', '시작', '종료', '계산시간(시간)', '결과', '사유'];
 
@@ -541,7 +541,7 @@
 <script>
 (function () {
   var APP_ID = '재택일지검증기웹', APP_VER = '1.0.0';
-  var URL = 'https://lovephj5864-ops.github.io/work-tools/version.json';
+  var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
   if (!window.fetch) return;

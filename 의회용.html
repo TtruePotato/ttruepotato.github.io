@@ -64,7 +64,7 @@
     <button id="btnSearch">검색</button>
     <label class="chk" title="미리보기에서 종이 여백·빈 공간을 잘라 내용만 크게 보여줍니다"><input type="checkbox" id="crop" checked> 여백 자르기</label>
     <button id="btnSave" disabled title="선택한 쪽이 속한 사업/질의의 모든 쪽을 jpg로 저장 (썸네일을 끌어다 놓는 것과 같음)">⬇ jpg 저장</button>
-    <a class="manual" href="https://lovephj5864-ops.github.io/work-tools/설명서/의회용.html" target="_blank">사용설명서</a>
+    <a class="manual" href="https://ttruepotato.github.io/설명서/의회용.html" target="_blank">사용설명서</a>
   </div>
   <div class="filters" id="fileFilters"><b>파일 필터:</b></div>
   <div class="filters" id="regionFilters"><b>지역 필터:</b><span class="hint">미리보기: 클릭·드래그=이미지 복사 · 오른쪽 버튼=글자 복사 · 썸네일을 끌어 바탕화면에 놓으면 jpg 저장</span></div>
@@ -990,7 +990,7 @@ self.onmessage = async (e) => {
   const PREVIEW_DPI = 200, EXPORT_DPI = 200, CLIP_COPY_DPI = 200;
   const ICON_W = 90, ICON_H = 120, THUMB_OVERSAMPLE = 3;
   const UNCLASSIFIED = "미분류";
-  const BASE = /^https?:$/.test(location.protocol) ? new URL(".", location.href).href : "https://lovephj5864-ops.github.io/work-tools/";
+  const BASE = /^https?:$/.test(location.protocol) ? new URL(".", location.href).href : "https://ttruepotato.github.io/";
   const CFG = {
     MUPDF_URL: "https://cdn.jsdelivr.net/npm/mupdf@1.28.6/dist/mupdf.js",
     KORDOC_URL: BASE + "lib/kordoc-browser.js",
@@ -1577,7 +1577,7 @@ self.onmessage = async (e) => {
 <script>
 (function () {
   var APP_ID = '의회용웹', APP_VER = '1.0.0';
-  var URL = 'https://lovephj5864-ops.github.io/work-tools/version.json';
+  var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
   if (!window.fetch) return;
