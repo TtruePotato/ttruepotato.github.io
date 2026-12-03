@@ -23,6 +23,8 @@
   select, input[type=text] { font: inherit; padding: 5px 8px; border: 3px solid var(--ink); border-radius: 4px; background: #fff; }
   #kw { width: 240px; font-weight: 800; }
   #kwTitle { padding: 3px 8px; font-size: 13px; }
+  #titleIn { width: 330px; font-weight: 800; }
+  .modeTag { background: var(--coral); color: #fff; font-weight: 800; padding: 2px 8px; border: 2px solid var(--ink); border-radius: 4px; }
   .lbl { font-weight: 800; white-space: nowrap; }
   .hint { color: #334155; font-size: 12.5px; }
   .spacer { flex: 1; }
@@ -70,7 +72,9 @@
   <h1>교육결과(증빙자료)</h1>
   <label class="btn primary" for="pickX">📁 1. 이수현황 엑셀 열기</label>
   <input type="file" id="pickX" accept=".xlsx,.xlsm" hidden>
+  <button class="b-coral" id="btnBuild">🆕 PDF로 새 명단 만들기</button>
   <button id="btnBlank">📄 빈 양식 받기</button>
+  <input type="text" id="titleIn" hidden autocomplete="off" title="제목(A2)" placeholder="제목(A2)">
   <span class="lbl" id="sheetLbl" hidden>시트:</span><select id="sheetSel" hidden></select>
   <span id="status">대기 중...</span>
   <span class="spacer"></span>
@@ -92,7 +96,7 @@
 <main>
   <div class="panel" id="gridWrap">
     <div class="ptitle"><span id="gridTitle">이수현황</span><small id="gridSub"></small></div>
-    <div class="empty" id="gridEmpty">① [1. 이수현황 엑셀 열기]로 이수현황 엑셀(.xlsx·.xlsm)을 여세요. 양식이 없으면 [빈 양식 받기].<br>② [2. 이수증 PDF 넣기]로 이수증 PDF를 고르세요(여러 개 한꺼번에, 엑셀보다 먼저 넣어도 됨).<br>③ 필터에 낱말을 쓰면 과정명에 그 낱말이 든 이수증만 들어갑니다. 비우면 모두 들어갑니다.<br>&nbsp;&nbsp;&nbsp;한 사람이 이수증 2건 이상이면 그 사람 아래에 행이 추가됩니다(초록 줄).<br>④ 표의 칸을 누르면 직접 고칠 수 있고(여러 칸 붙여넣기도 됨), 다 되면 [3. 결과 엑셀 저장].<br><br>파일을 이 창에 끌어다 놓아도 됩니다. 엑셀과 PDF는 이 PC 안에서만 읽고 어디에도 올리지 않습니다.</div>
+    <div class="empty" id="gridEmpty">① [1. 이수현황 엑셀 열기]로 이수현황 엑셀(.xlsx·.xlsm)을 여세요. 양식이 없으면 [빈 양식 받기].<br>② [2. 이수증 PDF 넣기]로 이수증 PDF를 고르세요(여러 개 한꺼번에, 엑셀보다 먼저 넣어도 됨).<br>③ 필터에 낱말을 쓰면 과정명에 그 낱말이 든 이수증만 들어갑니다. 비우면 모두 들어갑니다.<br>&nbsp;&nbsp;&nbsp;한 사람이 이수증 2건 이상이면 그 사람 아래에 행이 추가됩니다(초록 줄).<br>④ 표의 칸을 누르면 직접 고칠 수 있고(여러 칸 붙여넣기도 됨), 다 되면 [3. 결과 엑셀 저장].<br><br><b>명단이 없으면 [🆕 PDF로 새 명단 만들기]</b>: 내장 양식에 이수증 1건 = 1행으로 쌓아 명단을 만듭니다(근무기관 → 기관명, 연수종류 → 교육방법, 직위는 비워 둠). 모은 내용은 이 브라우저에 저장되어 다음에 열어도 이어집니다.<br><br>파일을 이 창에 끌어다 놓아도 됩니다. 엑셀과 PDF는 이 PC 안에서만 읽고 어디에도 올리지 않습니다.</div>
     <table id="grid" hidden><thead></thead><tbody></tbody></table>
     <button id="moreRows" hidden>＋ 빈 행 10개 더 보기</button>
     <datalist id="dlC"></datalist>
@@ -191,8 +195,10 @@
   function recordsA(lines, keyword) {
     const out = [];
     const ck = noSp(keyword);
+    let prevA = -1;
     for (let i = 0; i < lines.length; i++) {
       if (!likeBirth(noSp(vTrim(lines[i])))) continue;
+      const lo = prevA + 1; prevA = i;
       const next = findNextAnchor(lines, i + 1);
       const name = i - 1 >= 0 ? vTrim(lines[i - 1]) : "";
       const isuIdx = findLineByPattern(lines, i + 1, next, likeJeHo);
@@ -206,11 +212,60 @@
       }
       const end = extractTrainingEndDate(lines, i, next);
       out.push({
-        fmt: "A", name, course: parseCourseName(courseLine), ftext: block,
+        fmt: "A", name, course: parseCourseName(courseLine), ftext: block, extra: extraA(lines, lo, i, next, block),
         fill: { I: rawIsu, G: parseCourseName(courseLine), F: parseIsuNumber(rawIsu), J: end },
       });
     }
     return out;
+  }
+
+  // ---------------------------------------------------------------- 명단 만들기용 추가 정보 (웹판)
+  // 근무기관 "충청남도교육청 충청남도보령교육지원청 행정과" → 기관명 "보령교육지원청"
+  const INST_RE = /^(.*?(?:교육지원청|교육청|정보원|연수원|연구원|교육원|수련원|문화원|도서관|과학관|센터|초등학교|중학교|고등학교|학교|유치원))/;
+  function instOf(org) {
+    const toks = vTrim(String(org || "")).split(/\s+/).filter(Boolean);
+    if (!toks.length) return "";
+    if (toks.length > 1 && toks[0] === "충청남도교육청") toks.shift();
+    let n = toks[0];
+    if (/(과|국|부|팀|실|담당관)$/.test(n) && !INST_RE.test(n)) return "충청남도교육청"; // 본청 부서
+    n = n.replace(/^충청남도교육청(?=.)/, "").replace(/^충청남도(?=.)/, "");
+    const m = INST_RE.exec(n); // 줄바꿈으로 부서명이 붙어 버린 경우 기관명까지만
+    return m ? m[1] : n;
+  }
+  // 교육방법: 원격·집합·혼합
+  function methodOf(...texts) {
+    const t = noSp(texts.filter(Boolean).join(" "));
+    if (/혼합|블렌디드|블렌딩/.test(t)) return "혼합";
+    const w = /원격|온라인|사이버|이러닝|e-?러닝/i.test(t), j = /집합|대면/.test(t);
+    return w && j ? "혼합" : w ? "원격" : j ? "집합" : "";
+  }
+  function labelVal(line, label) {
+    const re = new RegExp("^" + [...label].map((c) => c + S + "*").join("") + ":" + S + "*(.*)$");
+    const m = re.exec(vTrim(line));
+    return m ? { v: vTrim(m[1]) } : null;
+  }
+  // 연수원형: 라벨(근무기관·직급·성명·생년월일·연수종류)이 먼저 나오고 값이 같은 순서로 이어진다
+  function extraA(lines, lo, i, next, block) {
+    let org = "", rank = "", kind = "", hours = "";
+    let lOrg = -1, lKind = -1, lRank = -1;
+    for (let k = lo; k < i; k++) {
+      if (labelVal(lines[k], "근무기관")) lOrg = k;
+      if (labelVal(lines[k], "직급")) lRank = k;
+      if (labelVal(lines[k], "연수종류")) lKind = k;
+    }
+    if (lOrg >= 0) org = labelVal(lines[lOrg], "근무기관").v;
+    if (lRank >= 0) rank = labelVal(lines[lRank], "직급").v;
+    if (lKind >= 0) kind = labelVal(lines[lKind], "연수종류").v;
+    const lastLbl = Math.max(lOrg, lRank, lKind);
+    if (!org && lOrg >= 0 && lastLbl >= 0) { // 값 덩어리: 라벨 다음 ~ (직급, 성명) 앞
+      let lastLabel = lastLbl;
+      for (let k = lastLbl + 1; k < i; k++) if (/^[^:]{1,12}:\s*$/.test(vTrim(lines[k]))) lastLabel = k;
+      org = lines.slice(lastLabel + 1, Math.max(lastLabel + 1, i - 2)).map(vTrim).join("");
+      if (!rank && i - 2 > lastLabel) rank = vTrim(lines[i - 2]);
+    }
+    if (!kind && lKind >= 0 && i + 1 <= next) { const t = vTrim(lines[i + 1]); if (!likeJeHo(noSp(t)) && !/:/.test(t)) kind = t; }
+    for (let k = i; k <= next; k++) if (noSp(lines[k]).includes("이수시간")) { const m = /:\s*(.*)$/.exec(lines[k]); if (m) hours = vTrim(m[1].replace(/\(.*$/, "")); break; }
+    return { org, inst: instOf(org), rank, method: methodOf(kind) || methodOf(block), hours };
   }
 
   // ---------------------------------------------------------------- 포맷 B
@@ -266,7 +321,8 @@
     const org = extractLabelValueB(lines, s, e, "소속");
     const fill = { I: isu, G: course, J: end };
     if (org !== "") fill.F = org;
-    out.push({ fmt: "B", name, course, ftext: course, fill });
+    const hrs = (() => { for (let k = s; k <= e; k++) { const m = /인정\s*시간\s*:\s*([^)]*)/.exec(lines[k]); if (m) return vTrim(m[1]); } return ""; })();
+    out.push({ fmt: "B", name, course, ftext: course, fill, extra: { org, inst: instOf(org), rank: extractLabelValueB(lines, s, e, "직급"), method: methodOf(course), hours: hrs } });
   }
   function recordsB(lines, keyword) {
     const out = [];
@@ -333,7 +389,7 @@
     return out.map((s) => s.replace(/\s+$/, "")).filter((s) => s.trim() !== "");
   }
 
-  const api = { vTrim, noSp, matchFilter, extractKeywordFromTitle, parseText, hasBirthDateAnchor, toLines, parseIsuNumber, parseCourseName, findName, itemsToLines };
+  const api = { vTrim, noSp, matchFilter, instOf, methodOf, extractKeywordFromTitle, parseText, hasBirthDateAnchor, toLines, parseIsuNumber, parseCourseName, findName, itemsToLines };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.EduCore = api;
 })(typeof self !== "undefined" ? self : this);
 
@@ -355,6 +411,9 @@
   let files = [];    // 읽은 PDF [{key, name, status:'ok'|'fail'|'notext'|'err', n, note}]
   let plan = { res: [], fills: new Map(), inserts: new Map(), by: new Map() };
   let lastFlash = null, dirty = false, seq = 0;
+  let mode = "fill";        // fill = 있는 명단에 채우기, build = PDF로 새 명단 만들기
+  const bman = new Map();   // 새 명단: 이수증 id → {열: 직접 고친 값}
+  const STORE = "edu-build-v1";
 
   function msg(t) { $("msgText").textContent = t; $("dlgMsg").showModal(); }
   $("msgOk").onclick = () => $("dlgMsg").close();
@@ -442,11 +501,16 @@
   async function openBook(file) {
     const ext = (file.name.split(".").pop() || "").toLowerCase();
     if (ext !== "xlsx" && ext !== "xlsm") return msg("엑셀(.xlsx·.xlsm) 파일만 열 수 있습니다.\n(.xls는 엑셀에서 '다른 이름으로 저장' → .xlsx로 바꿔 주세요)");
-    if (book && dirty && !confirm("저장하지 않은 내용이 있습니다. 새 엑셀을 열까요? (읽어 둔 PDF는 그대로 둡니다)")) return;
+    if (book && mode === "fill" && dirty && !confirm("저장하지 않은 내용이 있습니다. 새 엑셀을 열까요? (읽어 둔 PDF는 그대로 둡니다)")) return;
+    if (mode === "build") certs = []; files = files.filter(() => mode !== "build"); // 새 명단에 모은 이수증은 브라우저에 남겨 두고, 채우기는 새로 시작
+    await openBookData(file.name, await file.arrayBuffer(), "fill");
+  }
+  async function openBookData(fname, ab, newMode) {
+    const ext = (fname.split(".").pop() || "").toLowerCase();
     setStatus("엑셀 읽는 중...");
     try {
       await loadScript(JSZIP_URL);
-      const zip = await JSZip.loadAsync(await file.arrayBuffer());
+      const zip = await JSZip.loadAsync(ab);
       const root = await readRels(zip, "");
       let wbPath = null;
       for (const r of root.values()) if (/\/officeDocument$/.test(r.type)) wbPath = r.target;
@@ -467,13 +531,16 @@
       const view = kids(wbDoc, "workbookView")[0];
       const act = all[+(view && view.getAttribute("activeTab")) || 0];
       const activeIdx = Math.max(0, worksheets.findIndex((w) => act && w.path === act.path));
-      book = { name: file.name, ext, zip, worksheets, sst, activeIdx, wbPath, wbXml };
-      manual.clear(); dirty = false;
+      book = { name: fname, ext, zip, worksheets, sst, activeIdx, wbPath, wbXml };
+      manual.clear(); dirty = false; mode = newMode;
+      $("btnBuild").classList.toggle("b-coral", mode !== "build");
       // 제목(첫 시트 A2)에서 뽑은 낱말은 단추로만 제안 (필터를 비우면 모두 넣음)
       const title = C.vTrim(readSheet(worksheets[0]).cells.get("A2") || "");
       const guess = title ? C.vTrim(C.extractKeywordFromTitle(title)) : "";
       const kb = $("kwTitle");
-      kb.hidden = !guess || guess === title;
+      kb.hidden = !guess || guess === title || mode === "build";
+      $("titleIn").hidden = mode !== "build";
+      if (mode === "build" && !$("titleIn").value) $("titleIn").value = title;
       kb.textContent = `제목 낱말 넣기: ${guess}`;
       kb.title = `A2 제목: ${title}`;
       kb.onclick = () => { $("kw").value = guess; refresh(); };
@@ -493,6 +560,19 @@
     cur.view = Math.max(cur.dataRow, cur.lastRow, 4) + 5;
     refresh();
   }
+  // 내장 양식으로 새 명단 시작 (모은 내용은 브라우저 저장소에서 이어 받음)
+  async function enterBuild(restore) {
+    if (mode === "fill" && book && dirty && !confirm("지금 엑셀에 저장하지 않은 내용이 있습니다. 새 명단 만들기로 바꿀까요?")) return;
+    const st = restore || loadStore();
+    const carry = mode !== "build" ? certs : []; // 채우기에서 읽어 둔 PDF는 새 명단으로 가져간다
+    certs = st ? (st.certs || []) : []; files = []; bman.clear();
+    if (st) { for (const [k, v] of st.bman || []) bman.set(+k, v); $("kw").value = st.kw || ""; $("titleIn").value = st.title || ""; }
+    seq = certs.reduce((m, c) => Math.max(m, c.id), 0);
+    for (const c of carry) if (!certs.some((d) => d.name === c.name && d.fill.I === c.fill.I && d.fill.G === c.fill.G && d.fill.J === c.fill.J)) certs.push({ ...c, id: ++seq });
+    const bin = atob(BLANK_B64), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    await openBookData("교육결과(증빙자료)_명단.xlsx", u8.buffer, "build");
+  }
   $("sheetSel").onchange = (e) => selectSheet(+e.target.value);
 
   const curPath = () => book.worksheets[cur.idx].path;
@@ -500,7 +580,9 @@
   const hasManual = () => [...manual.values()].some((m) => m.size);
   const orig = (ref) => cur.cells.get(ref) ?? "";
   // 직접 고친 값 > PDF로 채운 값 > 원래 값
-  const shown = (ref) => { const m = manMap(); return m.has(ref) ? m.get(ref) : plan.fills.has(ref) ? plan.fills.get(ref) : orig(ref); };
+  const bGet = (ref) => { const p = splitRef(ref), c = plan.rowCert && plan.rowCert.get(p.row); const o = c && bman.get(c.id); return o && p.col in o ? o[p.col] : undefined; };
+  const isMan = (ref) => mode === "build" ? bGet(ref) !== undefined : manMap().has(ref);
+  const shown = (ref) => { if (mode === "build") { if (ref === "A2") return $("titleIn").value; const b = bGet(ref); if (b !== undefined) return b; } const m = manMap(); return m.has(ref) ? m.get(ref) : plan.fills.has(ref) ? plan.fills.get(ref) : orig(ref); };
   const shownBase = (ref) => { const m = manMap(); return m.has(ref) ? m.get(ref) : orig(ref); };
   // E열 마지막 '차 있는' 행 (매크로 Range.End(xlUp), 직접 고친 값 포함)
   function eLast() {
@@ -514,6 +596,7 @@
   // ---------------------------------------------------------------- 필터 → 어느 행에 넣을지 계산
   const dateKey = (c) => String(c.fill.J || "").replace(/\.$/, "");
   function computePlan() {
+    if (mode === "build") return computeBuild();
     const q = $("kw").value;
     const res = [], fills = new Map(), inserts = new Map(), by = new Map();
     const lastE = book && cur ? eLast() : 0;
@@ -542,8 +625,41 @@
     return { res, fills, inserts, by };
   }
 
+  // 새 명단: 필터에 맞는 이수증 1건 = 1행. 같은 사람(성명+기관)은 붙여서, 그 안에서는 이수일자 순
+  function computeBuild() {
+    const q = $("kw").value;
+    const res = [], fills = new Map(), rowCert = new Map();
+    const groups = new Map();
+    for (const c of certs) {
+      const x = { c, row: 0, kind: "" };
+      res.push(x);
+      if (!C.matchFilter(c.ftext, q)) { x.kind = "filter"; continue; }
+      const k = c.name + "|" + ((c.extra && c.extra.inst) || "");
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(x);
+    }
+    let r = 5;
+    for (const list of groups.values()) {
+      list.sort((a, b) => dateKey(a.c) < dateKey(b.c) ? -1 : dateKey(a.c) > dateKey(b.c) ? 1 : a.c.id - b.c.id);
+      for (const x of list) {
+        const c = x.c, e = c.extra || {};
+        x.kind = "row"; x.row = r; rowCert.set(r, c);
+        const v = { A: String(r - 4), B: e.inst || "", C: e.method || "원격", D: "", E: c.name, F: c.fill.F || "", G: c.fill.G || "", H: e.hours || "", I: c.fill.I || "", J: c.fill.J || "" };
+        for (const L of COLS) fills.set(L + r, v[L]);
+        r++;
+      }
+    }
+    return { res, fills, inserts: new Map(), by: new Map(), rowCert, nRows: r - 5 };
+  }
+  // 새 명단은 이 브라우저에 자동 저장 (다음에 열어도 이어서 모음)
+  function loadStore() { try { const j = JSON.parse(localStorage.getItem(STORE) || "null"); return j && Array.isArray(j.certs) ? j : null; } catch (e) { return null; } }
+  function saveStore() {
+    if (mode !== "build") return;
+    try { localStorage.setItem(STORE, JSON.stringify({ v: 1, certs, bman: [...bman], kw: $("kw").value, title: $("titleIn").value })); } catch (e) { setStatus("브라우저 저장 공간이 부족해 자동 저장을 못 했습니다", true); }
+  }
   function refresh() {
     plan = computePlan();
+    saveStore();
     render();
     renderLog();
   }
@@ -556,19 +672,22 @@
     $("btnSave").disabled = !book;
     $("btnUndo").disabled = !book || !hasManual();
     $("btnClearPdf").disabled = !certs.length && !files.length;
+    $("btnClearPdf").textContent = mode === "build" ? "🗑 명단 비우기" : "🗑 PDF 모두 빼기";
+    if (mode === "build" && cur) cur.view = Math.max(4 + plan.nRows, 5);
     if (!book || !cur) { g.hidden = true; $("moreRows").hidden = true; $("gridEmpty").hidden = false; $("gridTitle").textContent = "이수현황"; $("gridSub").textContent = ""; if (!book) setStatus(certs.length ? `이수증 ${certs.length}건을 읽어 두었습니다 — 이수현황 엑셀을 여세요` : "대기 중..."); return; }
-    $("gridEmpty").hidden = true; g.hidden = false; $("moreRows").hidden = false;
-    $("gridTitle").textContent = book.worksheets[cur.idx].name;
+    $("gridEmpty").hidden = true; g.hidden = false; $("moreRows").hidden = mode === "build";
+    $("gridTitle").innerHTML = (mode === "build" ? '<span class="modeTag">새 명단</span> ' : "") + esc(book.worksheets[cur.idx].name);
     const m = manMap();
     const nIn = plan.res.filter((x) => x.kind === "in").length, nAdd = plan.res.filter((x) => x.kind === "add").length;
-    $("gridSub").textContent = (nIn ? `· PDF 입력 ${nIn}명(노란 칸)` : "") + (nAdd ? ` · 추가 행 ${nAdd}개(초록 줄)` : "") + (m.size ? ` · 직접 고친 칸 ${m.size}개(주황 칸)` : "") + " · 칸을 누르면 고칠 수 있습니다";
+    if (mode === "build") $("gridSub").textContent = `· 이수증 ${plan.nRows}건 = ${plan.nRows}행 · 직위(D)는 비워 둠 · 칸을 누르면 고칠 수 있습니다 · 이 브라우저에 자동 저장`;
+    else $("gridSub").textContent = (nIn ? `· PDF 입력 ${nIn}명(노란 칸)` : "") + (nAdd ? ` · 추가 행 ${nAdd}개(초록 줄)` : "") + (m.size ? ` · 직접 고친 칸 ${m.size}개(주황 칸)` : "") + " · 칸을 누르면 고칠 수 있습니다";
     g.tHead.innerHTML = "<tr><th>행</th>" + COLS.map((L) => `<th title="${L}열">${esc(orig(L + "4") || L)}</th>`).join("") + "</tr>";
     let h = "";
     for (let r = 5; r <= cur.view; r++) {
       h += `<tr id="r${r}"><td class="rn">${r}</td>`;
       for (const L of COLS) {
         const ref = L + r, v = shown(ref);
-        const cls = m.has(ref) ? "man" : plan.fills.has(ref) && plan.fills.get(ref) !== orig(ref) ? "new" : "";
+        const cls = isMan(ref) ? "man" : plan.fills.has(ref) && plan.fills.get(ref) !== orig(ref) ? "new" : "";
         const tip = v + (cls ? ` (원래: ${orig(ref) || "빈칸"})` : "");
         h += `<td data-ref="${ref}"${cls ? ` class="${cls}"` : ""} title="${esc(tip)}">${esc(v)}</td>`;
       }
@@ -583,11 +702,12 @@
       });
     }
     g.tBodies[0].innerHTML = h;
+    if (mode === "build") { setStatus(plan.nRows ? `새 명단 ${plan.nRows}명분 — PDF를 더 넣으면 아래로 쌓입니다` : "새 명단 — [2. 이수증 PDF 넣기]로 이수증을 넣으세요"); return; }
     const L = eLast(), n = L >= 5 ? L - 4 : 0;
     setStatus(`${book.name} · ${book.worksheets[cur.idx].name} · 성명 칸 ${n}행` + (n ? ` (E5~E${L})` : " — 5행부터 E열(성명)이 비어 있습니다. 칸을 눌러 직접 넣어도 됩니다"), !n);
   }
-  const KIND = { in: (x) => `${x.row}행 입력`, add: (x) => `${x.row}행 아래 행 추가`, filter: () => "필터 제외", noname: () => "시트에서 이름을 찾지 못함", nosheet: () => "시트 5행 아래에 성명이 없음", wait: () => "엑셀을 열면 들어감" };
-  const KCLS = { in: "ok", add: "add", filter: "off", noname: "miss", nosheet: "miss", wait: "skip" };
+  const KIND = { row: (x) => `${x.row}행`, in: (x) => `${x.row}행 입력`, add: (x) => `${x.row}행 아래 행 추가`, filter: () => "필터 제외", noname: () => "시트에서 이름을 찾지 못함", nosheet: () => "시트 5행 아래에 성명이 없음", wait: () => "엑셀을 열면 들어감" };
+  const KCLS = { row: "ok", in: "ok", add: "add", filter: "off", noname: "miss", nosheet: "miss", wait: "skip" };
   function renderLog() {
     const tb = $("log").tBodies[0];
     let h = "";
@@ -595,6 +715,7 @@
     for (const f of files) if (f.status !== "ok") h += `<tr class="fail"><td>${esc(f.name)}</td><td></td><td></td><td>${esc(f.note)}</td></tr>`;
     tb.innerHTML = h;
     const cnt = (k) => plan.res.filter((x) => x.kind === k).length;
+    if (mode === "build") { $("logSub").textContent = `· 이수증 ${certs.length}건 · 명단 ${plan.nRows}행 · 필터 제외 ${cnt("filter")}`; return; }
     $("logSub").textContent = certs.length || files.length ? `· PDF ${files.length}개 · 이수증 ${certs.length}건 · 입력 ${cnt("in")} · 추가 행 ${cnt("add")} · 필터 제외 ${cnt("filter")} · 이름 없음 ${cnt("noname")}` : "";
   }
   $("log").addEventListener("click", (e) => {
@@ -618,6 +739,15 @@
   // ---------------------------------------------------------------- 칸 직접 고치기
   let editing = null;
   function setCell(ref, v) {
+    if (mode === "build") {
+      const p = splitRef(ref), c = plan.rowCert.get(p.row);
+      if (!c) return; // 새 명단은 이수증이 있는 행만
+      const o = bman.get(c.id) || {};
+      if (v === (plan.fills.get(ref) ?? "")) delete o[p.col]; else o[p.col] = v;
+      if (Object.keys(o).length) bman.set(c.id, o); else bman.delete(c.id);
+      dirty = true;
+      return;
+    }
     const m = manMap();
     const auto = plan.fills.has(ref) ? plan.fills.get(ref) : orig(ref);
     if (v === auto) m.delete(ref); else m.set(ref, v);
@@ -697,7 +827,7 @@
     list = list.filter((f) => /\.pdf$/i.test(f.name));
     if (!list.length) return;
     if (editing) finishEdit(true);
-    let added = 0, dup = 0;
+    let added = 0, dup = 0, dupCert = 0;
     const bad = [];
     for (let i = 0; i < list.length; i++) {
       const f = list[i], key = `${f.name}|${f.size}|${f.lastModified}`;
@@ -716,8 +846,13 @@
       try { recs = C.parseText(lines.join("\n"), ""); }
       catch (e) { info.status = "err"; info.note = "처리 중 오류: " + e.message; files.push(info); bad.push(`  - ${f.name} (처리 중 오류: ${e.message})`); continue; }
       if (!recs.length) { info.status = "err"; info.note = "성명을 찾지 못함 (이수증 양식이 아님)"; files.push(info); bad.push(`  - ${f.name} (성명을 찾지 못함)`); continue; }
-      for (const r of recs) certs.push({ id: ++seq, file: f.name, fmt: r.fmt, name: r.name, course: r.course, ftext: r.ftext, fill: r.fill });
-      info.n = recs.length; added += recs.length; files.push(info);
+      for (const r of recs) {
+        const same = certs.find((c) => c.name === r.name && c.fill.I === r.fill.I && c.fill.G === r.fill.G && c.fill.J === r.fill.J);
+        if (same) { dupCert++; continue; } // 같은 이수증을 또 넣은 경우
+        certs.push({ id: ++seq, file: f.name, fmt: r.fmt, name: r.name, course: r.course, ftext: r.ftext, fill: r.fill, extra: r.extra });
+        added++;
+      }
+      info.n = recs.length; files.push(info);
     }
     prog(1); setTimeout(() => prog(0), 1200);
     dirty = true;
@@ -725,7 +860,10 @@
     const cnt = (k) => plan.res.filter((x) => x.kind === k).length;
     let s = `이수증 ${added}건을 읽었습니다 (지금까지 모두 ${certs.length}건).`;
     if (dup) s += `\n(이미 넣은 PDF ${dup}개는 건너뜀)`;
-    if (book) {
+    if (dupCert) s += `\n(이미 있는 이수증 ${dupCert}건은 건너뜀)`;
+    if (mode === "build") {
+      s += `\n\n지금 필터 [${$("kw").value.trim() || "비어 있음 = 모두"}] 기준 명단: ${plan.nRows}행 (필터 제외 ${cnt("filter")}건)\n근무기관 → 기관명, 연수종류 → 교육방법(모르면 원격), 직위는 비워 두었습니다.`;
+    } else if (book) {
       s += `\n\n지금 필터 [${$("kw").value.trim() || "비어 있음 = 모두"}] 기준\n- 입력: ${cnt("in")}명` + (cnt("add") ? ` + 추가 행 ${cnt("add")}개 (같은 사람 2건 이상)` : "") +
         `\n- 필터 제외: ${cnt("filter")}건\n- 시트에서 이름을 찾지 못함: ${cnt("noname")}건`;
     } else s += "\n\n이수현황 엑셀을 열면 성명이 같은 행에 들어갑니다.";
@@ -850,6 +988,13 @@
   // 저장할 칸: (PDF 값·직접 고친 값) 중 원래와 다른 것
   function valuesFor(wsIdx) {
     const ws = book.worksheets[wsIdx];
+    if (mode === "build") {
+      const out = new Map();
+      if (wsIdx !== cur.idx) return out;
+      const refs = ["A2"]; for (let r = 5; r < 5 + plan.nRows; r++) for (const L of COLS) refs.push(L + r);
+      for (const ref of refs) { const v = shown(ref); if (v !== orig(ref)) out.set(ref, v); }
+      return out;
+    }
     const m = manual.get(ws.path) || new Map();
     const isCur = wsIdx === cur.idx;
     const cells = isCur ? cur.cells : readSheet(ws).cells;
@@ -893,23 +1038,32 @@
     $("btnSave").disabled = true;
     try {
       const blob = await buildBlob();
-      const r = await saveBlob(blob, book.name, "Excel", blob.type, book.ext);
+      const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+      const fname = mode === "build" ? `교육결과(증빙자료)_명단_${ymd}.xlsx` : book.name;
+      const r = await saveBlob(blob, fname, "Excel", blob.type, book.ext);
       if (r === null) return;
       dirty = false;
-      msg("저장했습니다." + (r ? `\n\n파일: ${r}` : `\n\n(다운로드 폴더: ${book.name})`) +
-        `\n\n- 바뀐 칸: ${nVals}개` + (nAdd ? `\n- 추가한 행: ${nAdd}개 (같은 사람 이수증 2건 이상 → 그 사람 바로 아래, 연번~성명 복사)` : "") +
-        "\n\n원래 파일의 서식·드롭다운·매크로 단추는 그대로 남아 있습니다.");
+      msg("저장했습니다." + (r ? `\n\n파일: ${r}` : `\n\n(다운로드 폴더: ${fname})`) +
+        (mode === "build" ? `\n\n- 명단 ${plan.nRows}행 (이 브라우저에는 계속 남아 있어 PDF를 더 모을 수 있습니다)` : `\n\n- 바뀐 칸: ${nVals}개`) + (nAdd ? `\n- 추가한 행: ${nAdd}개 (같은 사람 이수증 2건 이상 → 그 사람 바로 아래, 연번~성명 복사)` : "") +
+        (mode === "build" ? "\n\n직위(D열)는 비워 두었습니다. 엑셀에서 채우세요." : "\n\n원래 파일의 서식·드롭다운·매크로 단추는 그대로 남아 있습니다."));
     } catch (e) { msg("저장 중 오류:\n" + e.message); }
     finally { $("btnSave").disabled = !book; }
   };
   $("btnUndo").onclick = () => {
+    if (mode === "build") { if (!bman.size || !confirm("직접 고친 칸을 모두 PDF에서 읽은 값으로 되돌릴까요?")) return; bman.clear(); refresh(); return; }
     if (!hasManual() || !confirm("직접 고친 칸을 모두 원래대로 되돌릴까요? (PDF로 채운 내용은 그대로)")) return;
     manual.clear(); refresh();
   };
   $("btnClearPdf").onclick = () => {
+    if (mode === "build") {
+      if (!confirm(`모은 명단 ${certs.length}건을 모두 지우고 처음부터 다시 모을까요?\n(엑셀로 저장해 둔 파일은 그대로입니다)`)) return;
+      certs = []; files = []; bman.clear(); localStorage.removeItem(STORE); refresh(); return;
+    }
     if (!confirm("읽어 둔 이수증 PDF를 모두 뺄까요? (직접 고친 칸은 그대로)")) return;
     certs = []; files = []; refresh();
   };
+  $("btnBuild").onclick = () => { if (mode !== "build") enterBuild(); };
+  $("titleIn").oninput = () => { saveStore(); };
   $("btnBlank").onclick = async () => {
     const bin = atob(BLANK_B64), u8 = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -933,15 +1087,18 @@
     if (p.length) await addPdfs(p);
     if (!x && !p.length && fs.length) msg("이수현황 엑셀(.xlsx·.xlsm)이나 이수증 PDF를 놓아 주세요.");
   });
-  addEventListener("beforeunload", (e) => { if (book && dirty) { e.preventDefault(); e.returnValue = ""; } });
+  addEventListener("beforeunload", (e) => { if (book && dirty && mode === "fill") { e.preventDefault(); e.returnValue = ""; } });
 
-  window.__edu = { get book() { return book; }, get cur() { return cur; }, get plan() { return plan; }, get certs() { return certs; }, manual, buildBlob, makeShifter }; // 점검용
+  // 지난번에 모으던 새 명단이 있으면 이어서 연다
+  const prev = loadStore();
+  if (prev && prev.certs.length) enterBuild(prev).then(() => setStatus(`지난번에 모으던 새 명단 ${prev.certs.length}건을 불러왔습니다 — PDF를 더 넣으면 이어서 쌓입니다`));
+  window.__edu = { get book() { return book; }, get cur() { return cur; }, get plan() { return plan; }, get certs() { return certs; }, get mode() { return mode; }, bman, manual, buildBlob, makeShifter }; // 점검용
   refresh();
 })();
 </script>
 <script>
 (function () {
-  var APP_ID = '교육결과증빙', APP_VER = '1.0.3';
+  var APP_ID = '교육결과증빙', APP_VER = '1.0.4';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
