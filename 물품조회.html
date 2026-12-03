@@ -127,7 +127,9 @@
   const KEY_STORE = "mulpoom-api-key";
 
   const $ = (id) => document.getElementById(id);
-  let API_KEY = localStorage.getItem(KEY_STORE) || "";
+  // 붙여넣은 키 다듬기: 공백·따옴표, 그리고 .env에서 줄째 복사한 'API_KEY=' 같은 앞머리를 뗀다
+  const cleanKey = (s) => String(s || "").replace(/\s+/g, "").replace(/^["']+|["']+$/g, "").replace(/^(api_?key|service_?key|key)=/i, "").replace(/^["']+|["']+$/g, "");
+  let API_KEY = cleanKey(localStorage.getItem(KEY_STORE));
 
   let columns = [];        // 열 이름
   let rows = [];           // [{v:[엑셀 값], s:[파이썬 str() 값]}]
@@ -530,16 +532,20 @@
   }
   $("btnSettings").onclick = openSettings;
   $("keyClose").onclick = () => $("dlgSet").close();
+  function storeKey(k) { API_KEY = k; localStorage.setItem(KEY_STORE, k); imgUrlCache.clear(); viaRelay.clear(); photoErr.api = ""; $("keyState").textContent = "✅ 인증키 설정됨"; }
   $("keySave").onclick = () => {
-    const k = $("keyIn").value.replace(/\s+/g, "").replace(/^["']+|["']+$/g, "");
+    const k = cleanKey($("keyIn").value);
     if (!k) { localStorage.removeItem(KEY_STORE); API_KEY = ""; $("dlgSet").close(); imgUrlCache.clear(); return msg("저장된 키를 지웠습니다."); }
-    API_KEY = k; localStorage.setItem(KEY_STORE, k); imgUrlCache.clear(); photoErr.api = "";
+    storeKey(k);
     $("dlgSet").close(); msg("인증키를 저장했습니다.\n설정 창의 [🔌 연결 시험]으로 사진이 받아지는지 확인할 수 있습니다.");
     if (filtered.length) updatePageView();
   };
   // 연결 시험: 인증키 → 조달청 API → 사진(바로/중계) 순서로 어디서 막히는지 보여 준다
   $("keyTest").onclick = async () => {
     const out = $("testOut");
+    // 입력칸에 새 키를 붙여넣었으면 그 키를 저장하고 시험한다
+    const typed = cleanKey($("keyIn").value);
+    if (typed) { storeKey(typed); $("keyIn").value = ""; if (filtered.length) updatePageView(); }
     if (!API_KEY) { out.textContent = "⚠️ 저장된 인증키가 없습니다. 위에 붙여넣고 [💾 저장] 먼저 하세요."; return; }
     out.textContent = "시험 중...";
     const pid = filtered.length ? extractPrdctId(filtered[0]) : "22820391";
@@ -666,7 +672,7 @@
 </script>
 <script>
 (function () {
-  var APP_ID = '물품조회웹', APP_VER = '1.0.1';
+  var APP_ID = '물품조회웹', APP_VER = '1.0.2';
   var URL = 'https://lovephj5864-ops.github.io/work-tools/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
