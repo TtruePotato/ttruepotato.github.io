@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>물품조회</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --ink:#111; --yellow:#FFDE59; --mint:#A0E7E5; --blue:#2F6FE0; --coral:#FF6B6B; --paper:#FFFDF5; --purple:#6f42c1; --teal:#0f766e; --green:#28a745; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font: 14px/1.45 'Pretendard','맑은 고딕','Malgun Gothic',sans-serif; color: var(--ink); background: var(--paper); display: flex; flex-direction: column; }
+  header { padding: 10px 14px; border-bottom: 3px solid var(--ink); background: var(--yellow); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  h1 { margin: 0 8px 0 0; font-size: 20px; font-weight: 800; white-space: nowrap; }
+  button, .btn { font: inherit; font-weight: 800; cursor: pointer; border: 3px solid var(--ink); border-right-width: 5px; border-bottom-width: 5px; background: #fff; padding: 5px 12px; border-radius: 4px; white-space: nowrap; color: var(--ink); }
+  button:active, .btn:active { transform: translate(2px,2px); border-right-width: 3px; border-bottom-width: 3px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .primary { background: var(--blue); color: #fff; }
+  .b-purple { background: var(--purple); color: #fff; } .b-teal { background: var(--teal); color: #fff; } .b-green { background: var(--green); color: #fff; } .b-gray { background: #495057; color: #fff; }
+  #status { color: blue; font-weight: 700; white-space: nowrap; }
+  #status.err { color: #d00; }
+  #q { font: inherit; font-size: 15px; padding: 5px 10px; border: 3px solid var(--ink); border-radius: 4px; width: 240px; }
+  label.chk { display: inline-flex; gap: 4px; align-items: center; font-weight: 800; color: #d9534f; cursor: pointer; white-space: nowrap; }
+  .spacer { flex: 1; }
+  a.manual { font-weight: 800; color: var(--ink); white-space: nowrap; }
+  #detail { display: none; background: #f0ebfa; border-bottom: 3px solid var(--ink); padding: 10px 16px; }
+  #detail.open { display: block; }
+  #detail .r { display: flex; align-items: center; gap: 8px; margin: 4px 0; flex-wrap: wrap; }
+  #detail .r b { width: 90px; }
+  #detail input { font: inherit; width: 130px; padding: 4px 6px; border: 2px solid var(--ink); }
+  #detail .ex { color: #888; font-size: 12px; }
+  #activeCond { background: #e8d5f5; color: var(--purple); font-weight: 800; font-size: 13px; padding: 0 12px; min-height: 0; }
+  #activeCond:not(:empty) { padding: 3px 12px; }
+  #progWrap { height: 6px; background: #eee; } #prog { height: 100%; width: 0; background: var(--green); transition: width .2s; }
+  #gridWrap { flex: 1; min-height: 0; overflow: auto; margin: 8px; border: 3px solid var(--ink); border-right-width: 6px; border-bottom-width: 6px; background: #fff; }
+  table { border-collapse: collapse; table-layout: fixed; }
+  th { position: sticky; top: 0; z-index: 1; background: #d0e4f7; font-weight: 800; padding: 6px 4px; border: 1px solid #aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  td { height: 120px; border: 1px solid #aaa; padding: 2px 4px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+  td.ph { padding: 0; }
+  td.ph .box { width: 110px; height: 110px; margin: 0 auto; display: flex; align-items: center; justify-content: center; color: #666; font-size: 12px; background: #fff; }
+  td.ph img { max-width: 110px; max-height: 110px; }
+  tr.even td { background: #dce9f7; } tr.odd td { background: #fff; } tr.expired td { background: #fff3cd; }
+  tr.even td.ph .box { background: #fff; }
+  .empty { padding: 50px; text-align: center; color: #888; }
+  footer { display: flex; align-items: center; padding: 6px 20px; background: #f0f0f0; border-top: 3px solid var(--ink); }
+  footer button { width: 110px; }
+  #pageLbl { flex: 1; text-align: center; font-weight: 800; font-size: 15px; }
+  dialog { border: 3px solid var(--ink); border-right-width: 7px; border-bottom-width: 7px; padding: 16px 18px; width: min(500px, 94vw); }
+  dialog::backdrop { background: rgba(0,0,0,.3); }
+  dialog h3 { margin: 0 0 6px; }
+  dialog .hint { font-size: 12.5px; color: #64748b; }
+  dialog input[type=password] { width: 100%; font: inherit; padding: 6px 8px; border: 2px solid var(--ink); margin: 6px 0 2px; }
+  dialog .btns { display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
+  #colList { max-height: 50vh; overflow: auto; border: 2px solid var(--ink); padding: 6px 10px; margin: 8px 0; }
+  #colList label { display: block; padding: 2px 0; cursor: pointer; }
+  .guide { font-size: 13px; color: #334155; white-space: pre-line; margin: 6px 0; }
+  #msgText { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>물품조회</h1>
+  <label class="btn primary" for="pick">📁 1. 엑셀 DB 불러오기</label>
+  <input type="file" id="pick" accept=".xls,.xlsx" hidden>
+  <span id="status">대기 중...</span>
+  <b style="margin-left:12px">🔍 2. 검색어:</b>
+  <input id="q" type="search" autocomplete="off" placeholder="여러 단어 = 모두 포함, or = 하나라도">
+  <button class="primary" id="btnSearch">검색</button>
+  <label class="chk"><input type="checkbox" id="expired"> ⚠️ 내용연수 초과품만 보기</label>
+  <button class="b-purple" id="btnDetail">🔎 자세히 ▼</button>
+  <button class="b-teal" id="btnCols">📋 열 선택</button>
+  <span class="spacer"></span>
+  <button class="b-gray" id="btnSettings">⚙️ 설정</button>
+  <button class="b-green" id="btnExport">🖨️ 현재 결과 엑셀 출력</button>
+  <a class="manual" href="https://lovephj5864-ops.github.io/work-tools/설명서/물품조회.html" target="_blank">사용설명서</a>
+</header>
+<div id="detail">
+  <div class="r"><b>📅 취득일자</b>시작일 <input id="dFrom"> ~ 종료일 <input id="dTo"> <span class="ex">(예: 2020-01-01)</span></div>
+  <div class="r"><b>💰 취득금액</b>최소 (이상, 원) <input id="aMin"> ~ 최대 (이하, 원) <input id="aMax"> <span class="ex">(예: 1,000,000)</span></div>
+  <div class="r"><button class="b-purple" id="btnApply">✅ 적용</button><button id="btnReset">🔄 초기화</button></div>
+</div>
+<div id="activeCond"></div>
+<div id="progWrap"><div id="prog"></div></div>
+<div id="gridWrap"><div class="empty" id="empty">물품목록정보 엑셀(.xls·.xlsx)을 [엑셀 DB 불러오기]로 여세요. 이 창에 끌어다 놓아도 됩니다.<br>엑셀은 이 PC 안에서만 읽습니다. 사진은 조달청 물품목록정보서비스에서 받아 옵니다(⚙️ 설정에 인증키 필요).</div><table id="grid" hidden><thead><tr></tr></thead><tbody></tbody></table></div>
+<footer><button id="prev" disabled>◀ 이전</button><span id="pageLbl">0 / 0 페이지</span><button id="next" disabled>다음 ▶</button></footer>
+
+<dialog id="dlgCols">
+  <h3 style="color:var(--teal)">표시할 열을 선택하세요</h3>
+  <div class="hint">체크 해제해도 데이터는 삭제되지 않습니다.</div>
+  <div id="colList"></div>
+  <div class="btns" style="justify-content:space-between">
+    <span><button id="colAll">전체 선택</button> <button id="colNone">전체 해제</button> <button id="colDef">기본값으로</button></span>
+    <span><button class="b-teal" id="colOk">✅ 적용</button> <button id="colCancel">취소</button></span>
+  </div>
+</dialog>
+<dialog id="dlgSet">
+  <h3>조달청 물품목록정보서비스 인증키</h3>
+  <div class="hint">사진/상세정보 조회에 쓰이는 공공데이터포털 API 인증키입니다.<br>보안을 위해 현재 설정된 키는 화면에 표시되지 않습니다.<br>각자 발급받은 키를 넣어서 쓰세요 (다른 사람 키를 같이 쓰면 호출량 제한에 걸릴 수 있습니다).<br>키는 이 브라우저에만 저장됩니다.</div>
+  <div id="keyState" style="font-weight:800;color:var(--teal);margin-top:8px"></div>
+  <input type="password" id="keyIn" autocomplete="off">
+  <div class="hint">↑ 새로 발급받은 키를 여기에 붙여넣고 저장하세요. (비워두고 저장하면 저장된 키를 지웁니다)</div>
+  <div class="btns"><button class="b-teal" id="keySave">💾 저장</button><button id="keyClose">닫기</button></div>
+  <hr>
+  <b style="color:var(--teal)">📌 인증키 발급 방법</b>
+  <div class="guide">1. 공공데이터포털(data.go.kr) 접속 후 회원가입/로그인
+2. 아래 '조달청 물품목록정보서비스' 페이지에서 [활용신청]
+3. 승인 완료 후 마이페이지 > 데이터활용 > Open API에서
+   '일반 인증키(Encoding)' 복사
+4. 복사한 키를 위 입력창에 붙여넣고 저장
+   (승인은 보통 몇 분~1시간 내 자동 처리됩니다)</div>
+  <a class="btn primary" href="https://www.data.go.kr/data/15129417/openapi.do" target="_blank" style="text-decoration:none;display:inline-block">🔗 공공데이터포털에서 발급받기</a>
+</dialog>
+<dialog id="dlgMsg"><div id="msgText"></div><div class="btns"><button id="msgOk">확인</button></div></dialog>
+
+<script>
+(() => {
+  "use strict";
+  // ---------------------------------------------------------------- 설정 (exe와 같은 값)
+  const API_BASE_URL = "https://apis.data.go.kr/1230000/ao/ThngListInfoService02/getThngPrdnmLocplcAccotListInfoInfoPrdlstSearch02";
+  // 조달청 사진 서버는 해외 접속을 막고 사진 파일을 웹페이지에 직접 넘겨주지 않아, 엑셀에 넣을 사진은 서울 중계로 받는다
+  const IMG_RELAY = "https://temporary-swift-flint-wfopfl0-lau6ktwbh-anon-beta-lake.vercel.app/api/img?u=";
+  const XLSX_URL = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+  const EXCELJS_URL = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
+  const ITEMS_PER_PAGE = 30, MAX_WORKERS = 8;
+  const DEFAULT_VISIBLE_COLS = new Set(["G2B목록번호", "G2B목록명", "취득일자", "정리일자", "취득금액", "내용연수(취득)", "내용연수(변경)", "운용부서", "설치장소", "정보화기기구분", "비고"]);
+  const KEY_STORE = "mulpoom-api-key";
+
+  const $ = (id) => document.getElementById(id);
+  let API_KEY = localStorage.getItem(KEY_STORE) || "";
+
+  let columns = [];        // 열 이름
+  let rows = [];           // [{v:[엑셀 값], s:[파이썬 str() 값]}]
+  let filtered = [];
+  let visibleCols = new Set();
+  let colAcq = null, colLifeMod = null, colLifeOrg = null;
+  let detail = { from: null, to: null, min: null, max: null };
+  let page = 1, totalPages = 1;
+  let gen = 0;
+  const imgUrlCache = new Map(); // 물품번호 → 사진 주소 | null
+  const imgBytesCache = new Map();
+
+  function msg(t) { $("msgText").textContent = t; $("dlgMsg").showModal(); }
+  $("msgOk").onclick = () => $("dlgMsg").close();
+  function setStatus(t, err) { $("status").textContent = t; $("status").className = err ? "err" : ""; }
+  const loadScript = (() => { const m = new Map(); return (url) => { if (!m.has(url)) m.set(url, new Promise((res, rej) => { const s = document.createElement("script"); s.src = url; s.onload = res; s.onerror = () => { m.delete(url); rej(new Error("도구를 불러오지 못했습니다 (인터넷 연결 확인)")); }; document.head.appendChild(s); })); return m.get(url); }; })();
+
+  // ---------------------------------------------------------------- 파이썬(pandas) 흉내
+  // pandas.read_excel(header=3).fillna("") 후 str(값) 과 같은 글자를 만든다 (검색·내용연수 판정이 이 글자로 동작)
+  const pad = (n, w = 2) => String(n).padStart(w, "0");
+  function pyFloatStr(x) {
+    if (!isFinite(x)) return x > 0 ? "inf" : x < 0 ? "-inf" : "nan";
+    if (Number.isInteger(x) && Math.abs(x) < 1e16) return x.toFixed(1);
+    let s = String(x);
+    if (/e/.test(s)) s = s.replace(/e([+-])(\d)$/, "e$10$2");
+    return s;
+  }
+  const NA_VALUES = new Set(["", "#N/A", "#N/A N/A", "#NA", "-1.#IND", "-1.#QNAN", "-NaN", "-nan", "1.#IND", "1.#QNAN", "<NA>", "N/A", "NA", "NULL", "NaN", "None", "n/a", "nan", "null"]);
+  const tsStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  function buildTable(aoa) {
+    // 머리글: 4번째 줄(header=3). 뒤쪽 빈 줄은 버린다(pandas와 같음)
+    let last = aoa.length - 1;
+    while (last > 3 && (aoa[last] || []).every((v) => v === null || v === undefined || v === "")) last--;
+    const head = aoa[3] || [];
+    const body = aoa.slice(4, last + 1);
+    const width = Math.max(...[head, ...body].map((r) => { let n = (r || []).length; while (n > 0 && (r[n - 1] === null || r[n - 1] === undefined || r[n - 1] === "")) n--; return n; }), 0);
+    const names = [], seen = new Map();
+    for (let i = 0; i < width; i++) {
+      let h = head[i];
+      let n = h === null || h === undefined || h === "" ? `Unnamed: ${i}` : (h instanceof Date ? tsStr(h) : (typeof h === "number" ? (Number.isInteger(h) ? String(h) : pyFloatStr(h)) : String(h)));
+      if (seen.has(n)) { let k = seen.get(n); let nn; do { nn = `${n}.${k++}`; } while (seen.has(nn)); seen.set(n, k); n = nn; }
+      seen.set(n, seen.get(n) || 1); names.push(n);
+    }
+    // 열마다 pandas 자료형 판정 — pandas는 글자로 저장된 칸도 숫자처럼 보이면 숫자로 바꾸고,
+    // 빈 글자("")·"NA"·"null" 등은 빈칸으로 본다. 빈칸이 섞인 숫자 열은 실수(예: 20210528.0)가 된다.
+    const isNA = (v) => v === null || v === undefined || (typeof v === "string" && NA_VALUES.has(v));
+    const NUM_RE = /^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/, INT_RE = /^\s*[+-]?\d+\s*$/;
+    const kinds = names.map((_, c) => {
+      let any = false, intOnly = true, empty = 0, numeric = true, date = 0, nonDate = 0;
+      for (const r of body) {
+        const v = r ? r[c] : null;
+        if (isNA(v)) { empty++; continue; }
+        any = true;
+        if (v instanceof Date) { date++; numeric = false; continue; }
+        nonDate++;
+        if (typeof v === "number") { if (!Number.isInteger(v)) intOnly = false; }
+        else if (typeof v === "string" && NUM_RE.test(v)) { if (!INT_RE.test(v)) intOnly = false; }
+        else numeric = false;
+      }
+      if (!any) return "float"; // 전부 빈 열
+      if (date && !nonDate) return "date";
+      if (numeric) return intOnly && !empty ? "int" : "float";
+      return "object";
+    });
+    const strOf = (v, kind) => {
+      if (isNA(v)) return "";
+      if (v instanceof Date) return tsStr(v);
+      if (typeof v === "boolean") return v ? "True" : "False";
+      if (kind === "int") {
+        if (typeof v === "number") return String(v);
+        const t = v.trim(), neg = t.startsWith("-"), d = t.replace(/^[+-]/, "").replace(/^0+(?=\d)/, "");
+        return (neg && d !== "0" ? "-" : "") + d;
+      }
+      if (kind === "float") return pyFloatStr(typeof v === "number" ? v : parseFloat(v));
+      if (typeof v === "number") return Number.isInteger(v) ? String(v) : pyFloatStr(v);
+      return String(v);
+    };
+    return { names, rows: body.map((r) => { r = r || []; const s = names.map((_, c) => strOf(r[c], kinds[c])); return { s, joined: s.join(" ").toLowerCase() }; }) };
+  }
+
+  // ---------------------------------------------------------------- 엑셀 불러오기
+  $("pick").onchange = (e) => { if (e.target.files[0]) loadExcel(e.target.files[0]); e.target.value = ""; };
+  document.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); });
+  document.addEventListener("drop", (e) => { const f = [...e.dataTransfer.files].find((x) => /\.xlsx?$/i.test(x.name)); if (f) { e.preventDefault(); loadExcel(f); } });
+
+  async function loadExcel(file) {
+    try {
+      setStatus("데이터 로딩 중...", true);
+      await loadScript(XLSX_URL);
+      const wb = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true, dense: true });
+      const sheet = wb.SheetNames.find((s) => s.startsWith("물품목록정보"));
+      if (!sheet) throw new Error("'물품목록정보'로 시작하는 시트가 없습니다.");
+      const ws = wb.Sheets[sheet];
+      const ref = XLSX.utils.decode_range(ws["!ref"] || "A1:A1");
+      ref.s.r = 0; ref.s.c = 0; // pandas는 A1부터 센다
+      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, blankrows: true, range: ref });
+      const t = buildTable(aoa);
+      columns = t.names; rows = t.rows;
+      imgUrlCache.clear(); imgBytesCache.clear();
+      resolveColumns();
+      const matched = new Set(columns.filter((c) => DEFAULT_VISIBLE_COLS.has(c)));
+      visibleCols = matched.size ? matched : new Set();
+      filtered = rows.slice();
+      page = 1;
+      setupGridColumns();
+      updatePageView();
+      setStatus(`DB 로드 완료 (${rows.length}건)`);
+    } catch (err) {
+      msg("파일 로드 실패:\n" + err.message);
+      setStatus("로드 실패", true);
+    }
+  }
+  function resolveColumns() {
+    colAcq = colLifeMod = colLifeOrg = null;
+    columns.forEach((c, i) => {
+      if (c.includes("취득일자")) colAcq = i;
+      else if (c.includes("내용연수") && c.includes("변")) colLifeMod = i;
+      else if (c.includes("내용연수") && colLifeOrg === null) colLifeOrg = i;
+    });
+  }
+
+  // ---------------------------------------------------------------- 검색
+  $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") searchData(); });
+  $("btnSearch").onclick = searchData;
+  $("expired").onchange = searchData;
+  const isDigits = (s) => s.length > 0 && /^[0-9]+$/.test(s); // 파이썬 isdigit (흔한 경우)
+  const ymd = (s) => s.replaceAll("-", "").replaceAll(".", "").replaceAll(" ", "").trim();
+  // 파이썬 datetime(y, m, d) 처럼: 없는 날짜면 실패(null)
+  function pyDate(y, m, d) {
+    if (!(y >= 1 && y <= 9999 && m >= 1 && m <= 12 && d >= 1)) return null;
+    const dt = new Date(y, m - 1, d);
+    if (dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+    dt.setFullYear(y);
+    return dt;
+  }
+  const pyInt = (s) => { s = s.trim(); return /^[+-]?\d+$/.test(s) ? parseInt(s, 10) : NaN; };
+  function checkIsExpired(r) {
+    if (colAcq === null) return false;
+    try {
+      const acq = ymd(r.s[colAcq]);
+      if (acq.length < 4) return false;
+      let life = colLifeMod !== null ? r.s[colLifeMod].trim() : "";
+      if (!life || !isDigits(life.replace(".", ""))) life = colLifeOrg !== null ? r.s[colLifeOrg].trim() : "0";
+      const lifeY = isDigits(life.replace(".", "")) ? Math.trunc(parseFloat(life)) : 0;
+      if (lifeY <= 0) return false;
+      const y = pyInt(acq.slice(0, 4)), m = acq.length >= 6 ? pyInt(acq.slice(4, 6)) : 1, d = acq.length >= 8 ? pyInt(acq.slice(6, 8)) : 1;
+      if ([y, m, d].some(Number.isNaN)) return false;
+      const dt = pyDate(y + lifeY, m, d);
+      return dt ? dt < new Date() : false;
+    } catch (e) { return false; }
+  }
+  function searchData() {
+    if (!rows.length) return;
+    const keyword = $("q").value.trim().toLowerCase();
+    let t = rows;
+    if (keyword && keyword !== "*") {
+      if (keyword.includes(" or ")) {
+        const terms = keyword.split(" or ").map((x) => x.trim()).filter(Boolean);
+        t = t.filter((r) => terms.some((w) => r.joined.includes(w)));
+      } else {
+        const terms = keyword.replaceAll(" and ", " ").split(/\s+/).filter(Boolean);
+        t = t.filter((r) => terms.every((w) => r.joined.includes(w)));
+      }
+    }
+    if ($("expired").checked) t = t.filter(checkIsExpired);
+    if (colAcq !== null && (detail.from || detail.to)) {
+      t = t.filter((r) => {
+        const s = ymd(r.s[colAcq]);
+        if (s.length < 8) return false;
+        const y = pyInt(s.slice(0, 4)), m = pyInt(s.slice(4, 6)), d = pyInt(s.slice(6, 8));
+        if ([y, m, d].some(Number.isNaN)) return false;
+        const dt = pyDate(y, m, d);
+        if (!dt) return false;
+        if (detail.from && dt < detail.from) return false;
+        if (detail.to && dt > detail.to) return false;
+        return true;
+      });
+    }
+    if (detail.min !== null || detail.max !== null) {
+      let amt = columns.findIndex((c) => c.includes("취득금액") && !c.includes("최초"));
+      if (amt < 0) amt = columns.findIndex((c) => c.includes("취득금액"));
+      if (amt >= 0) {
+        t = t.filter((r) => {
+          const v = pyFloat(r.s[amt].replaceAll(",", "").trim());
+          if (v === null) return false;
+          if (detail.min !== null && v < detail.min) return false;
+          if (detail.max !== null && v > detail.max) return false;
+          return true;
+        });
+      }
+    }
+    filtered = t;
+    page = 1;
+    updatePageView();
+  }
+  // 파이썬 float(s): 숫자 글자가 아니면 실패
+  function pyFloat(s) {
+    s = s.trim();
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s.replaceAll("_", ""))) { if (/^[+-]?(inf|infinity|nan)$/i.test(s)) return parseFloat(s.replace(/inf(inity)?/i, "Infinity")); return null; }
+    return parseFloat(s.replaceAll("_", ""));
+  }
+
+  // ---------------------------------------------------------------- 자세히(상세조건)
+  $("btnDetail").onclick = () => {
+    const open = !$("detail").classList.contains("open");
+    $("detail").classList.toggle("open", open);
+    $("btnDetail").textContent = open ? "🔎 자세히 ▲" : "🔎 자세히 ▼";
+    if (open) {
+      const f = (d) => d ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : "";
+      $("dFrom").value = f(detail.from); $("dTo").value = f(detail.to);
+      $("aMin").value = detail.min !== null ? String(Math.trunc(detail.min)) : "";
+      $("aMax").value = detail.max !== null ? String(Math.trunc(detail.max)) : "";
+    }
+  };
+  function parseDate(s) {
+    s = s.trim().replaceAll("/", "-").replaceAll(".", "-");
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s) || /^(\d{4})(\d{2})(\d{2})$/.exec(s);
+    return m ? pyDate(+m[1], +m[2], +m[3]) : null;
+  }
+  const parseAmount = (s) => pyFloat(s.trim().replaceAll(",", "").replaceAll(" ", ""));
+  $("btnApply").onclick = () => {
+    const ds = $("dFrom").value.trim(), dt = $("dTo").value.trim(), mn = $("aMin").value.trim(), mx = $("aMax").value.trim();
+    const dFrom = ds ? parseDate(ds) : null, dTo = dt ? parseDate(dt) : null;
+    const aMin = mn ? parseAmount(mn) : null, aMax = mx ? parseAmount(mx) : null;
+    if (ds && !dFrom) return msg("시작일 형식이 올바르지 않습니다.\n예: 2020-01-01");
+    if (dt && !dTo) return msg("종료일 형식이 올바르지 않습니다.\n예: 2024-12-31");
+    if (dFrom && dTo && dFrom > dTo) return msg("시작일이 종료일보다 늦을 수 없습니다.");
+    if (mn && aMin === null) return msg("최소 금액 형식이 올바르지 않습니다.");
+    if (mx && aMax === null) return msg("최대 금액 형식이 올바르지 않습니다.");
+    if (aMin !== null && aMax !== null && aMin > aMax) return msg("최소 금액이 최대 금액보다 클 수 없습니다.");
+    detail = { from: dFrom, to: dTo, min: aMin, max: aMax };
+    updateDetailLabel(); searchData();
+  };
+  $("btnReset").onclick = () => {
+    detail = { from: null, to: null, min: null, max: null };
+    for (const id of ["dFrom", "dTo", "aMin", "aMax"]) $(id).value = "";
+    updateDetailLabel(); searchData();
+  };
+  function updateDetailLabel() {
+    const parts = [], f = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    if (detail.from || detail.to) parts.push(`취득일자: ${detail.from ? f(detail.from) : "제한없음"} ~ ${detail.to ? f(detail.to) : "제한없음"}`);
+    if (detail.min !== null || detail.max !== null) {
+      const lo = detail.min !== null ? `${Math.trunc(detail.min).toLocaleString("en-US")}원 이상` : "제한없음";
+      const hi = detail.max !== null ? `${Math.trunc(detail.max).toLocaleString("en-US")}원 이하` : "제한없음";
+      parts.push(`취득금액: ${lo}  ~  ${hi}`);
+    }
+    $("activeCond").textContent = parts.length ? "  🔎 상세조건 적용 중 → " + parts.join("  |  ") : "";
+  }
+
+  // ---------------------------------------------------------------- 표
+  function shownCols() { return columns.map((c, i) => i).filter((i) => !visibleCols.size || visibleCols.has(columns[i])); }
+  function setupGridColumns() {
+    const tr = $("grid").tHead.rows[0];
+    tr.textContent = "";
+    const th0 = document.createElement("th"); th0.textContent = "📸 사진"; th0.style.width = "150px"; tr.appendChild(th0);
+    for (const i of shownCols()) { const th = document.createElement("th"); th.textContent = columns[i]; th.title = columns[i]; th.style.width = "120px"; tr.appendChild(th); }
+    $("grid").style.width = 150 + shownCols().length * 120 + "px";
+    $("grid").hidden = false; $("empty").hidden = true;
+  }
+  function formatCellValue(col, v) {
+    v = v.trim();
+    if (!v || v === "nan") return "";
+    if (["취득일자", "정리일자", "운용일자"].some((k) => col.includes(k))) {
+      const d = v.replace(/\D/g, "");
+      return d.length >= 8 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : v;
+    }
+    if (["최초취득금액", "취득금액"].some((k) => col.includes(k))) {
+      const f = pyFloat(v.replaceAll(",", ""));
+      return f === null || !isFinite(f) ? v : Math.trunc(f).toLocaleString("en-US");
+    }
+    if (col.includes("내용연수")) { const f = pyFloat(v); return f === null || !isFinite(f) ? v : String(Math.trunc(f)); }
+    return v;
+  }
+  $("prev").onclick = () => { if (page > 1) { page--; updatePageView(); } };
+  $("next").onclick = () => { if (page < totalPages) { page++; updatePageView(); } };
+  function updatePageView() {
+    const total = filtered.length;
+    totalPages = Math.max(1, Math.floor((total - 1) / ITEMS_PER_PAGE) + 1);
+    $("prev").disabled = page <= 1; $("next").disabled = page >= totalPages;
+    $("pageLbl").textContent = `${page} / ${totalPages} 페이지 (총 ${total}건)`;
+    const start = (page - 1) * ITEMS_PER_PAGE;
+    displayGrid(filtered.slice(start, start + ITEMS_PER_PAGE));
+  }
+  function extractPrdctId(r) { const fid = r.s[0] || ""; return fid.includes("-") ? fid.split("-").pop().slice(-8) : fid; }
+  function displayGrid(list) {
+    const tb = $("grid").tBodies[0];
+    tb.textContent = "";
+    $("gridWrap").scrollTop = 0;
+    const myGen = ++gen;
+    const cols = shownCols();
+    const jobs = [];
+    list.forEach((r, idx) => {
+      const tr = document.createElement("tr");
+      tr.className = checkIsExpired(r) ? "expired" : (idx % 2 === 0 ? "even" : "odd");
+      const ph = document.createElement("td"); ph.className = "ph";
+      const box = document.createElement("div"); box.className = "box"; box.textContent = "로딩중..."; ph.appendChild(box); tr.appendChild(ph);
+      for (const i of cols) { const td = document.createElement("td"); const t = formatCellValue(columns[i], r.s[i]); td.textContent = t; if (t) td.title = t; tr.appendChild(td); }
+      tb.appendChild(tr);
+      jobs.push([extractPrdctId(r), box]);
+    });
+    // 사진: 동시에 8개씩
+    let k = 0;
+    const worker = async () => {
+      while (k < jobs.length && myGen === gen) {
+        const [pid, box] = jobs[k++];
+        const url = await imageUrl(pid);
+        if (myGen !== gen) return;
+        if (url) { const img = new Image(); img.onload = () => { box.textContent = ""; box.appendChild(img); }; img.onerror = () => { box.textContent = "(사진없음)"; }; img.src = url; }
+        else box.textContent = "(사진없음)";
+      }
+    };
+    for (let w = 0; w < MAX_WORKERS; w++) worker();
+  }
+  // 인증키는 '일반 인증키(Encoding)'를 그대로 붙인다(exe와 같음). 디코딩 키를 넣었으면 대신 인코딩한다.
+  const keyParam = () => (/%[0-9A-Fa-f]{2}/.test(API_KEY) ? API_KEY : encodeURIComponent(API_KEY));
+  async function imageUrl(pid) {
+    if (imgUrlCache.has(pid)) return imgUrlCache.get(pid);
+    let url = null;
+    if (API_KEY && pid) {
+      try {
+        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 8000);
+        const j = await (await fetch(`${API_BASE_URL}?serviceKey=${keyParam()}&pageNo=1&numOfRows=1&prdctIdntNo=${encodeURIComponent(pid)}&type=json`, { signal: ctl.signal })).json();
+        clearTimeout(tm);
+        const items = ((j.response || {}).body || {}).items || [];
+        if (items.length) url = items[0].prdctImgLrge || items[0].imageUrl || null;
+      } catch (e) { url = undefined; }
+    }
+    if (url !== undefined) imgUrlCache.set(pid, url);
+    return url || null;
+  }
+
+  // ---------------------------------------------------------------- 열 선택
+  $("btnCols").onclick = () => {
+    if (!rows.length && !columns.length) return msg("먼저 엑셀 DB를 불러오세요.");
+    const box = $("colList"); box.textContent = "";
+    for (const c of columns) {
+      const l = document.createElement("label"); const cb = document.createElement("input"); cb.type = "checkbox"; cb.value = c;
+      cb.checked = visibleCols.size ? visibleCols.has(c) : true; l.append(cb, " " + c); box.appendChild(l);
+    }
+    $("dlgCols").showModal();
+  };
+  const colBoxes = () => [...$("colList").querySelectorAll("input")];
+  $("colAll").onclick = () => colBoxes().forEach((c) => (c.checked = true));
+  $("colNone").onclick = () => colBoxes().forEach((c) => (c.checked = false));
+  $("colDef").onclick = () => colBoxes().forEach((c) => (c.checked = DEFAULT_VISIBLE_COLS.has(c.value)));
+  $("colCancel").onclick = () => $("dlgCols").close();
+  $("colOk").onclick = () => {
+    const chosen = new Set(colBoxes().filter((c) => c.checked).map((c) => c.value));
+    if (!chosen.size) return msg("최소 1개 이상의 열을 선택하세요.");
+    visibleCols = chosen; setupGridColumns(); updatePageView(); $("dlgCols").close();
+  };
+
+  // ---------------------------------------------------------------- 설정 (인증키)
+  function openSettings() {
+    $("keyState").textContent = API_KEY ? "✅ 인증키 설정됨" : "⚠️ 인증키 없음 - 사진/상세정보 조회를 하려면 키를 넣어 주세요";
+    $("keyIn").value = "";
+    $("dlgSet").showModal();
+  }
+  $("btnSettings").onclick = openSettings;
+  $("keyClose").onclick = () => $("dlgSet").close();
+  $("keySave").onclick = () => {
+    const k = $("keyIn").value.trim();
+    if (!k) { localStorage.removeItem(KEY_STORE); API_KEY = ""; $("dlgSet").close(); imgUrlCache.clear(); return msg("저장된 키를 지웠습니다."); }
+    API_KEY = k; localStorage.setItem(KEY_STORE, k); imgUrlCache.clear();
+    $("dlgSet").close(); msg("인증키를 저장했습니다.");
+    if (filtered.length) updatePageView();
+  };
+
+  // ---------------------------------------------------------------- 엑셀 출력 (사진 포함)
+  const prog = (p) => { $("prog").style.width = p + "%"; };
+  async function fetchImageForExport(pid) {
+    if (imgBytesCache.has(pid)) return imgBytesCache.get(pid);
+    let out = null;
+    try {
+      const url = await imageUrl(pid);
+      if (url) {
+        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 10000);
+        const r = await fetch(IMG_RELAY + encodeURIComponent(url), { signal: ctl.signal });
+        clearTimeout(tm);
+        if (r.ok) {
+          const bmp = await createImageBitmap(await r.blob());
+          // 셀 안 82px 이내로 줄여 JPEG(85)
+          const s = Math.min(1, 82 / bmp.width, 82 / bmp.height);
+          const w = Math.max(1, Math.round(bmp.width * s)), h = Math.max(1, Math.round(bmp.height * s));
+          const c = document.createElement("canvas"); c.width = w; c.height = h;
+          const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = "high"; g.drawImage(bmp, 0, 0, w, h);
+          const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.85));
+          out = { buf: await blob.arrayBuffer(), w, h };
+        }
+      }
+    } catch (e) { out = null; }
+    imgBytesCache.set(pid, out);
+    return out;
+  }
+  $("btnExport").onclick = async () => {
+    if (!filtered.length) return msg("출력할 데이터가 없습니다.");
+    const now = new Date();
+    const fname = `물품검색결과_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.xlsx`;
+    let handle = null;
+    if (window.showSaveFilePicker) {
+      try { handle = await window.showSaveFilePicker({ suggestedName: fname, types: [{ description: "Excel files", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } }] }); }
+      catch (e) { if (e.name === "AbortError") return; handle = null; }
+    }
+    $("btnExport").disabled = true;
+    try {
+      prog(0);
+      await loadScript(EXCELJS_URL);
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet("사진포함_물품목록");
+      // 내용이 전부 빈 열은 뺀다
+      const cols = columns.map((c, i) => i).filter((i) => filtered.some((r) => { const v = r.s[i].trim(); return v && v !== "nan" && v !== "None"; }));
+      const headers = ["사진", ...cols.map((i) => columns[i])];
+      const thin = { style: "thin", color: { argb: "FF000000" } }, thick = { style: "medium", color: { argb: "FF000000" } };
+      const CELL_BORDER = { left: thin, right: thin, top: thin, bottom: thin }, HEADER_BORDER = { left: thick, right: thick, top: thick, bottom: thick };
+      const center = { horizontal: "center", vertical: "middle", wrapText: true };
+      const yellow = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF3CD" } };
+      headers.forEach((h, k) => {
+        const cell = ws.getCell(1, k + 1);
+        cell.value = h; cell.font = { bold: true }; cell.alignment = center; cell.border = HEADER_BORDER;
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD0E4F7" } };
+        ws.getColumn(k + 1).width = k === 0 ? 18 : 14;
+      });
+      ws.getRow(1).height = 30;
+      ws.pageSetup = { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: "1:1",
+        margins: { left: 0.25, right: 0.25, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 } };
+      const idCol = columns.findIndex((c) => c.includes("목록번호"));
+      const getPid = (r) => { const fid = idCol >= 0 ? r.s[idCol] : r.s[0]; return fid.includes("-") ? fid.split("-").pop().slice(-8) : fid; };
+      const pids = filtered.map(getPid);
+      const uniq = [...new Set(pids)];
+      const imgMap = new Map();
+      let done = 0, k = 0;
+      await Promise.all(Array.from({ length: MAX_WORKERS }, async () => {
+        while (k < uniq.length) { const pid = uniq[k++]; imgMap.set(pid, await fetchImageForExport(pid)); done++; prog(done / uniq.length * 40); }
+      }));
+      const EMU = 9525, colPx = 18 * 7 + 5, rowPx = Math.trunc(90 * 96 / 72);
+      filtered.forEach((r, n) => {
+        const rIdx = n + 2;
+        const row = ws.getRow(rIdx);
+        row.height = 90;
+        const exp = checkIsExpired(r);
+        const ph = ws.getCell(rIdx, 1); ph.border = CELL_BORDER; if (exp) ph.fill = yellow;
+        cols.forEach((i, c) => {
+          const cell = ws.getCell(rIdx, c + 2);
+          cell.value = formatCellValue(columns[i], r.s[i]);
+          cell.alignment = center; cell.border = CELL_BORDER; if (exp) cell.fill = yellow;
+        });
+        if ((rIdx - 1) % 10 === 0) row.addPageBreak();
+        const im = imgMap.get(pids[n]);
+        if (im) {
+          const id = wb.addImage({ buffer: im.buf, extension: "jpeg" });
+          const xOff = Math.max(0, Math.trunc((colPx - im.w) / 2)) * EMU, yOff = Math.max(0, Math.trunc((rowPx - im.h) / 2)) * EMU;
+          ws.addImage(id, { tl: { nativeCol: 0, nativeColOff: xOff, nativeRow: rIdx - 1, nativeRowOff: yOff }, ext: { width: im.w, height: im.h } });
+        }
+        if (n % 200 === 0) prog(40 + (rIdx - 1) / filtered.length * 60);
+      });
+      if (visibleCols.size) cols.forEach((i, c) => { if (!visibleCols.has(columns[i])) ws.getColumn(c + 2).hidden = true; });
+      const buf = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      if (handle) { const w = await handle.createWritable(); await w.write(blob); await w.close(); }
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
+      prog(100);
+      const noPhoto = uniq.filter((p) => !imgMap.get(p)).length;
+      msg("저장이 완료되었습니다.\n[Ctrl+P]로 인쇄 미리보기를 확인하세요!" + (handle ? `\n\n파일: ${handle.name}` : "\n\n(다운로드 폴더)") + (API_KEY ? (noPhoto ? `\n사진 없는 품목: ${noPhoto}종` : "") : "\n\n※ 인증키가 없어 사진 없이 저장했습니다 (⚙️ 설정)"));
+    } catch (err) {
+      msg("엑셀 출력 중 오류:\n" + err.message);
+    } finally {
+      $("btnExport").disabled = false;
+      setTimeout(() => prog(0), 1500);
+    }
+  };
+
+  window.__mulpoom = { get rows() { return rows; }, get columns() { return columns; }, get filtered() { return filtered; }, checkIsExpired, formatCellValue }; // 점검용
+  if (!API_KEY) setTimeout(openSettings, 500);
+})();
+</script>
+<script>
+(function () {
+  var APP_ID = '물품조회웹', APP_VER = '1.0.0';
+  var URL = 'https://lovephj5864-ops.github.io/work-tools/version.json';
+  function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
+  function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
+  if (!window.fetch) return;
+  fetch(URL + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    var i = j[APP_ID]; if (!i || !newer(i.version, APP_VER)) return;
+    var bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#fff3bf;color:#222;border-bottom:2px solid #222;padding:8px 14px;font:14px "맑은 고딕",sans-serif;display:flex;gap:12px;align-items:center';
+    bar.innerHTML = '<b>새 버전이 있습니다</b><span>' + APP_VER + ' → ' + i.version + (i.notes ? ' · ' + String(i.notes).replace(/[<>&]/g, '') : '') + '</span>';
+    var a = document.createElement('a'); a.href = i.page || i.download; a.target = '_blank'; a.textContent = '최신판 열기/받기'; a.style.cssText = 'font-weight:bold;color:#1c4fd8';
+    var x = document.createElement('button'); x.textContent = '닫기'; x.style.cssText = 'margin-left:auto'; x.onclick = function () { bar.remove(); };
+    bar.appendChild(a); bar.appendChild(x); document.body.appendChild(bar);
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>
