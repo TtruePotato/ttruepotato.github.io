@@ -14,47 +14,47 @@
   <div style="background:#FFDE59;border:3px solid #000;border-right-width:8px;border-bottom-width:8px;border-radius:6px;padding:20px 24px;margin:8px 0 24px;">
     <div style="margin-bottom:10px;"><span style="display:inline-block;background:#000;color:#fff;font-size:12px;font-weight:800;padding:2px 10px;border-radius:4px;letter-spacing:0.05em;">사용설명서</span></div>
     <div style="font-size:26px;font-weight:800;color:#000;letter-spacing:-0.02em;line-height:1.35;">교육결과(증빙자료) 사용설명서</div>
-    <div style="font-size:14px;font-weight:700;color:#000;margin-top:8px;">- 이수증 PDF로 이수현황 엑셀 채우기 · PDF만으로 새 명단 만들기 -</div>
+    <div style="font-size:14px;font-weight:700;color:#000;margin-top:8px;">- 이수증 PDF만 넣으면 이수현황 명단이 만들어지는 도구 -</div>
   </div>
 
-  <p><b>교육결과(증빙자료)</b>는 직원들이 낸 <b>이수증 PDF</b>를 한꺼번에 읽어, 이수현황 엑셀에서 <b>성명이 같은 행</b>에 이수기관·과정명·이수번호·이수일자를 채워 주는 도구입니다. 이수증을 읽는 규칙은 예전 엑셀 매크로(교육결과(증빙자료).xlsm)와 같고, pdftotext.exe나 매크로 허용 없이 브라우저에서 바로 씁니다.</p>
+  <p><b>교육결과(증빙자료)</b>는 직원들이 낸 <b>이수증 PDF</b>를 넣기만 하면 이수현황 명단(기관명·교육방법·성명·이수기관·과정명·교육시간·이수번호·이수일자)을 만들어 엑셀로 저장해 주는 도구입니다. 양식은 안에 들어 있어 엑셀 파일을 따로 열 필요가 없습니다.</p>
 
-  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#FFF3B0;padding:14px 18px;margin:24px 0;font-size:14px;"><b>주소</b>: <b>https://ttruepotato.github.io/교육결과증빙.html</b> (크롬·엣지)<br>엑셀과 PDF는 <b>이 PC 안에서만</b> 읽습니다. 어디에도 올라가지 않습니다.</div>
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#FFF3B0;padding:14px 18px;margin:24px 0;font-size:14px;"><b>주소</b>: <b>https://ttruepotato.github.io/교육결과증빙.html</b> (크롬·엣지)<br>PDF는 <b>이 PC 안에서만</b> 읽습니다. 어디에도 올라가지 않습니다.</div>
 
-  <h2 style="font-size:21px;font-weight:800;color:#000;letter-spacing:-0.02em;margin:48px 0 16px;padding-bottom:6px;border-bottom:4px solid #000;">두 가지 쓰는 법</h2>
+  <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#A0E7E5;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 1. 이수증 PDF 넣기</h2>
+
+  <ul>
+    <li>열면 바로 빈 명단 화면입니다. 위쪽 제목 칸에 A2 제목(예: 2026년 법정의무 교육과정 이수 현황)을 씁니다.</li>
+    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[📑 1. 이수증 PDF 넣기]</span>로 PDF를 <b>여러 개 한꺼번에</b> 고르거나, 창에 끌어다 놓습니다. 한 PDF에 여러 사람 이수증이 있어도 됩니다.</li>
+    <li><b>이수증 1건 = 1행</b>으로 쌓입니다. 같은 사람은 붙여서 이수일자 순으로 놓이고, 연번은 자동으로 매깁니다.</li>
+    <li>오른쪽 <b>이수증 목록</b>에 읽은 이수증과 들어간 행이 나옵니다. 줄을 누르면 그 행으로 갑니다.</li>
+  </ul>
 
   <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
     <tr style="background:#000;">
-      <th style="border:1px solid #000;padding:10px 12px;text-align:left;width:260px;color:#fff;font-weight:800;">방법</th>
-      <th style="border:1px solid #000;padding:10px 12px;text-align:left;color:#fff;font-weight:800;">언제</th>
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;width:150px;color:#fff;font-weight:800;">열</th>
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;color:#fff;font-weight:800;">채우는 값</th>
     </tr>
-    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>① 쓰던 명단 채우기</b> <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[📁 1. 이수현황 엑셀 열기]</span></td><td style="border:1px solid #000;padding:10px 12px;">명단(성명)이 이미 있는 엑셀에 이수증 내용을 채울 때 → 아래 STEP 1~4</td></tr>
-    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>② PDF로 새 명단 만들기</b> <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[🆕 PDF로 새 명단 만들기]</span></td><td style="border:1px solid #000;padding:10px 12px;">명단 없이, 들어온 이수증 PDF만으로 처음부터 명단을 만들 때 → 맨 아래 '새 명단 만들기'</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;">B 기관명</td><td style="border:1px solid #000;padding:10px 12px;">이수증의 <b>근무기관(소속)</b>에서 기관 이름만 뽑음. 예: '충청남도교육청 보령교육지원청 행정지원과' → 보령교육지원청, 본청 부서(○○과·○○국)면 충청남도교육청</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;">C 교육방법</td><td style="border:1px solid #000;padding:10px 12px;"><b>연수종류·과정명</b>에 원격·온라인·사이버 → 원격, 집합·대면 → 집합, 둘 다 또는 혼합·블렌디드 → 혼합. 알 수 없으면 <b>원격</b></td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;">D 직위</td><td style="border:1px solid #000;padding:10px 12px;"><b>비워 둠</b> (표에서 직접 쓰거나 저장 뒤 엑셀에서 채우세요)</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;">E~J</td><td style="border:1px solid #000;padding:10px 12px;">성명 · 이수기관 · 과정명 · 교육시간(이수시간/인정 시간) · 이수번호 · 이수일자</td></tr>
   </table>
 
-  <h2 style="font-size:21px;font-weight:800;color:#000;letter-spacing:-0.02em;margin:48px 0 16px;padding-bottom:6px;border-bottom:4px solid #000;">0. 준비: 이수현황 엑셀</h2>
+  <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+    <tr style="background:#000;">
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;width:230px;color:#fff;font-weight:800;">이수증 모양</th>
+      <th style="border:1px solid #000;padding:10px 12px;text-align:left;color:#fff;font-weight:800;">읽는 방법</th>
+    </tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>연수원형</b> (이름 다음 줄에 생년월일 85.03.12)</td><td style="border:1px solid #000;padding:10px 12px;">이름 = 생년월일 윗줄, 이수번호 = '제 ○○-…호' 줄, 과정명 = '과정명' 줄, 이수기관 = 이수번호의 '제 ' 뒤~첫 '-' 앞, 이수일자 = 연수기간 끝날</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>평가정보원형</b> (2026-CES…-… 문서번호로 시작)</td><td style="border:1px solid #000;padding:10px 12px;">이름 = '성 명 :', 과정명 = '과 정 :', 기관 = '소 속 :', 이수번호 = 문서번호, 이수일자 = '기 간 :' 끝날(없으면 발급일)</td></tr>
+  </table>
+
+  <h2 style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.02em;background:#2F6FE0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 2. 필터로 넣을 이수증 고르기 (필요할 때)</h2>
 
   <ul>
-    <li>쓰던 <b>교육결과(증빙자료).xlsm</b>을 그대로 쓰면 됩니다(.xlsx도 됨). 양식이 없으면 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[📄 빈 양식 받기]</span>로 받으세요.</li>
-    <li><b>4행</b>: 머리글, <b>5행부터</b>: 명단. <b>E열 = 성명</b>(PDF의 이름과 글자가 똑같아야 찾습니다).</li>
-    <li>채워지는 칸: <b>F 이수기관 · G 과정명 · I 이수번호 · J 이수일자</b> (H 교육시간은 그대로).</li>
-  </ul>
-
-  <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#A0E7E5;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 1. 엑셀 열기 · 이수증 PDF 넣기 (순서 상관없음)</h2>
-
-  <ul>
-    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[📁 1. 이수현황 엑셀 열기]</span>로 엑셀을, <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[📑 2. 이수증 PDF 넣기]</span>로 PDF를 <b>여러 개 한꺼번에</b> 고릅니다. 창에 끌어다 놓아도 되고, PDF를 먼저 넣어 두어도 됩니다.</li>
-    <li>한 PDF에 여러 사람 이수증이 들어 있어도 됩니다. PDF를 더 넣으면 목록에 이어 붙습니다(같은 파일은 한 번만). 모두 빼려면 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[🗑 PDF 모두 빼기]</span>.</li>
-    <li>오른쪽 <b>이수증 목록</b>에 읽은 이수증과 결과(N행 입력 · N행 아래 행 추가 · 필터 제외 · 이름 없음)가 나옵니다. 줄을 누르면 그 행으로 갑니다.</li>
-    <li>시트가 여러 개면 위쪽 [시트]에서 고릅니다(처음엔 엑셀에서 마지막으로 보던 시트).</li>
-  </ul>
-
-  <h2 style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.02em;background:#2F6FE0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 2. 필터로 넣을 이수증 고르기</h2>
-
-  <ul>
-    <li><b>필터가 비어 있으면 읽은 이수증이 모두 들어갑니다.</b></li>
-    <li>필터에 낱말을 쓰면 <b>과정명에 그 낱말이 든 이수증만</b> 바로 다시 골라 넣습니다(띄어쓰기는 무시하고 찾음).</li>
-    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[제목 낱말 넣기: …]</span> 단추를 누르면 A2 제목에서 뽑은 낱말이 들어갑니다. 예: '2026년 공직자 안보 교육과정 이수 현황' → 공직자 안보.</li>
+    <li><b>필터가 비어 있으면 넣은 이수증이 모두 명단에 들어갑니다.</b></li>
+    <li>필터에 낱말을 쓰면 <b>과정명에 그 낱말이 든 이수증만</b> 바로 다시 골라 넣습니다(띄어쓰기는 무시하고 찾음). <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[제목 낱말 넣기: …]</span>를 누르면 제목에서 뽑은 낱말이 들어갑니다.</li>
   </ul>
 
   <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
@@ -68,92 +68,46 @@
     <tr><td style="border:1px solid #000;padding:10px 12px;"><b>안보, 통일</b> (쉼표)</td><td style="border:1px solid #000;padding:10px 12px;">'안보'나 '통일' 중 <b>하나라도</b> 든 것</td></tr>
   </table>
 
-  <ul>
-    <li>PDF로 채운 칸은 <b>노란 칸</b>입니다.</li>
-    <li><b>한 사람이 이수증 2건 이상</b>이면 이수일자가 빠른 것이 그 사람 행에, 나머지는 <b>바로 아래 새 행(초록 줄)</b>에 들어갑니다. 새 행에는 연번~성명(A~E)이 복사되고, 저장할 때 실제로 행이 끼워 넣어집니다(아래 사람들은 한 칸씩 내려감).</li>
-  </ul>
-
-  <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
-    <tr style="background:#000;">
-      <th style="border:1px solid #000;padding:10px 12px;text-align:left;width:230px;color:#fff;font-weight:800;">이수증 모양</th>
-      <th style="border:1px solid #000;padding:10px 12px;text-align:left;color:#fff;font-weight:800;">읽는 방법</th>
-    </tr>
-    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>연수원형</b> (이름 다음 줄에 생년월일 85.03.12)</td><td style="border:1px solid #000;padding:10px 12px;">이름 = 생년월일 윗줄, 이수번호 = '제 ○○-…호' 줄, 과정명 = '과정명' 줄의 ')' 뒤~'(' 앞, 이수기관 = 이수번호의 '제 ' 뒤~첫 '-' 앞, 이수일자 = 연수기간 끝날</td></tr>
-    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>평가정보원형</b> (2026-CES…-… 문서번호로 시작)</td><td style="border:1px solid #000;padding:10px 12px;">이름 = '성 명 :', 과정명 = '과 정 :', 이수기관 = '소 속 :' 값, 이수번호 = 문서번호, 이수일자 = '기 간 :' 끝날(없으면 발급일)</td></tr>
-  </table>
-
   <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#FF6B6B;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 3. 칸 직접 고치기 (필요할 때)</h2>
 
   <ul>
-    <li><b>표의 칸을 누르면 바로 고칠 수 있습니다</b>(연번·기관명·교육방법·직위·성명 등 A~J 모두). Enter = 아래 칸, Tab = 오른쪽 칸, Esc = 취소. 직접 고친 칸은 <b>주황 칸</b>이며, PDF 값보다 우선합니다.</li>
-    <li>교육방법(C열)은 고를 값(원격·집합·혼합 등 엑셀 드롭다운 목록)이 뜹니다.</li>
-    <li>엑셀·한글 표에서 <b>여러 칸을 복사해 한 칸에 붙여넣으면</b> 그 칸부터 그대로 채워집니다(명단 한꺼번에 넣기). 아래 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[＋ 빈 행 10개 더 보기]</span>로 행을 늘립니다.</li>
-    <li>성명을 고치면 이수증이 들어갈 자리도 바로 다시 맞춥니다. 직접 고친 칸만 되돌리려면 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[↩ 직접 고친 칸 취소]</span>.</li>
-    <li>초록 줄(추가 행)은 화면에서 고칠 수 없습니다. 저장한 뒤 엑셀에서 고치세요.</li>
+    <li><b>표의 칸을 누르면 바로 고칠 수 있습니다</b>(직위·교육방법 등). Enter = 아래 칸, Tab = 오른쪽 칸, Esc = 취소. 직접 고친 칸은 <b>주황 칸</b>입니다. 되돌리려면 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[↩ 직접 고친 칸 취소]</span>.</li>
+    <li>교육방법(C열)은 원격·집합·혼합 중에서 고를 수 있습니다.</li>
   </ul>
 
   <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#A0E7E5;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 4. 결과 엑셀 저장</h2>
 
   <ul>
-    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[💾 3. 결과 엑셀 저장]</span>을 누르면 저장할 곳을 묻습니다(묻지 않는 브라우저는 다운로드 폴더).</li>
-    <li>원래 파일에서 <b>바뀐 칸만</b> 고치고 추가 행을 끼워 넣습니다(연번은 숫자로). 서식·교육방법 드롭다운(범위도 늘어남)·인쇄 설정·매크로 단추까지 그대로 남습니다(.xlsm은 .xlsm으로).</li>
+    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[💾 2. 결과 엑셀 저장]</span> → <b>교육결과(증빙자료)_명단_날짜.xlsx</b> (저장할 곳을 묻지 않는 브라우저는 다운로드 폴더).</li>
+    <li>양식의 서식·교육방법 드롭다운이 그대로 들어 있습니다.</li>
   </ul>
 
-  <h2 style="font-size:21px;font-weight:800;color:#000;letter-spacing:-0.02em;margin:48px 0 16px;padding-bottom:6px;border-bottom:4px solid #000;">새 명단 만들기 (PDF만으로)</h2>
+  <h2 style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.02em;background:#2F6FE0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">누적: 여러 번에 나눠 모으기</h2>
 
   <ul>
-    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[🆕 PDF로 새 명단 만들기]</span>를 누르면 <b>빈 양식이 안에 들어 있어</b> 엑셀 파일 없이 바로 시작합니다. 위쪽 제목 칸에 A2 제목(예: 2026년 법정의무 교육과정 이수 현황)을 씁니다.</li>
-    <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[📑 2. 이수증 PDF 넣기]</span>로 PDF를 넣으면 <b>이수증 1건 = 1행</b>으로 쌓입니다. 같은 사람은 붙여서, 이수일자 순으로 놓이고 연번은 자동으로 매깁니다.</li>
-    <li><b>누적</b>: 모은 명단은 <b>이 PC의 이 브라우저</b>에 저장됩니다. 창을 닫았다 다시 열면 이어서 모으고, PDF가 들어올 때마다 더 넣으면 됩니다. 똑같은 이수증(성명·과정명·이수번호·이수일자 같음)을 또 넣으면 한 번만 들어갑니다.</li>
-    <li>필터는 위와 똑같이 씁니다(비우면 모두).</li>
-    <li>다 모았으면 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[💾 3. 결과 엑셀 저장]</span> → <b>교육결과(증빙자료)_명단_날짜.xlsx</b>. 저장해도 브라우저의 명단은 남습니다. 새로 시작하려면 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[🗑 명단 비우기]</span>.</li>
-  </ul>
-
-  <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
-    <tr style="background:#000;">
-      <th style="border:1px solid #000;padding:10px 12px;text-align:left;width:150px;color:#fff;font-weight:800;">열</th>
-      <th style="border:1px solid #000;padding:10px 12px;text-align:left;color:#fff;font-weight:800;">채우는 값</th>
-    </tr>
-    <tr><td style="border:1px solid #000;padding:10px 12px;">B 기관명</td><td style="border:1px solid #000;padding:10px 12px;">이수증의 <b>근무기관(소속)</b>에서 기관 이름만 뽑음. 예: '충청남도교육청 보령교육지원청 행정지원과' → 보령교육지원청, 본청 부서(○○과·○○국)면 충청남도교육청</td></tr>
-    <tr><td style="border:1px solid #000;padding:10px 12px;">C 교육방법</td><td style="border:1px solid #000;padding:10px 12px;"><b>연수종류·과정명</b>에 원격·온라인·사이버 → 원격, 집합·대면 → 집합, 둘 다 또는 혼합·블렌디드 → 혼합. 알 수 없으면 <b>원격</b></td></tr>
-    <tr><td style="border:1px solid #000;padding:10px 12px;">D 직위</td><td style="border:1px solid #000;padding:10px 12px;"><b>비워 둠</b> (엑셀에서 채우세요)</td></tr>
-    <tr><td style="border:1px solid #000;padding:10px 12px;">E~J</td><td style="border:1px solid #000;padding:10px 12px;">성명 · 이수기관 · 과정명 · 교육시간(이수시간/인정 시간) · 이수번호 · 이수일자</td></tr>
-  </table>
-
-  <ul>
-    <li>표의 칸은 ①과 같이 눌러서 고칠 수 있고(직위·교육방법 등), 고친 값도 브라우저에 같이 남습니다.</li>
+    <li>모은 명단은 <b>이 PC의 이 브라우저</b>에 저장됩니다. 창을 닫았다 다시 열면 이어서 나오고, PDF가 들어올 때마다 더 넣으면 됩니다.</li>
+    <li>똑같은 이수증(성명·과정명·이수번호·이수일자 같음)을 또 넣으면 한 번만 들어갑니다.</li>
+    <li>저장해도 브라우저의 명단은 남습니다. 새로 시작하려면 <span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[🗑 명단 비우기]</span>.</li>
     <li>브라우저 기록을 지우거나 다른 PC·다른 브라우저에서 열면 모은 명단은 보이지 않습니다. 중간중간 엑셀로 저장해 두세요.</li>
   </ul>
 
   <div>
     <div style="display:inline-block;font-weight:800;font-size:16px;margin-bottom:10px;background:#FFDE59;border:2px solid #000;padding:0 8px;">자주 묻는 질문</div>
     <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
-      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 엑셀 매크로와 결과가 같나요?</div>
-      <div style="padding:10px 14px;">이수증 읽는 규칙(이름·과정명·이수번호·이수기관·이수일자)과 이름 찾는 순서는 매크로와 같습니다. 시험용 이수증으로 실제 매크로를 돌린 결과와 칸 하나하나 대조해 같았습니다. 다른 점은 ① 필터를 비우면 모두 넣음 ② 띄어쓰기·쉼표로 여러 낱말 ③ 같은 사람 2건 이상이면 덮어쓰지 않고 행 추가 입니다.</div>
-    </div>
-    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
-      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. '시트에서 이름을 찾지 못함'이 나와요.</div>
-      <div style="padding:10px 14px;">E열 성명과 PDF 이름이 글자까지 같아야 합니다(앞뒤 공백·오타 확인). 표에서 성명 칸을 고치면 바로 다시 찾습니다.</div>
-    </div>
-    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
-      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 같은 이름이 두 명이면?</div>
-      <div style="padding:10px 14px;">매크로와 똑같이 한 사람 행으로만 들어갑니다(E6부터 아래로 내려가며 처음 찾은 행, E5는 맨 마지막에 확인). 이수증 목록의 행 번호를 보고 직접 확인하세요.</div>
-    </div>
-    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
-      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 교육방법 드롭다운에 '집합'만 나와요.</div>
-      <div style="padding:10px 14px;">예전 파일은 드롭다운 목록(숨긴 L열 L4:L5)에 '집합'만 들어 있습니다. [빈 양식 받기] 양식은 <b>원격·집합·혼합</b>(숨긴 L열 L1:L3)으로 고쳐 두었습니다. 쓰던 파일을 고치려면 엑셀에서 L열 숨기기를 풀고 L1~L3에 원격·집합·혼합을 넣은 뒤, C열 [데이터 유효성 검사]의 원본을 =$L$1:$L$3 으로 바꾸세요. 웹 화면에서는 이미 쓰인 값도 같이 골라집니다.</div>
-    </div>
-    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
       <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. '글자 없음(스캔본)'이 나와요.</div>
-      <div style="padding:10px 14px;">종이를 스캔한 PDF는 글자 정보가 없어 읽을 수 없습니다. 원본(교육 사이트에서 받은) PDF를 받으세요.</div>
+      <div style="padding:10px 14px;">종이를 스캔한 PDF는 글자 정보가 없어 읽을 수 없습니다. 교육 사이트에서 받은 원본 PDF를 받으세요.</div>
     </div>
     <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
       <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. '텍스트 추출 실패'가 나와요.</div>
       <div style="padding:10px 14px;">PDF가 손상되었거나 열기 암호가 걸린 파일입니다.</div>
     </div>
+    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 교육방법이 틀렸어요.</div>
+      <div style="padding:10px 14px;">이수증에 원격·집합 같은 말이 없으면 '원격'으로 넣습니다. 표에서 그 칸을 눌러 고르세요.</div>
+    </div>
   </div>
 
-  <div style="background:#FFFDF5;border:2px dashed #000;padding:14px 18px;margin-top:32px;font-size:13.5px;color:#333;">엑셀·PDF는 PC 안에서만 읽으며 어디로도 보내지 않습니다(새 명단은 이 브라우저에만 저장). (2026. 12. 3. 엑셀 매크로와 대조: 결과 일치)</div>
+  <div style="background:#FFFDF5;border:2px dashed #000;padding:14px 18px;margin-top:32px;font-size:13.5px;color:#333;">PDF는 PC 안에서만 읽으며 어디로도 보내지 않습니다(모은 명단은 이 브라우저에만 저장).</div>
 
 </div>
 

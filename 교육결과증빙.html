@@ -70,10 +70,6 @@
 <body>
 <header>
   <h1>교육결과(증빙자료)</h1>
-  <label class="btn primary" for="pickX">📁 1. 이수현황 엑셀 열기</label>
-  <input type="file" id="pickX" accept=".xlsx,.xlsm" hidden>
-  <button class="b-coral" id="btnBuild">🆕 PDF로 새 명단 만들기</button>
-  <button id="btnBlank">📄 빈 양식 받기</button>
   <input type="text" id="titleIn" hidden autocomplete="off" title="제목(A2)" placeholder="제목(A2)">
   <span class="lbl" id="sheetLbl" hidden>시트:</span><select id="sheetSel" hidden></select>
   <span id="status">대기 중...</span>
@@ -81,14 +77,14 @@
   <a class="manual" href="https://ttruepotato.github.io/설명서/교육결과증빙.html" target="_blank">사용설명서</a>
 </header>
 <div class="bar">
-  <label class="btn b-teal" for="pickP">📑 2. 이수증 PDF 넣기</label>
+  <label class="btn b-teal" for="pickP">📑 1. 이수증 PDF 넣기</label>
   <input type="file" id="pickP" accept=".pdf" multiple hidden>
   <span class="lbl">🔎 필터</span>
   <input type="text" id="kw" autocomplete="off" placeholder="비우면 모두 넣음">
   <button id="kwTitle" hidden></button>
   <span class="hint">띄어쓰기 = 모두 포함 · 쉼표(,) = 하나라도 · 과정명에서 찾음</span>
   <span class="spacer"></span>
-  <button class="b-green" id="btnSave" disabled>💾 3. 결과 엑셀 저장</button>
+  <button class="b-green" id="btnSave" disabled>💾 2. 결과 엑셀 저장</button>
   <button id="btnClearPdf" disabled>🗑 PDF 모두 빼기</button>
   <button id="btnUndo" disabled>↩ 직접 고친 칸 취소</button>
 </div>
@@ -96,7 +92,7 @@
 <main>
   <div class="panel" id="gridWrap">
     <div class="ptitle"><span id="gridTitle">이수현황</span><small id="gridSub"></small></div>
-    <div class="empty" id="gridEmpty">① [1. 이수현황 엑셀 열기]로 이수현황 엑셀(.xlsx·.xlsm)을 여세요. 양식이 없으면 [빈 양식 받기].<br>② [2. 이수증 PDF 넣기]로 이수증 PDF를 고르세요(여러 개 한꺼번에, 엑셀보다 먼저 넣어도 됨).<br>③ 필터에 낱말을 쓰면 과정명에 그 낱말이 든 이수증만 들어갑니다. 비우면 모두 들어갑니다.<br>&nbsp;&nbsp;&nbsp;한 사람이 이수증 2건 이상이면 그 사람 아래에 행이 추가됩니다(초록 줄).<br>④ 표의 칸을 누르면 직접 고칠 수 있고(여러 칸 붙여넣기도 됨), 다 되면 [3. 결과 엑셀 저장].<br><br><b>명단이 없으면 [🆕 PDF로 새 명단 만들기]</b>: 내장 양식에 이수증 1건 = 1행으로 쌓아 명단을 만듭니다(근무기관 → 기관명, 연수종류 → 교육방법, 직위는 비워 둠). 모은 내용은 이 브라우저에 저장되어 다음에 열어도 이어집니다.<br><br>파일을 이 창에 끌어다 놓아도 됩니다. 엑셀과 PDF는 이 PC 안에서만 읽고 어디에도 올리지 않습니다.</div>
+    <div class="empty" id="gridEmpty">① [1. 이수증 PDF 넣기]로 이수증 PDF를 고르세요(여러 개 한꺼번에). 이수증 1건 = 1행으로 명단이 쌓입니다(근무기관 → 기관명, 연수종류 → 교육방법, 직위는 비워 둠).<br>② 필터에 낱말을 쓰면 과정명에 그 낱말이 든 이수증만 들어갑니다. 비우면 모두 들어갑니다.<br>③ 표의 칸을 누르면 직접 고칠 수 있고, 다 되면 [2. 결과 엑셀 저장].<br><br>모은 내용은 이 브라우저에 저장되어 다음에 열어도 이어집니다. PDF를 이 창에 끌어다 놓아도 됩니다. PDF는 이 PC 안에서만 읽고 어디에도 올리지 않습니다.</div>
     <table id="grid" hidden><thead></thead><tbody></tbody></table>
     <button id="moreRows" hidden>＋ 빈 행 10개 더 보기</button>
     <datalist id="dlC"></datalist>
@@ -533,7 +529,6 @@
       const activeIdx = Math.max(0, worksheets.findIndex((w) => act && w.path === act.path));
       book = { name: fname, ext, zip, worksheets, sst, activeIdx, wbPath, wbXml };
       manual.clear(); dirty = false; mode = newMode;
-      $("btnBuild").classList.toggle("b-coral", mode !== "build");
       // 제목(첫 시트 A2)에서 뽑은 낱말은 단추로만 제안 (필터를 비우면 모두 넣음)
       const title = C.vTrim(readSheet(worksheets[0]).cells.get("A2") || "");
       const guess = title ? C.vTrim(C.extractKeywordFromTitle(title)) : "";
@@ -702,7 +697,7 @@
       });
     }
     g.tBodies[0].innerHTML = h;
-    if (mode === "build") { setStatus(plan.nRows ? `새 명단 ${plan.nRows}명분 — PDF를 더 넣으면 아래로 쌓입니다` : "새 명단 — [2. 이수증 PDF 넣기]로 이수증을 넣으세요"); return; }
+    if (mode === "build") { setStatus(plan.nRows ? `새 명단 ${plan.nRows}명분 — PDF를 더 넣으면 아래로 쌓입니다` : "새 명단 — [1. 이수증 PDF 넣기]로 이수증을 넣으세요"); return; }
     const L = eLast(), n = L >= 5 ? L - 4 : 0;
     setStatus(`${book.name} · ${book.worksheets[cur.idx].name} · 성명 칸 ${n}행` + (n ? ` (E5~E${L})` : " — 5행부터 E열(성명)이 비어 있습니다. 칸을 눌러 직접 넣어도 됩니다"), !n);
   }
@@ -1062,17 +1057,9 @@
     if (!confirm("읽어 둔 이수증 PDF를 모두 뺄까요? (직접 고친 칸은 그대로)")) return;
     certs = []; files = []; refresh();
   };
-  $("btnBuild").onclick = () => { if (mode !== "build") enterBuild(); };
   $("titleIn").oninput = () => { saveStore(); };
-  $("btnBlank").onclick = async () => {
-    const bin = atob(BLANK_B64), u8 = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    await saveBlob(new Blob([u8], { type: mime }), "교육결과(증빙자료)_양식.xlsx", "Excel", mime, "xlsx");
-  };
 
   // ---------------------------------------------------------------- 파일 고르기·끌어 놓기
-  $("pickX").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) openBook(f); };
   $("pickP").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; addPdfs(fs); };
   let dragN = 0;
   addEventListener("dragenter", (e) => { e.preventDefault(); dragN++; document.body.classList.add("drop"); });
@@ -1081,24 +1068,22 @@
   addEventListener("drop", async (e) => {
     e.preventDefault(); dragN = 0; document.body.classList.remove("drop");
     const fs = [...e.dataTransfer.files];
-    const x = fs.find((f) => /\.(xlsx|xlsm)$/i.test(f.name));
-    if (x) await openBook(x);
     const p = fs.filter((f) => /\.pdf$/i.test(f.name));
     if (p.length) await addPdfs(p);
-    if (!x && !p.length && fs.length) msg("이수현황 엑셀(.xlsx·.xlsm)이나 이수증 PDF를 놓아 주세요.");
+    else if (fs.length) msg("이수증 PDF를 놓아 주세요.");
   });
   addEventListener("beforeunload", (e) => { if (book && dirty && mode === "fill") { e.preventDefault(); e.returnValue = ""; } });
 
   // 지난번에 모으던 새 명단이 있으면 이어서 연다
   const prev = loadStore();
-  if (prev && prev.certs.length) enterBuild(prev).then(() => setStatus(`지난번에 모으던 새 명단 ${prev.certs.length}건을 불러왔습니다 — PDF를 더 넣으면 이어서 쌓입니다`));
+  enterBuild(prev).then(() => { if (prev && prev.certs.length) setStatus(`지난번에 모으던 명단 ${prev.certs.length}건을 불러왔습니다 — PDF를 더 넣으면 이어서 쌓입니다`); });
   window.__edu = { get book() { return book; }, get cur() { return cur; }, get plan() { return plan; }, get certs() { return certs; }, get mode() { return mode; }, bman, manual, buildBlob, makeShifter }; // 점검용
   refresh();
 })();
 </script>
 <script>
 (function () {
-  var APP_ID = '교육결과증빙', APP_VER = '1.0.4';
+  var APP_ID = '교육결과증빙', APP_VER = '1.0.5';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
