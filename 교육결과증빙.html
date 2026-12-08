@@ -60,6 +60,10 @@
   #log tr.ok, #log tr.add { cursor: pointer; }
   .empty { padding: 40px 20px; text-align: center; color: #666; line-height: 1.8; }
   .drop { outline: 4px dashed var(--blue); outline-offset: -8px; }
+  #dropZone { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 300px; padding: 8px 18px; border: 3px dashed var(--ink); border-radius: 8px; background: #fff; cursor: pointer; font-weight: 800; text-align: center; line-height: 1.35; }
+  #dropZone small { pointer-events: none; font-weight: 400; font-size: 12px; color: #444; }
+  #dropZone:hover, #dropZone.over { background: #fff6c2; border-style: solid; }
+  #dropZone:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
   dialog { border: 3px solid var(--ink); border-right-width: 7px; border-bottom-width: 7px; padding: 16px 18px; width: min(560px, 94vw); }
   dialog::backdrop { background: rgba(0,0,0,.3); }
   dialog .btns { display: flex; gap: 6px; justify-content: flex-end; margin-top: 12px; }
@@ -77,7 +81,7 @@
   <a class="manual" href="https://ttruepotato.github.io/설명서/교육결과증빙.html" target="_blank">사용설명서</a>
 </header>
 <div class="bar">
-  <label class="btn b-teal" for="pickP">📑 1. 이수증 PDF 넣기</label>
+  <label id="dropZone" for="pickP" tabindex="0">📑 1. 이수증 PDF 넣기<small>여기에 PDF나 폴더를 끌어다 놓거나, 눌러서 고르세요</small></label>
   <input type="file" id="pickP" accept=".pdf" multiple hidden>
   <span class="lbl">🔎 필터</span>
   <input type="text" id="kw" autocomplete="off" placeholder="비우면 모두 넣음">
@@ -1061,29 +1065,46 @@
 
   // ---------------------------------------------------------------- 파일 고르기·끌어 놓기
   $("pickP").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; addPdfs(fs); };
+  // 끌어다 놓은 것에 폴더가 있으면 안의 파일까지 모두 (하위 폴더 포함)
+  async function droppedFiles(dt) {
+    const ents = [...(dt.items || [])].map((it) => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
+    if (!ents.length) return [...dt.files];
+    const out = [];
+    const walk = async (en) => {
+      if (en.isFile) { out.push(await new Promise((ok, no) => en.file(ok, no))); return; }
+      const rd = en.createReader();
+      for (;;) { const batch = await new Promise((ok, no) => rd.readEntries(ok, no)); if (!batch.length) break; for (const c of batch) await walk(c); }
+    };
+    for (const en of ents) await walk(en);
+    return out;
+  }
+  $("dropZone").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("pickP").click(); } };
+  $("dropZone").ondragenter = () => $("dropZone").classList.add("over");
+  $("dropZone").ondragleave = () => $("dropZone").classList.remove("over");
   let dragN = 0;
   addEventListener("dragenter", (e) => { e.preventDefault(); dragN++; document.body.classList.add("drop"); });
   addEventListener("dragleave", () => { if (--dragN <= 0) { dragN = 0; document.body.classList.remove("drop"); } });
   addEventListener("dragover", (e) => e.preventDefault());
   addEventListener("drop", async (e) => {
     e.preventDefault(); dragN = 0; document.body.classList.remove("drop");
-    const fs = [...e.dataTransfer.files];
+    $("dropZone").classList.remove("over");
+    const fs = await droppedFiles(e.dataTransfer);
     const p = fs.filter((f) => /\.pdf$/i.test(f.name));
     if (p.length) await addPdfs(p);
-    else if (fs.length) msg("이수증 PDF를 놓아 주세요.");
+    else if (fs.length) msg("PDF가 없습니다. 이수증 PDF나 PDF가 든 폴더를 놓아 주세요.");
   });
   addEventListener("beforeunload", (e) => { if (book && dirty && mode === "fill") { e.preventDefault(); e.returnValue = ""; } });
 
   // 지난번에 모으던 새 명단이 있으면 이어서 연다
   const prev = loadStore();
   enterBuild(prev).then(() => { if (prev && prev.certs.length) setStatus(`지난번에 모으던 명단 ${prev.certs.length}건을 불러왔습니다 — PDF를 더 넣으면 이어서 쌓입니다`); });
-  window.__edu = { get book() { return book; }, get cur() { return cur; }, get plan() { return plan; }, get certs() { return certs; }, get mode() { return mode; }, bman, manual, buildBlob, makeShifter }; // 점검용
+  window.__edu = { get book() { return book; }, get cur() { return cur; }, get plan() { return plan; }, get certs() { return certs; }, get mode() { return mode; }, bman, manual, buildBlob, makeShifter, droppedFiles }; // 점검용
   refresh();
 })();
 </script>
 <script>
 (function () {
-  var APP_ID = '교육결과증빙', APP_VER = '1.0.5';
+  var APP_ID = '교육결과증빙', APP_VER = '1.0.6';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
