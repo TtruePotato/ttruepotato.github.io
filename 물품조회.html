@@ -211,11 +211,17 @@
   }
 
   // ---------------------------------------------------------------- 엑셀 불러오기
+  const KV_DB = "mulpoom";
+  let lastNote = "";
+  // 마지막으로 넣은 파일을 이 브라우저(IndexedDB)에 두고, 다음에 열 때 다시 읽는다
+  function kvDb() { return new Promise((ok, no) => { const q = indexedDB.open(KV_DB, 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
+  async function kvGet(k) { try { const db = await kvDb(); return await new Promise((ok) => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); } catch (e) { return null; } }
+  async function kvSet(k, v) { try { const db = await kvDb(); db.transaction("kv", "readwrite").objectStore("kv").put(v, k); } catch (e) { /* 용량 부족 등: 기억만 못 함 */ } }
   $("pick").onchange = (e) => { if (e.target.files[0]) loadExcel(e.target.files[0]); e.target.value = ""; };
   document.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); });
   document.addEventListener("drop", (e) => { const f = [...e.dataTransfer.files].find((x) => /\.xlsx?$/i.test(x.name)); if (f) { e.preventDefault(); loadExcel(f); } });
 
-  async function loadExcel(file) {
+  async function loadExcel(file, restore) {
     try {
       setStatus("데이터 로딩 중...", true);
       await loadScript(XLSX_URL);
@@ -236,7 +242,9 @@
       page = 1;
       setupGridColumns();
       updatePageView();
-      setStatus(`DB 로드 완료 (${rows.length}건)`);
+      lastNote = restore ? ` · 지난번 파일(${file.name})을 다시 불러옴 — 새 목록이면 엑셀을 다시 넣으세요` : "";
+      setStatus(`DB 로드 완료 (${rows.length}건)${lastNote}`);
+      if (!restore) kvSet("last", file);
     } catch (err) {
       msg("파일 로드 실패:\n" + err.message);
       setStatus("로드 실패", true);
@@ -460,10 +468,10 @@
   const photoErr = { api: "", img: 0, direct: 0 };
   function reportPhotoProblem() {
     setTimeout(() => {
-      if (!API_KEY) return setStatus(`DB 로드 완료 (${rows.length}건) · ⚠️ 인증키가 없어 사진을 못 불러옵니다 (⚙️ 설정)`, true);
-      if (photoErr.api) setStatus(`DB 로드 완료 (${rows.length}건) · ⚠️ 사진 조회 실패: ${photoErr.api}`, true);
-      else if (photoErr.img) setStatus(`DB 로드 완료 (${rows.length}건) · ⚠️ 조달청 사진 서버에 접속이 안 됩니다 (${photoErr.img}건)`, true);
-      else setStatus(`DB 로드 완료 (${rows.length}건)`);
+      if (!API_KEY) return setStatus(`DB 로드 완료 (${rows.length}건)${lastNote} · ⚠️ 인증키가 없어 사진을 못 불러옵니다 (⚙️ 설정)`, true);
+      if (photoErr.api) setStatus(`DB 로드 완료 (${rows.length}건)${lastNote} · ⚠️ 사진 조회 실패: ${photoErr.api}`, true);
+      else if (photoErr.img) setStatus(`DB 로드 완료 (${rows.length}건)${lastNote} · ⚠️ 조달청 사진 서버에 접속이 안 됩니다 (${photoErr.img}건)`, true);
+      else setStatus(`DB 로드 완료 (${rows.length}건)${lastNote}`);
     }, 4000);
   }
   // API 오류 응답을 알기 쉬운 말로
@@ -666,13 +674,14 @@
     }
   };
 
+  kvGet("last").then((f) => { if (f && !rows.length) loadExcel(f, true); });
   window.__mulpoom = { get rows() { return rows; }, get columns() { return columns; }, get filtered() { return filtered; }, checkIsExpired, formatCellValue }; // 점검용
   if (!API_KEY) setTimeout(openSettings, 500);
 })();
 </script>
 <script>
 (function () {
-  var APP_ID = '물품조회웹', APP_VER = '1.0.2';
+  var APP_ID = '물품조회웹', APP_VER = '1.0.3';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
