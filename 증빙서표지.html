@@ -329,7 +329,7 @@ table.docs input.ttl{width:100%;font-size:12.8px;padding:3px 5px;}
 table.xl-table{width:100%;border-collapse:collapse;table-layout:fixed;font-family:"굴림","Gulim",sans-serif;font-size:8.2pt;font-weight:700;}
 table.xl-table thead{display:table-header-group;}
 table.xl-table th{background:#ffff00;border:1.5px solid #000;font-family:"맑은 고딕","Malgun Gothic",sans-serif;font-size:9.5pt;padding:1mm .5mm;line-height:1.15;}
-table.xl-table td{border:.6px solid #000;padding:.7mm .8mm;text-align:center;line-height:1.2;word-break:keep-all;overflow-wrap:anywhere;}
+table.xl-table td{border:.6px solid #000;padding:.7mm .8mm;text-align:center;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:clip;}
 table.xl-table td:first-child{border-left:1.5px solid #000;}
 table.xl-table td:last-child{border-right:1.5px solid #000;}
 table.xl-table td.l{text-align:left;}
@@ -1193,7 +1193,7 @@ function renderVols(){
         <table class="books"><tr><th>책</th><th>등록번호(숫자)</th><th>등록일자</th><th>지수(장)</th><th>옆면 관리번호</th><th>옆면 폭(cm)</th></tr>
         ${v.books.map((b,bi)=>`<tr data-b="${bi}"><td>${bi+1}/${v.books.length}</td>
           <td><input type="text" data-f="regNo" value="${esc(b.regNo)}" placeholder="26855" style="width:90px"></td>
-          <td><input type="date" data-f="regDate" value="${esc(b.regDate)}"></td>
+          <td><input type="date" max="9999-12-31" data-f="regDate" value="${esc(b.regDate)}"></td>
           <td><input type="number" data-f="count" value="${esc(b.count)}" min="0" style="width:70px"></td>
           <td><input type="text" data-f="mgmt" value="${esc(b.mgmt)}" style="width:110px"></td>
           <td><input type="number" data-f="width" value="${esc(b.width)}" step="0.1" min="2" max="15" style="width:70px"></td></tr>`).join('')}</table>
@@ -2019,8 +2019,8 @@ function renderVolTable(){
       <td><span class="vol-badge">${pos+1}</span></td>
       <td>${escapeHtml(rangeKey(state.records[r.startIdx]))} ~ ${escapeHtml(rangeKey(state.records[r.endIdx]))}</td>
       <td><input type="text" class="v-regno" value="${escapeHtml(v.regNo)}" placeholder="예: 0000"></td>
-      <td><input type="date" class="v-regdate" value="${escapeHtml(v.regDate)}"></td>
-      <td class="v-period"><input type="date" class="v-pstart" value="${escapeHtml(r.startDate||'')}"> ~ <input type="date" class="v-pend" value="${escapeHtml(r.endDate||'')}"></td>
+      <td><input type="date" max="9999-12-31" class="v-regdate" value="${escapeHtml(v.regDate)}"></td>
+      <td class="v-period"><input type="date" max="9999-12-31" class="v-pstart" value="${escapeHtml(r.startDate||'')}"> ~ <input type="date" max="9999-12-31" class="v-pend" value="${escapeHtml(r.endDate||'')}"></td>
       <td><input type="number" class="v-countindex" value="${escapeHtml(v.countIndex||'')}" placeholder="예: 100" min="0"></td>
       <td>
         <div class="vol-amt">${r.amount.toLocaleString()}원</div>
@@ -3345,7 +3345,7 @@ function listRows(){
 function listCols(){
   return isSchool()
     ? [['no','연번',4.5],['mon','월',3.5],['vol','권<br>번호',4.5],['mgmt','관리결의<br>번호',8],['reso','결의<br>번호',8],['date','결의일자',9.5,'n'],['paydate','지급일자',9.5,'n'],['title','제 목',0,'l'],['amount','결의금액',11,'r'],['note','비<br>고',4.5]]
-    : [['no','연번',3.6],['mon','월',3],['vol','권<br>번호',4],['reso','결의<br>번호',9,'n'],['cmd','명령<br>번호',5.4,'n'],['date','지급일자',9.3,'n'],['detail','세부사업',10.5,'l'],['item','목',7.5,'l'],['sub','세목',9,'l'],['title','결 의 제 목',0,'l'],['amount','지출금액',9.5,'r'],['note','비<br>고',3.6]];
+    : [['no','연번',3.2],['mon','월',2.6],['vol','권<br>번호',3.8],['reso','결의<br>번호',9,'n'],['cmd','명령<br>번호',5,'n'],['date','지급일자',9.3,'n'],['detail','세부사업',10,'l'],['item','목',7,'l'],['sub','세목',8.5,'l'],['title','결 의 제 목',0,'l'],['amount','지출금액',9.5,'r'],['note','비<br>고',2.8]];
 }
 function listMonthLabel(rows){
   const ms = [...new Set(rows.map(x=>x.mon).filter(Boolean))];
@@ -3389,6 +3389,18 @@ function renderList(){
   if(listSel==='all') html = listPageHtml(rows, '전체');
   else for(let n=1;n<=nv;n++){ if(listSel!=='split' && String(n)!==String(listSel)) continue; const rs = rows.filter(x=>x.vol===n); if(rs.length) html += listPageHtml(rs, `${n}권`); }
   area.innerHTML = html;
+  fitListCells(area);
+}
+/* 한 줄 유지: 칸보다 긴 글은 글자 크기를 줄여 칸에 맞춤(엑셀 '셀에 맞춤'과 같음) */
+function fitListCells(area){
+  area.querySelectorAll('table.xl-table tbody td').forEach(td=>{
+    td.style.fontSize=''; td.style.letterSpacing='';
+    const w = td.clientWidth; if(!w || td.scrollWidth<=w) return;
+    const base = parseFloat(getComputedStyle(td).fontSize);
+    td.style.letterSpacing='-.04em';
+    let f = base * w / td.scrollWidth;
+    for(let i=0;i<6;i++){ td.style.fontSize=f+'px'; if(td.scrollWidth<=w) break; f*=0.95; }
+  });
 }
 xid('listVol').addEventListener('change', e=>{ listSel = e.target.value; renderList(); });
 xid('listPrintBtn').addEventListener('click', ()=>{
@@ -3455,7 +3467,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(curM
 <!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
 <script>
 (function () {
-  var APP_ID = '증빙서표지', APP_VER = '1.0.3';
+  var APP_ID = '증빙서표지', APP_VER = '1.0.4';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
