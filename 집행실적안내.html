@@ -1163,7 +1163,18 @@ function showSlots() {
   };
   set('slotB', 'detail', S.rows.length, S.base); set('slotC', 'reas', S.rrows.length, S.rbase);
 }
-async function loadFiles(files) {
+// 마지막으로 넣은 원본 파일을 브라우저(IndexedDB)에 두고, 다음에 열 때 같은 방법으로 다시 읽는다
+// 항목 = { kind: own|detail|reas|school, file }. own(집행실적 안내 엑셀)은 상세·재배정 둘 다, school(102-2)은 상세 자리
+const COVERS = { own: ['detail', 'reas'], detail: ['detail'], reas: ['reas'], school: ['detail'] };
+async function rememberFiles(used) {
+  if (!used.length) return;
+  const t = Date.now(), all = ((await kvGet('last')) || []).concat(used.map(u => ({ ...u, t })));
+  // 뒤에 넣은 파일이 자리를 모두 덮는 앞 파일은 버린다(같은 순서로 다시 읽으면 결과가 같음)
+  const keep = all.filter((o, i) => { const later = new Set(all.slice(i + 1).filter(x => x.t !== o.t).flatMap(x => COVERS[x.kind])); return !COVERS[o.kind].every(k => later.has(k)); });
+  await kvSet('last', keep);
+}
+async function loadFiles(files, opt = {}) {
+  const used = [];
   const msgs = [];
   let changed = false, orgMsg = '';
   const keep = new Set();
@@ -1187,13 +1198,14 @@ async function loadFiles(files) {
         if (o.detail) { S.school = false; applyLabels(); setDetail(o.detail); S.base = o.base || S.base; S.slot.detail = { name: file.name, n: o.detail.length }; }
         if (o.reassign) { setReas(o.reassign); S.rbase = o.rbase || S.rbase; S.slot.reas = { name: file.name, n: o.reassign.length }; }
         if (o.mgr) mergeMgr(o.mgr, o.tasks, false);
+        used.push({ kind: 'own', file });
         msgs.push(`${file.name}: 상세사항 ${o.detail ? o.detail.length : 0}행, 재배정 ${o.reassign ? o.reassign.length : 0}행`);
         changed = true; continue;
       }
-      let kind = isSchoolBook(wb) ? 'school' : kindByName(file.name);
+      let kind = (opt.kinds && opt.kinds.get(file)) || (isSchoolBook(wb) ? 'school' : kindByName(file.name));
       if (kind === 'school') {
         const arr = readSchoolSource(wb);
-        school.rows.push(...arr); Object.assign(school.codes, arr.codes); school.names.push(file.name);
+        school.rows.push(...arr); Object.assign(school.codes, arr.codes); school.names.push(file.name); used.push({ kind: 'school', file });
         if (!school.base) school.base = baseFromName(firstVisibleName(wb), file.name);
         msgs.push(`102-2 학교회계 ${arr.length}행 (${[...new Set(arr.map(a => a.own))].join(', ')})`);
         continue;
@@ -1205,6 +1217,7 @@ async function loadFiles(files) {
         if (!kind) { msgs.push(`${file.name}: 건너뜀`); continue; }
       }
       const arr = kind === 'detail' ? readDetailSource(wb) : readReasSource(wb);
+      used.push({ kind, file });
       const ownOrg = kind === 'detail' ? orgFromOwner(arr.map(a => a.own)) : '';
       checkOrg(ownOrg || orgFromTexts(textsOf(wb, arr, kind === 'detail' ? [0] : [0, 1]).concat(arr.map(a => a.org))), file.name, [kind]);
       if (kind === 'detail') {
@@ -1228,6 +1241,7 @@ async function loadFiles(files) {
     S.slot.detail = { name: school.names.join(', '), n: S.rows.length };
     changed = true;
   }
+  if (changed && !opt.restore) await rememberFiles(used);
   if (changed) {
     if (!S.deptNames.length) autoDeptNames();
     S.newKeys.clear(); ensureKeys(); saveLocal();
@@ -1236,7 +1250,7 @@ async function loadFiles(files) {
   showSlots(); renderDeptColors(); showOrg();
   if (orgMsg && S.dir) await loadMgrFromFolder(false);
   showFolder();
-  let m = (orgMsg ? orgMsg + '\n' : '') + msgs.join('\n');
+  let m = (opt.restore ? '지난번에 넣은 자료를 다시 불러왔습니다. 최신 숫자가 필요하면 새 102-B·102-C를 넣으세요.\n' : '') + (orgMsg ? orgMsg + '\n' : '') + msgs.join('\n');
   if (S.newKeys.size && !S.school) m += `\n새 ${LBL('lv2s')} ${S.newKeys.size}개 → [담당자 관리]에서 담당자를 채워 주세요.`;
   if (msgs.some(x => x.includes('읽기 실패'))) alert(m); else toast(m, 6000);
 }
@@ -1403,7 +1417,7 @@ async function connectFolder() {
 $('btnFolder').onclick = connectFolder;
 $('btnClear').onclick = () => {
   if (!confirm('화면의 상세사항·재배정 자료와 기관 정보를 비웁니다.\n(브라우저에 기관별로 보관된 담당자는 지우지 않습니다. 같은 기관 자료를 다시 넣으면 그대로 나옵니다.)\n\n비운 뒤 [내보내기]에서 HTML만 저장하면 다른 기관에 나눠 줄 빈 파일이 됩니다.')) return;
-  switchOrg('', new Set()); S.school = false; S.scodes = {}; applyLabels(); S.slot = { detail: { name: '', n: 0 }, reas: { name: '', n: 0 } };
+  kvSet('last', []); switchOrg('', new Set()); S.school = false; S.scodes = {}; applyLabels(); S.slot = { detail: { name: '', n: 0 }, reas: { name: '', n: 0 } };
   $('baseTxt').value = ''; fillDims(); refreshOptions(); render(); showSlots(); renderDeptColors(); showOrg(); showFolder();
   toast('자료를 비웠습니다. 102-B·102-C 파일을 넣어 주세요.');
 };
@@ -1910,6 +1924,11 @@ async function init() {
   refreshOptions(); switchTab('group'); showSlots(); renderDeptColors(); showOrg();
   if (FS_OK) { const h = await kvGet('dir'); if (h) { try { if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') { S.dir = h; await loadMgrFromFolder(false); } else S.dirPending = h; } catch (e) {} } }
   showFolder();
+  // 자료가 들어 있는 안내용 파일이 아니면, 지난번에 넣은 원본을 다시 읽는다
+  if (!S.rows.length && !S.rrows.length && typeof XLSX !== 'undefined') {
+    const last = (await kvGet('last')) || [];
+    if (last.length) await loadFiles(last.map(e => e.file), { restore: true, kinds: new Map(last.filter(e => e.kind !== 'own').map(e => [e.file, e.kind])) });
+  }
 }
 document.addEventListener('DOMContentLoaded', init);
 </script>
@@ -1917,7 +1936,7 @@ document.addEventListener('DOMContentLoaded', init);
 <!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
 <script>
 (function () {
-  var APP_ID = '집행실적안내', APP_VER = '1.0.0';
+  var APP_ID = '집행실적안내', APP_VER = '1.0.1';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
