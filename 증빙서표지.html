@@ -700,6 +700,13 @@ table.xl-table td.neg{color:#c00;}
         </div>
         <div class="opt-hint" id="xv-amountHint"></div>
       </div>
+      <div class="opt-block">
+        <div class="opt-title">지주 칸</div>
+        <div class="seg" id="xv-segJiju">
+          <button type="button" data-val="show">표시</button>
+          <button type="button" data-val="hide">없애기</button>
+        </div>
+      </div>
     </div>
     <div class="card" id="xv-tplSide">
       <h2>옆표지 서식</h2>
@@ -801,7 +808,7 @@ table.xl-table td.neg{color:#c00;}
           <th style="width:150px;">등록번호</th>
           <th style="width:150px;">등록일자</th>
           <th style="width:290px;">지출기간 (직접 수정 가능)</th>
-          <th style="width:110px;">지수(장)</th>
+          <th style="width:110px;">지주(장)</th>
           <th style="width:150px;">건수 / 금액</th>
         </tr></thead>
         <tbody id="xv-volTableBody"></tbody>
@@ -1418,7 +1425,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(renderOutputs
 const XR = document.getElementById('xv');
 const xid = id => document.getElementById('xv-'+id);
 const XKEY = 'jichul_pyoji_v1';
-const blankSet = (src)=>({ school:"", year:"", month:"", retention:"5년", disclosure: src==='school' ? "부분공개(6호)" : "부분공개(5호)", approver1:"", approver2:"", adminTitle:"", dept:"", abbr:"", amountMode:"vol", periodMode:"record", _abbrT:false });
+const blankSet = (src)=>({ school:"", year:"", month:"", retention:"5년", disclosure: src==='school' ? "부분공개(6호)" : "부분공개(5호)", approver1:"", approver2:"", adminTitle:"", dept:"", abbr:"", amountMode:"vol", periodMode:"record", jiju:"show", _abbrT:false });
 const state = {
   records: [],      // 표지에 들어갈 건 {mgmt, reso, cmd, resodate, title, resoAmt, dept}
   frontSkin: "s1", sideSkin: "s1",
@@ -2113,7 +2120,7 @@ const SKIN_KINDER = {
     {"t":"line","x1":190.22,"y1":353.01,"x2":428.29,"y2":353.01,"lw":0.96},
     {"t":"line","x1":147.64,"y1":530.9,"x2":457.31,"y2":530.9,"lw":0.6},
     {"t":"line","x1":147.64,"y1":565.42,"x2":457.31,"y2":565.42,"lw":0.24},
-    {"t":"line","x1":147.64,"y1":599.46,"x2":457.31,"y2":599.46,"lw":0.6},
+    {"t":"line","x1":147.64,"y1":599.46,"x2":457.31,"y2":599.46,"lw":0.6,"jj":1},
     {"t":"line","x1":190.1,"y1":636.86,"x2":460.19,"y2":636.86,"lw":0.6},
     {"t":"line","x1":194.41,"y1":702.19,"x2":194.41,"y2":770.52,"lw":1.08},
     {"t":"line","x1":193.94,"y1":702.19,"x2":376.6,"y2":702.19,"lw":1.08},
@@ -2151,9 +2158,9 @@ const SKIN_KINDER = {
     {"t":"text","x":306.6,"y":554.64,"s":15.96,"a":"middle","f":"c","v":"책중"},
     {"t":"text","x":370.17,"y":556.08,"s":20.04,"a":"middle","f":"c","b":"volNo"},
     {"t":"text","x":433.62,"y":554.64,"s":15.96,"a":"middle","f":"c","v":"책"},
-    {"t":"text","x":175.56,"y":588.72,"s":15.96,"a":"middle","f":"c","v":"지수"},
-    {"t":"text","x":433.62,"y":588.72,"s":15.96,"a":"middle","f":"c","v":"장"},
-    {"t":"text","x":306.44,"y":590.16,"s":20.04,"a":"middle","f":"c","b":"countIndex"},
+    {"t":"text","x":175.56,"y":588.72,"s":15.96,"a":"middle","f":"c","v":"지주","jj":1},
+    {"t":"text","x":433.62,"y":588.72,"s":15.96,"a":"middle","f":"c","v":"장","jj":1},
+    {"t":"text","x":306.44,"y":590.16,"s":20.04,"a":"middle","f":"c","b":"countIndex","jj":1},
     {"t":"text","x":192.36,"y":627.24,"s":15.96,"a":"start","f":"c","v":"관서명"},
     {"t":"text","x":271.68,"y":627.24,"s":15.96,"a":"start","f":"c","b":"school","fit":186},
     {"t":"text","x":192.36,"y":649.2,"s":12.0,"a":"start","f":"c","b":"subL0"},
@@ -2170,6 +2177,25 @@ const SKIN_KINDER = {
   ]
 };
 
+// 서식 2: 지주 숨김·결재란 2칸이면 요소를 걸러서 그림 (2칸이면 왼쪽 첫 칸을 없애고 둘째 칸 선을 바깥 굵은 선으로)
+function kinderSkin(){
+  const ap2 = apNames().length===2, jj = jijuOn();
+  if(!ap2 && jj) return SKIN_KINDER;
+  const els = [];
+  SKIN_KINDER.els.forEach(e=>{
+    if(e.jj && !jj) return;
+    if(ap2){
+      if(e.t==='line' && e.x1===194.41) return;
+      if(e.t==='line' && e.x1===248.39 && e.x2===248.39) { els.push({...e, lw:1.08}); return; }
+      if(e.t==='line' && e.x1===193.94) { els.push({...e, x1:247.85}); return; }
+      if(e.b==='approver1') { els.push({...e, x:275.46}); return; }
+      if(e.b==='approver2') { els.push({...e, x:329.46}); return; }
+      if(e.b==='adminTitle') return;
+    }
+    els.push(e);
+  });
+  return { ...SKIN_KINDER, els };
+}
 // 회계연도 3월~다음해 2월 기준으로 월분의 달력 연도 계산 (예: 2026회계 1월분 → 2027년)
 function calYearOfMonth(yearLabel, monthLabel){
   const y = parseInt(yearLabel), m = parseInt(monthLabel);
@@ -2221,6 +2247,9 @@ function skinKinderVals(r, ctx){
   };
 }
 
+const jijuOn = ()=> state.settings.jiju!=='hide';
+// 결재란 명칭: 셋째 칸이 비었으면 2칸만 그림
+const apNames = ()=>{ const s=state.settings; return String(s.adminTitle||'').trim() ? [s.approver1,s.approver2,s.adminTitle] : [s.approver1,s.approver2]; };
 // 글자 폭 추정(em): 한글·전각=1, 숫자=.55, 구두점=.3, 그 외 영문=.6
 function estEm(t){
   return [...String(t)].reduce((a,c)=>{
@@ -2262,6 +2291,7 @@ function fitRegCells(root){
 function buildFrontDefaultPage(r, ctx){
   const { volNum, totalVols, school, yearLabel, monthLabel } = ctx;
   const regTxt = regLabel(r.regNo, ctx.abbr);
+  const ap2 = apNames().length===2, apL = ap2 ? 81.34 : 52.5;
   const totalMode = ctx.amountMode==='total';
   const bigAmt = totalMode ? Number(ctx.grandAmount||0).toLocaleString() : r.amount.toLocaleString();
   const subRow = (top, label, value) => `<div class="fc-t" style="left:54.41mm;top:${top}mm;font-size:11.88pt;white-space:nowrap;"><span style="display:inline-block;width:23mm;">${label}</span>: ${escapeHtml(value)}</div>`;
@@ -2285,8 +2315,8 @@ function buildFrontDefaultPage(r, ctx){
     <div class="fc-r" style="left:21.84mm;top:46.95mm;width:0.68mm;height:200.00mm;background:#111;"></div>
     <div class="fc-r" style="left:44.5mm;top:47.62mm;width:0.34mm;height:46.87mm;background:#111;"></div>
     <div class="fc-r" style="left:187.45mm;top:47.62mm;width:0.68mm;height:199.32mm;background:#111;"></div>
-    <div class="fc-r" style="left:51.82mm;top:206.26mm;width:0.68mm;height:28.83mm;background:#111;"></div>
-    <div class="fc-r" style="left:81.34mm;top:206.93mm;width:0.68mm;height:28.15mm;background:#111;"></div>
+    ${ap2 ? '' : '<div class="fc-r" style="left:51.82mm;top:206.26mm;width:0.68mm;height:28.83mm;background:#111;"></div>'}
+    <div class="fc-r" style="left:81.34mm;top:${ap2?'206.26mm':'206.93mm'};width:0.68mm;height:${ap2?'28.83mm':'28.15mm'};background:#111;"></div>
     <div class="fc-r" style="left:112.45mm;top:206.93mm;width:0.68mm;height:28.15mm;background:#111;"></div>
     <div class="fc-r" style="left:139.72mm;top:206.93mm;width:0.68mm;height:28.15mm;background:#111;"></div>
     <div class="fc-r" style="left:160.18mm;top:206.93mm;width:0.68mm;height:28.15mm;background:#111;"></div>
@@ -2302,12 +2332,12 @@ function buildFrontDefaultPage(r, ctx){
     <div class="fc-r" style="left:52.16mm;top:106.27mm;width:108.4mm;height:0.34mm;background:#111;"></div>
     <div class="fc-r" style="left:52.16mm;top:123.59mm;width:108.4mm;height:0.34mm;background:#111;"></div>
     <div class="fc-r" style="left:52.16mm;top:143.16mm;width:108.4mm;height:0.68mm;background:#111;"></div>
-    <div class="fc-r" style="left:52.16mm;top:158.56mm;width:108.4mm;height:0.34mm;background:#111;"></div>
+    ${jijuOn() ? '<div class="fc-r" style="left:52.16mm;top:158.56mm;width:108.4mm;height:0.34mm;background:#111;"></div>' : ''}
     <div class="fc-r" style="left:52.16mm;top:177.04mm;width:108.4mm;height:0.34mm;background:#111;"></div>
-    <div class="fc-r" style="left:52.5mm;top:206.26mm;width:108.36mm;height:0.68mm;background:#111;"></div>
+    <div class="fc-r" style="left:${apL}mm;top:206.26mm;width:${(160.86-apL).toFixed(2)}mm;height:0.68mm;background:#111;"></div>
     <div class="fc-r" style="left:52.16mm;top:64.57mm;width:108.4mm;height:0.68mm;background:#111;"></div>
-    <div class="fc-r" style="left:52.5mm;top:216.71mm;width:87.9mm;height:0.68mm;background:#111;"></div>
-    <div class="fc-r" style="left:52.5mm;top:234.41mm;width:108.36mm;height:0.68mm;background:#111;"></div>
+    <div class="fc-r" style="left:${apL}mm;top:216.71mm;width:${(140.4-apL).toFixed(2)}mm;height:0.68mm;background:#111;"></div>
+    <div class="fc-r" style="left:${apL}mm;top:234.41mm;width:${(160.86-apL).toFixed(2)}mm;height:0.68mm;background:#111;"></div>
     <div class="fc-r" style="left:22.52mm;top:246.27mm;width:165.61mm;height:0.68mm;background:#111;"></div>
     <div class="fc-c" style="left:22.18mm;top:47.29mm;width:22.53mm;height:5.89mm;font-size:10.92pt;">등록번호</div>
     <div class="fc-c" style="left:22.18mm;top:52.97mm;width:22.53mm;height:5.89mm;font-size:${regFs}pt;white-space:nowrap;"><span class="reg-fit">${escapeHtml(regTxt)}</span></div>
@@ -2334,17 +2364,17 @@ function buildFrontDefaultPage(r, ctx){
     <div class="fc-t" style="left:98.57mm;top:132.89mm;font-size:19.8pt;">중</div>
     <div class="fc-t" style="left:117.46mm;top:132.89mm;font-size:19.8pt;">${volNum}</div>
     <div class="fc-t" style="left:140.19mm;top:132.89mm;font-size:19.8pt;">책</div>
+${jijuOn() ? `
     <div class="fc-t" style="left:56.69mm;top:151.16mm;font-size:19.8pt;">지</div>
-    <div class="fc-t" style="left:70.57mm;top:151.16mm;font-size:19.8pt;">수</div>
+    <div class="fc-t" style="left:70.57mm;top:151.16mm;font-size:19.8pt;">주</div>
     <div class="fc-t" style="left:109.7mm;top:151.16mm;font-size:19.8pt;">${escapeHtml(r.countIndex || "")}</div>
-    <div class="fc-t" style="left:125.88mm;top:151.16mm;font-size:19.8pt;">${r.countIndex ? "장" : ""}</div>
+    <div class="fc-t" style="left:125.88mm;top:151.16mm;font-size:19.8pt;">${r.countIndex ? "장" : ""}</div>` : ''}
     <div class="fc-t" style="left:54.41mm;top:166.56mm;font-size:19.8pt;">기</div>
     <div class="fc-t" style="left:63.63mm;top:166.56mm;font-size:19.8pt;">관</div>
     <div class="fc-t" style="left:72.86mm;top:166.56mm;font-size:19.8pt;">명</div>
     <div class="fc-t" style="left:${org.left}mm;top:${(166.56+(19.8-org.fs)*25.4/72/2).toFixed(2)}mm;font-size:${org.fs}pt;">${escapeHtml(school)}</div>${subLines}
-    ${apCell(51.82, 29.52, state.settings.approver1, true)}
-    ${apCell(81.34, 31.11, state.settings.approver2, false)}
-    ${apCell(112.45, 27.27, state.settings.adminTitle, false)}
+    ${ap2 ? apCell(81.34, 31.11, state.settings.approver1, true) + apCell(112.45, 27.27, state.settings.approver2, false)
+          : apCell(51.82, 29.52, state.settings.approver1, true) + apCell(81.34, 31.11, state.settings.approver2, false) + apCell(112.45, 27.27, state.settings.adminTitle, false)}
     <div class="fc-t" style="left:148.23mm;top:213.58mm;font-size:11.88pt;">결</div>
     <div class="fc-t" style="left:148.23mm;top:223.83mm;font-size:11.88pt;">재</div>
     </div>
@@ -2418,7 +2448,7 @@ function buildFrontS3(r, ctx){
   }
   h += tx(X(3),X(11),Y(16),Y(17), `전  ${ctx.totalVols}책 중  ${ctx.volNum}책`, 18, false);
   const ci = r.countIndex ? String(r.countIndex) : '';
-  h += tx(X(3),X(11),Y(18),Y(19), ci ? `지수      ${ci}      장` : '지수          장', 18, false);
+  if(jijuOn()) h += tx(X(3),X(11),Y(18),Y(19), ci ? `지주      ${ci}      장` : '지주          장', 18, false);
   h += tx(X(3),X(11),Y(20),Y(21), s3Spaced(ctx.school, 8), 24, true);
   // 등록 정보 상자 (좌상단)
   { const bx=X(2), by=Y(2)+10.17*P, bw=(7.7+20.5)*MDW*KX, bh=67.5*P, lw=7.7*MDW*KX, rh=bh/4;
@@ -2428,11 +2458,13 @@ function buildFrontS3(r, ctx){
     rows.forEach((rw,i)=>{ h += tx(bx,bx+lw,by+i*rh,by+(i+1)*rh,rw[0],11,false) + tx(bx+lw,bx+bw,by+i*rh,by+(i+1)*rh,rw[1],11,false); });
   }
   // 결재란 (하단 중앙)
-  { const ax=X(5)+52.95*KX, ay=Y(19)+21.09*P, aw=(7.7*4*MDW-52.95+19.0)*KX, ah=72.06*P, hh=ah*19.2/62.7, cw=aw/3;
+  { const names = apNames(), n = names.length;
+    const ax0=X(5)+52.95*KX, ay=Y(19)+21.09*P, aw0=(7.7*4*MDW-52.95+19.0)*KX, ah=72.06*P, hh=ah*19.2/62.7, cw=aw0/3;
+    const aw=cw*n, ax=ax0+(aw0-aw)/2;                         // 2칸이면 가운데 맞춤
     h += hl(ax,ax+aw,ay,THIN)+hl(ax,ax+aw,ay+hh,THIN)+hl(ax,ax+aw,ay+ah,THIN);
-    for(let i=0;i<=3;i++) h += vl(ax+i*cw,ay,ay+ah,THIN);
+    for(let i=0;i<=n;i++) h += vl(ax+i*cw,ay,ay+ah,THIN);
     const nm=t=>{ t=String(t||'').trim(); return [...t].length===2 ? [...t].join('  ') : t; };
-    [state.settings.approver1,state.settings.approver2,state.settings.adminTitle].forEach((t,i)=>{ h += tx(ax+i*cw,ax+(i+1)*cw,ay,ay+hh,nm(t),12,false); });
+    names.forEach((t,i)=>{ h += tx(ax+i*cw,ax+(i+1)*cw,ay,ay+hh,nm(t),12,false); });
   }
   return `<div class="print-page"><div class="front-cover s3">${h}</div></div>`;
 }
@@ -2465,19 +2497,19 @@ function buildSideS3(sorted, ctx){
 const FRONT_SKINS = {
   s1: {
     name: '서식 1', short: '앞표지 서식 1',
-    desc: '등록번호·등록일자·보존기간·공개여부 / 「○○○○회계연도 ○월분」 + 기간(이 권의 금액) 표기 / 결재란 3칸(명칭 직접 입력)',
+    desc: '등록번호·등록일자·보존기간·공개여부 / 「○○○○회계연도 ○월분」 + 기간(이 권의 금액) 표기 / 결재란 2~3칸(명칭 직접 입력, 셋째 칸을 비우면 2칸)',
     fields: ['school','abbr','year','month','retention','disclosure','approvers','amountMode','periodMode'],
     page: buildFrontDefaultPage
   },
   s2: {
     name: '서식 2', short: '앞표지 서식 2',
-    desc: '등록번호·등록일자·처리과·공개여부 / 「회계연도(학교는 학년도)」 아래에 「(기간: ○○○○년 ○월 ○일 ~ ○○○○년 ○월 ○일)」(이 권의 금액) 또는 「○○○○년 ○월분」(전체 총액) 표기 / 결재란 3칸(명칭 직접 입력)',
+    desc: '등록번호·등록일자·처리과·공개여부 / 「회계연도(학교는 학년도)」 아래에 「(기간: ○○○○년 ○월 ○일 ~ ○○○○년 ○월 ○일)」(이 권의 금액) 또는 「○○○○년 ○월분」(전체 총액) 표기 / 결재란 2~3칸(명칭 직접 입력, 셋째 칸을 비우면 2칸)',
     fields: ['school','abbr','year','month','disclosure','approvers','dept','amountMode','periodMode'],
-    page: (r, ctx) => `<div class="print-page">${renderSvgSkin(SKIN_KINDER, skinKinderVals(r, ctx))}</div>`
+    page: (r, ctx) => `<div class="print-page">${renderSvgSkin(kinderSkin(), skinKinderVals(r, ctx))}</div>`
   },
   s3: {
     name: '서식 3', short: '앞표지 서식 3',
-    desc: '등록번호·등록일자·처리과·공개여부 / 「회계연도」·「○월분 : 지출기간」 표기 / 한글 금액(금○○원)·(₩숫자) / 결재란 3칸(명칭 직접 입력)',
+    desc: '등록번호·등록일자·처리과·공개여부 / 「회계연도」·「○월분 : 지출기간」 표기 / 한글 금액(금○○원)·(₩숫자) / 결재란 2~3칸(명칭 직접 입력, 셋째 칸을 비우면 2칸)',
     fields: ['school','abbr','year','month','disclosure','approvers','dept','amountMode','periodMode'],
     page: buildFrontS3
   }
@@ -3287,7 +3319,7 @@ XR.querySelectorAll('[data-dl]').forEach(btn=>{
 function fmtKo(iso){ const m=String(iso).match(/(\d+)-(\d+)-(\d+)/); return m?`${+m[2]}.${+m[3]}.`:''; }
 function renderOptionSwitches(){
   const set=(id,val)=>XR.querySelectorAll(`#xv-${id} button`).forEach(b=>b.classList.toggle('on', b.dataset.val===val));
-  set('segAmount', state.settings.amountMode); set('segPeriod', state.settings.periodMode);
+  set('segAmount', state.settings.amountMode); set('segPeriod', state.settings.periodMode); set('segJiju', state.settings.jiju==='hide'?'hide':'show');
   xid('amountHint').textContent = state.settings.amountMode==='total'
     ? '큰 금액 칸에 전체 총액, 그 아래에 이 권의 지출기간·건수·금액을 표시합니다.'
     : '큰 금액 칸에 이 권의 금액을 표시합니다.';
@@ -3298,6 +3330,9 @@ function renderOptionSwitches(){
 }
 XR.querySelectorAll('#xv-segAmount button').forEach(b=>b.addEventListener('click',()=>{
   state.settings.amountMode=b.dataset.val; liveKind='front'; renderOptionSwitches(); renderSkinCards(); renderVolTable(); xsave();
+}));
+XR.querySelectorAll('#xv-segJiju button').forEach(b=>b.addEventListener('click',()=>{
+  state.settings.jiju=b.dataset.val; liveKind='front'; renderOptionSwitches(); renderSkinCards(); renderVolTable(); xsave();
 }));
 XR.querySelectorAll('#xv-segPeriod button').forEach(b=>b.addEventListener('click',()=>{
   state.settings.periodMode=b.dataset.val; renderOptionSwitches(); renderSkinCards(); renderVolTable();
@@ -3470,7 +3505,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(curM
 <!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
 <script>
 (function () {
-  var APP_ID = '증빙서표지', APP_VER = '1.0.5';
+  var APP_ID = '증빙서표지', APP_VER = '1.0.6';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
