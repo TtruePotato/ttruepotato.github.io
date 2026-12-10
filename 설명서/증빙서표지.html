@@ -49,7 +49,7 @@
     </tr>
     <tr><td style="border:1px solid #000;padding:10px 12px;"><b>① 건 목록 · 권 묶기</b></td><td style="border:1px solid #000;padding:10px 12px;">PDF 올리기, 기본정보 입력, 건 선택, 권(책) 구성</td></tr>
     <tr><td style="border:1px solid #000;padding:10px 12px;"><b>② 간지</b></td><td style="border:1px solid #000;padding:10px 12px;">지출 건마다 A4 세로 1장 (분야·부문·정책사업·단위사업·세부사업·목, 사업명, 금액)</td></tr>
-    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>③ 앞면</b></td><td style="border:1px solid #000;padding:10px 12px;">책마다 A4 세로 1장 (등록번호, 회계연도, 「계약증빙서」, 금액, 전 n책중 n책, 지수, 기관명, 결재란)</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>③ 앞면</b></td><td style="border:1px solid #000;padding:10px 12px;">책마다 A4 세로 1장 (등록번호, 회계연도, 「계약증빙서」, 금액, 전 n책중 n책, 지주, 기관명, 결재란)</td></tr>
     <tr><td style="border:1px solid #000;padding:10px 12px;"><b>④ 옆면</b></td><td style="border:1px solid #000;padding:10px 12px;">책등 띠를 A4 가로에 입력한 폭(cm)대로 나란히 배치 (관리번호, 회계연도, 보존기간, 건별 일자·제목, 기관명)</td></tr>
   </table>
   <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#FFF3B0;padding:14px 18px;margin:24px 0;font-size:14px;">
@@ -76,7 +76,8 @@
     <tr><td style="border:1px solid #000;padding:10px 12px;"><b>회계연도</b></td><td style="border:1px solid #000;padding:10px 12px;">앞면 "○○○○ 회계연도", 옆면 (비어 있으면 PDF에서 읽은 연도)</td></tr>
     <tr><td style="border:1px solid #000;padding:10px 12px;"><b>처리과</b></td><td style="border:1px solid #000;padding:10px 12px;">앞면 등록 표, 등록번호 앞부분 (예: 행정과-26855)</td></tr>
     <tr><td style="border:1px solid #000;padding:10px 12px;"><b>공개여부</b></td><td style="border:1px solid #000;padding:10px 12px;">앞면 등록 표 (처음 값: 부분공개( 5 ))</td></tr>
-    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>결재란 1~3</b></td><td style="border:1px solid #000;padding:10px 12px;">앞면 결재란 (처음 값: 담 당 / 경리팀장 / 행정과장)</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>결재란 1~3</b></td><td style="border:1px solid #000;padding:10px 12px;">앞면 결재란 (처음 값: 담 당 / 경리팀장 / 행정과장). <b>결재란 3을 비우면 2칸만</b> 그려집니다</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>지주 칸</b></td><td style="border:1px solid #000;padding:10px 12px;">「표시」면 앞면에 「지주 ○○ 장」 줄이 나오고, 「없애기」면 그 줄이 빠집니다</td></tr>
   </table>
   <p>표지 제목 <b>「계약증빙서」</b>와 <b>보존기간 10년</b>은 고정입니다.</p>
 
@@ -119,7 +120,7 @@
     <ul style="margin:0;">
       <li><b>책 수 [−] [＋]</b> : 한 권이 두꺼워 여러 책으로 나눌 때 늘립니다. 앞면에 "전 n책중 n책"으로 나옵니다.</li>
       <li><b>등록번호(숫자)</b> : 숫자만 넣으면 앞면에 "처리과-번호"로 찍힙니다.</li>
-      <li><b>등록일자</b>, <b>지수(장)</b>, <b>옆면 관리번호</b>, <b>옆면 폭(cm)</b>(처음 4.5cm, 책 두께에 맞춰 2~15cm)</li>
+      <li><b>등록일자</b>, <b>지주(장)</b>, <b>옆면 관리번호</b>, <b>옆면 폭(cm)</b>(처음 4.5cm, 책 두께에 맞춰 2~15cm)</li>
     </ul>
   </div>
   <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:16px 20px;margin:16px 0;background:#fff;">

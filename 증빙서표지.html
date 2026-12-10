@@ -590,7 +590,8 @@ table.xl-table td.neg{color:#c00;}
       <label>공개여부<input type="text" data-k="disclosure"></label>
       <label>결재란 1<input type="text" data-k="a1"></label>
       <label>결재란 2<input type="text" data-k="a2"></label>
-      <label>결재란 3<input type="text" data-k="a3"></label>
+      <label>결재란 3 <small>(비우면 2칸)</small><input type="text" data-k="a3"></label>
+      <label>지주 칸<select data-k="jiju"><option value="">표시</option><option value="hide">없애기</option></select></label>
     </div>
   </div>
 
@@ -625,7 +626,7 @@ table.xl-table td.neg{color:#c00;}
 
   <div class="card">
     <h2>권 구성</h2>
-    <p class="sub">권마다 책 수(전 n책중 n책), 등록번호·등록일자·지수, 옆면 폭(cm)을 넣습니다. 제목은 여기서 고치면 간지·옆면에 함께 반영됩니다.</p>
+    <p class="sub">권마다 책 수(전 n책중 n책), 등록번호·등록일자·지주, 옆면 폭(cm)을 넣습니다. 제목은 여기서 고치면 간지·옆면에 함께 반영됩니다.</p>
     <div id="vols"></div>
   </div>
 </section>
@@ -1198,7 +1199,7 @@ function renderVols(){
         <span class="meta">책 수</span><button class="btn sm" data-act="bk-">−</button><b>${v.books.length}</b><button class="btn sm" data-act="bk+">＋</button>
         <button class="btn sm" data-act="up" ${vi?'':'disabled'}>권 위로</button><button class="btn sm danger" data-act="delv">권 풀기</button></div>
       <div class="vol-b">
-        <table class="books"><tr><th>책</th><th>등록번호(숫자)</th><th>등록일자</th><th>지수(장)</th><th>옆면 관리번호</th><th>옆면 폭(cm)</th></tr>
+        <table class="books"><tr><th>책</th><th>등록번호(숫자)</th><th>등록일자</th><th>지주(장)</th><th>옆면 관리번호</th><th>옆면 폭(cm)</th></tr>
         ${v.books.map((b,bi)=>`<tr data-b="${bi}"><td>${bi+1}/${v.books.length}</td>
           <td><input type="text" data-f="regNo" value="${esc(b.regNo)}" placeholder="26855" style="width:90px"></td>
           <td><input type="date" max="9999-12-31" data-f="regDate" value="${esc(b.regDate)}"></td>
@@ -1289,17 +1290,20 @@ function buildFront(v,b,bi){
   h+=C(15,176.5,180,11,ap,amt,FONT.ui,'font-weight:700;')+ul(105,186.4,aw);
   const tb=`전   ${n}책중   ${bi+1}책`;
   h+=C(15,195,180,9,20,tb)+ul(105,203.5,53);
-  h+=T(75,211.9,20,'지수')+T(127.8,211.9,20,'장')+ul(105,219,60);
-  if(b.count) h+=C(92,210.5,26,9,20,String(b.count));
+  if(s.jiju!=='hide'){
+    h+=T(75,211.9,20,'지주')+T(127.8,211.9,20,'장')+ul(105,219,60);
+    if(b.count) h+=C(92,210.5,26,9,20,String(b.count));
+  }
   const on=s.org||'', lp=23, lw=mw('기관명: ',lp,FONT.ui,true), op=fitPt(on,23,150-lw,10,FONT.head,true), ow=lw+mw(on,op,FONT.head,true);
   const ox=105-ow/2;
   h+=T(ox,226.5,lp,'기관명: ',FONT.ui,'font-weight:700;')+T(ox+lw,226.5+(23-op)*PT*0.5,op,on,FONT.head,'font-weight:700;')+R(ox,235.4,ow,0.35);
   // 결재란
-  const ax=63.6, ay=254.9, aw2=82.7, hh=8.0, bh=17.9, lw2=8.8, cw=(aw2-lw2)/3;
+  const names=String(s.a3||'').trim() ? [s.a1,s.a2,s.a3] : [s.a1,s.a2], nc=names.length;   // 셋째 칸이 비면 2칸
+  const lw2=8.8, cw=(82.7-lw2)/3, aw2=lw2+cw*nc, ax=63.6+(82.7-aw2)/2, ay=254.9, hh=8.0, bh=17.9;
   h+=B(ax,ay,aw2,hh+bh,0.3)+R(ax+lw2,ay+hh,aw2-lw2,0.3);
-  for(let i=0;i<3;i++) h+=R(ax+lw2+cw*i,ay,0.3,hh+bh);
+  for(let i=0;i<nc;i++) h+=R(ax+lw2+cw*i,ay,0.3,hh+bh);
   h+=C(ax,ay+3,lw2,6,11,'결',FONT.myj)+C(ax,ay+hh+bh-9,lw2,6,11,'재',FONT.myj);
-  [s.a1,s.a2,s.a3].forEach((nm,i)=>{ h+=C(ax+lw2+cw*i,ay,cw,hh,fitPt(nm||'',11,cw-2,7,FONT.myj),nm||'',FONT.myj); });
+  names.forEach((nm,i)=>{ h+=C(ax+lw2+cw*i,ay,cw,hh,fitPt(nm||'',11,cw-2,7,FONT.myj),nm||'',FONT.myj); });
   return `<div class="pg p">${h}</div>`;
 }
 function frontPages(){ const out=[]; scopeVols('front').forEach(v=>v.books.forEach((b,bi)=>out.push({html:buildFront(v,b,bi),cap:`${vno(v)}권 · ${v.books.length}책 중 ${bi+1}책`}))); return out; }
@@ -2460,9 +2464,11 @@ function buildFrontS3(r, ctx){
   // 결재란 (하단 중앙)
   { const names = apNames(), n = names.length;
     const ax0=X(5)+52.95*KX, ay=Y(19)+21.09*P, aw0=(7.7*4*MDW-52.95+19.0)*KX, ah=72.06*P, hh=ah*19.2/62.7, cw=aw0/3;
-    const aw=cw*n, ax=ax0+(aw0-aw)/2;                         // 2칸이면 가운데 맞춤
-    h += hl(ax,ax+aw,ay,THIN)+hl(ax,ax+aw,ay+hh,THIN)+hl(ax,ax+aw,ay+ah,THIN);
+    const lw=cw*0.42, aw=cw*n, ax=ax0+(aw0-aw-lw)/2;            // 칸 수에 맞춰 가운데, 오른쪽에 「결재」 칸
+    h += hl(ax,ax+aw+lw,ay,THIN)+hl(ax,ax+aw,ay+hh,THIN)+hl(ax,ax+aw+lw,ay+ah,THIN);
     for(let i=0;i<=n;i++) h += vl(ax+i*cw,ay,ay+ah,THIN);
+    h += vl(ax+aw+lw,ay,ay+ah,THIN);
+    h += tx(ax+aw,ax+aw+lw,ay+ah*0.12,ay+ah*0.45,'결',12,false) + tx(ax+aw,ax+aw+lw,ay+ah*0.55,ay+ah*0.88,'재',12,false);
     const nm=t=>{ t=String(t||'').trim(); return [...t].length===2 ? [...t].join('  ') : t; };
     names.forEach((t,i)=>{ h += tx(ax+i*cw,ax+(i+1)*cw,ay,ay+hh,nm(t),12,false); });
   }
@@ -3505,7 +3511,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(curM
 <!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
 <script>
 (function () {
-  var APP_ID = '증빙서표지', APP_VER = '1.0.6';
+  var APP_ID = '증빙서표지', APP_VER = '1.0.7';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
