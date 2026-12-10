@@ -1147,6 +1147,13 @@ self.onmessage = async (e) => {
   $("dlgOk").onclick = () => $("dlg").close();
 
   // ---------------------------------------------------------------- 파일 추가/빼기
+  const KV_DB = "uihoe";
+  // 마지막으로 넣은 파일을 이 브라우저(IndexedDB)에 두고, 다음에 열 때 다시 읽는다
+  function kvDb() { return new Promise((ok, no) => { const q = indexedDB.open(KV_DB, 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
+  async function kvGet(k) { try { const db = await kvDb(); return await new Promise((ok) => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); } catch (e) { return null; } }
+  async function kvSet(k, v) { try { const db = await kvDb(); db.transaction("kv", "readwrite").objectStore("kv").put(v, k); } catch (e) { /* 용량 부족 등: 기억만 못 함 */ } }
+  const srcFiles = new Map(); // id → 원본 File (기억용)
+  const rememberFiles = () => kvSet("files", [...srcFiles.values()]);
   $("pick").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
   document.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); document.body.classList.add("drag"); } });
   document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("drag"); });
@@ -1158,7 +1165,7 @@ self.onmessage = async (e) => {
   });
 
   let busy = false;
-  async function addFiles(list) {
+  async function addFiles(list, restore) {
     if (!list.length) return;
     if (busy) { setStatus("앞의 파일을 처리하는 중입니다. 끝난 뒤 다시 넣어 주세요.", 5000); return; }
     busy = true;
@@ -1176,6 +1183,7 @@ self.onmessage = async (e) => {
           const r = await call("open", { id, name: f.name, bytes }, [bytes]);
           files.push({ id, name: f.name, stem: f.name.replace(/\.[^.]+$/, ""), size: f.size, mtime: f.lastModified, kind: r.kind, sizes: r.sizes,
             index: r.index.map((e) => ({ ...e, fileId: id, unit_key: id + ":" + e.unit })) });
+          srcFiles.set(id, f);
           added++;
         } catch (err) {
           alertBox(`파일 처리 실패\n${f.name}\n${err.message}`);
@@ -1184,8 +1192,8 @@ self.onmessage = async (e) => {
     } catch (e) { /* ready 실패는 이미 표시 */ }
     busy = false;
     if (skipped.length) alertBox("아래 파일은 이미 불러와 있어 건너뛰었습니다.\n\n" + skipped.join("\n"));
-    if (added) onFilesChanged();
-    setStatus("완료", 3000);
+    if (added) { onFilesChanged(); if (!restore) rememberFiles(); }
+    setStatus(restore && added ? `지난번에 넣은 파일 ${added}개를 다시 불러왔습니다` : "완료", restore ? 6000 : 3000);
   }
 
   $("btnRemove").onclick = (e) => {
@@ -1210,9 +1218,11 @@ self.onmessage = async (e) => {
       const i = files.findIndex((f) => f.id === id);
       if (i < 0) continue;
       files.splice(i, 1);
+      srcFiles.delete(id);
       call("close", { id });
       for (const k of [...thumbCache.keys()]) if (k.startsWith(id + ":")) { URL.revokeObjectURL(thumbCache.get(k)); thumbCache.delete(k); }
     }
+    rememberFiles();
     onFilesChanged();
   }
 
@@ -1744,6 +1754,7 @@ self.onmessage = async (e) => {
     window.addEventListener("mouseup", () => { on = false; });
   })();
 
+  kvGet("files").then((fs) => { if (fs && fs.length && !files.length) { setStatus(`지난번에 넣은 파일 ${fs.length}개를 다시 읽는 중...`); addFiles(fs, true); } });
   window.__uihoe = { get preview() { return pvState; } }; // 점검용
   clearPreview(null);
   ready.then(() => setStatus("준비됨", 3000)).catch(() => {});
@@ -1751,7 +1762,7 @@ self.onmessage = async (e) => {
 </script>
 <script>
 (function () {
-  var APP_ID = '의회용웹', APP_VER = '1.0.2';
+  var APP_ID = '의회용웹', APP_VER = '1.0.3';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
