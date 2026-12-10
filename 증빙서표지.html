@@ -316,6 +316,33 @@ table.docs input.ttl{width:100%;font-size:12.8px;padding:3px 5px;}
 .print-page{width:210mm;min-height:297mm;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.14);border:1px solid #ddd;position:relative;font-family:"HY견명조","Batang","맑은 고딕",serif;color:#111;padding:0;overflow:hidden;}
 .side-print-page{width:297mm;height:210mm;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.14);border:1px solid #ddd;position:relative;font-family:"HY견명조","Batang","맑은 고딕",serif;color:#111;padding:0;overflow:hidden;}
 #xv .page-label{font-size:12px;color:#8a8579;margin-bottom:-14px;}
+/* 지출목록(엑셀 「2.지출목록(당월)」과 같은 모양) */
+#xv .xl-ctl{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;}
+#xv .xl-ctl select{padding:6px 8px;border:1px solid #ccc7ba;border-radius:7px;font-size:13px;font-family:inherit;}
+.xl-page{width:210mm;min-height:120mm;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.14);border:1px solid #ddd;padding:9mm 7mm 10mm;box-sizing:border-box;color:#000;font-family:"맑은 고딕","Malgun Gothic",sans-serif;}
+.xl-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;margin-bottom:2.5mm;}
+.xl-year{font-size:14pt;font-weight:700;}
+.xl-title{font-size:20pt;font-weight:700;letter-spacing:.02em;}
+.xl-sum{justify-self:end;text-align:right;line-height:1.25;}
+.xl-sum .xl-vol{font-size:10pt;font-weight:700;}
+.xl-sum .xl-amt{display:inline-block;font-size:14pt;font-weight:700;border:2px solid #000;padding:.5mm 2mm;margin-top:1mm;font-variant-numeric:tabular-nums;}
+table.xl-table{width:100%;border-collapse:collapse;table-layout:fixed;font-family:"굴림","Gulim",sans-serif;font-size:8.2pt;font-weight:700;}
+table.xl-table thead{display:table-header-group;}
+table.xl-table th{background:#ffff00;border:1.5px solid #000;font-family:"맑은 고딕","Malgun Gothic",sans-serif;font-size:9.5pt;padding:1mm .5mm;line-height:1.15;}
+table.xl-table td{border:.6px solid #555;border-left:.3px dotted #888;border-right:.3px dotted #888;padding:.7mm .8mm;text-align:center;line-height:1.2;word-break:keep-all;overflow-wrap:anywhere;}
+table.xl-table td:first-child{border-left:1.5px solid #000;}
+table.xl-table td:last-child{border-right:1.5px solid #000;}
+table.xl-table td.l{text-align:left;}
+table.xl-table td.n{white-space:nowrap;letter-spacing:-.02em;}
+table.xl-table td.r{text-align:right;font-variant-numeric:tabular-nums;border-left:1.5px solid #000;border-right:1.5px solid #000;}
+table.xl-table tbody tr:last-child td{border-bottom:1.5px solid #000;}
+table.xl-table tr{break-inside:avoid;page-break-inside:avoid;}
+table.xl-table td.neg{color:#c00;}
+.xl-empty{padding:30px;text-align:center;color:#8a8579;font-size:13px;}
+@media print{
+  #printRoot .xl-page{width:auto;min-height:0;margin:0;box-shadow:none;border:none;padding:0;break-after:page;page-break-after:always;}
+  #printRoot .xl-page:last-child{break-after:auto;page-break-after:auto;}
+}
 @media print{
   #printRoot .print-page,#printRoot .side-print-page{margin:0;box-shadow:none;border:none;break-after:page;page-break-after:always;}
   #printRoot .print-page{height:297mm;min-height:0;}
@@ -515,6 +542,7 @@ table.docs input.ttl{width:100%;font-size:12.8px;padding:3px 5px;}
   #xv .ruler-handle::after{background:var(--vw-pink);}
   #xv .ruler-tick-label{color:var(--mute);}
   #xv .xv-toolbar .left{color:#FFD6F0;}
+  #xv .xl-ctl{color:#FFD6F0;}
   #xv .dl-msg{color:#FFD6F0;}
   #xv .paper-wrap{background:var(--vw-deep);box-shadow:0 0 0 2px var(--vw-cyan),0 0 22px rgba(1,205,254,.45);padding:18px 0;}
   #xv .page-label{color:#FFD6F0;}
@@ -649,7 +677,8 @@ table.docs input.ttl{width:100%;font-size:12.8px;padding:3px 5px;}
     <button data-tab="compile"><span class="num">2</span>증빙서 편철</button>
     <button data-tab="preview"><span class="num">3</span>앞표지 인쇄</button>
     <button data-tab="side"><span class="num">4</span>옆표지 인쇄</button>
-    <button data-tab="manual"><span class="num">5</span>사용설명서</button>
+    <button data-tab="list"><span class="num">5</span>지출목록</button>
+    <button data-tab="manual"><span class="num">6</span>사용설명서</button>
   </nav>
 
   <!-- 1 서식 선택 -->
@@ -807,7 +836,22 @@ table.docs input.ttl{width:100%;font-size:12.8px;padding:3px 5px;}
     <div class="paper-wrap" id="xv-sidePrintArea"></div>
   </section>
 
-  <!-- 5 사용설명서 -->
+  <!-- 5 지출목록 (엑셀 「2.지출목록(당월)」) -->
+  <section class="tab" id="xv-tab-list">
+    <div class="card">
+      <h2>지출목록 (당월)</h2>
+      <div class="sub-note">「증빙서 편철」에서 나눈 권대로 권번호가 자동으로 들어갑니다. 권마다 새 쪽에서 시작하니 뽑아서 그 권 맨 앞에 철하면 됩니다. 엑셀 저장 파일은 예전 엑셀 「2.지출목록(당월)」과 같은 칸(B~M열, 5행 머리글·6행부터 자료)이라 행 전체를 복사해 「3.지출목록(누계)」에 그대로 붙여 넣을 수 있습니다.</div>
+    </div>
+    <div class="xv-toolbar">
+      <div class="left" id="xv-listMeta"></div>
+      <label class="xl-ctl">인쇄 범위 <select id="xv-listVol"></select></label>
+      <button class="btn primary" id="xv-listPrintBtn">🖨️ 지출목록 인쇄</button>
+      <div class="dl-group"><button class="btn ghost" id="xv-listXlsx">⬇ 엑셀 저장</button><span class="dl-msg" id="xv-listMsg"></span></div>
+    </div>
+    <div class="paper-wrap" id="xv-listArea"></div>
+  </section>
+
+  <!-- 6 사용설명서 -->
   <section class="tab" id="xv-tab-manual">
     <button type="button" class="btn ghost" id="xv-manualBack">← 작업 화면으로 돌아가기</button>
     <div class="card">
@@ -826,6 +870,9 @@ table.docs input.ttl{width:100%;font-size:12.8px;padding:3px 5px;}
         <div class="ms-text"><span class="ms-path"><b>기관</b> · 지급명령발행부 PDF : 교특회계 → 재무회계 → 지출관리 → 지급명령 → 지급명령발행부</span><span class="ms-path"><b>학교</b> · 상세지출일계 PDF : 학교회계 → 지출관리 → 지출장부 → 일계표 → 지출일계표 → (해당 월) → 상세지출일계 일괄출력 → PDF로 저장</span><strong>기관(교육비특별회계)</strong>은 K-에듀파인 <strong>지급명령발행부 PDF</strong>(계약증빙서 메뉴와 같은 파일), <strong>학교(학교회계)</strong>는 <strong>상세지출일계 PDF</strong>를 넣습니다. 넣은 파일을 보고 자료 구분이 자동으로 바뀌며, 기관·학교는 기본정보와 권 구성을 따로 저장합니다.<br>
         학교 자료는 관리결의번호 순서대로 놓이고, 쪽마다 「합계」 줄의 결의금액과 읽은 금액이 맞는지 확인한 뒤 불러옵니다. 학교일 때는 회계연도가 3월~다음해 2월로 계산되고, 표지 제목도 「학교회계 지출증빙서」로 나옵니다.<br>
         기관 자료는 같은 결의번호·같은 일자의 여러 예산과목 행을 1건으로 합치고, 건은 <strong>일자 → 지급명령번호 → 결의번호</strong> 순서(발행부에 찍힌 순서)로 놓입니다. 일계·누계 줄은 건너뜁니다.</div></div>
+      <div class="manual-step"><div class="ms-head">지출목록(권마다 맨 앞에 철하는 목록)은?</div>
+        <div class="ms-text">「⑤ 지출목록」 탭에서 예전 엑셀 「2.지출목록(당월)」과 같은 목록을 뽑습니다. 권번호는 「증빙서 편철」에서 나눈 권대로 자동으로 들어가므로 따로 적지 않아도 됩니다. 인쇄 범위에서 「권마다 나눠서」를 고르면 권마다 새 쪽에서 시작하고 쪽마다 권 합계가 찍힙니다. 기관 자료는 발행부의 예산과목 행마다 한 줄(세부사업·목·세목·금액)이고, 학교 자료는 건마다 한 줄입니다.<br>
+        「엑셀 저장」 파일은 예전 엑셀과 같은 칸(B~M열, 5행 머리글, 6행부터 자료)이라 행 전체를 복사해 「3.지출목록(누계)」 맨 뒤에 값으로 붙여 넣으면 됩니다.</div></div>
       <div class="manual-step"><div class="ms-head">여러 달이 섞여 있으면?</div>
         <div class="ms-text">「대상 기간」에서 월을 고르면 그 달 건만 표지에 들어갑니다. 처음에는 건수가 가장 많은 달이 자동으로 선택됩니다.</div></div>
       <div class="manual-step"><div class="ms-head">권은 어떻게 나누나요?</div>
@@ -1456,6 +1503,7 @@ function showTab(t){
   if(t==='preview') renderPreview();
   if(t==='side'){ renderWidthRuler(); renderSidePreview(); }
   if(t==='compile'){ renderRecordTable(); renderVolTable(); }
+  if(t==='list') renderList();
 }
 let lastWorkTab = 'template';
 function gotoTab(name){ const b=XR.querySelector(`nav.tabs button[data-tab="${name}"]`); if(b) b.click(); }
@@ -3266,6 +3314,124 @@ function xprint(kind){
 xid('printBtn').addEventListener('click', ()=>xprint('front'));
 xid('sidePrintBtn').addEventListener('click', ()=>xprint('side'));
 
+/* ---------- 지출목록 (엑셀 「2.지출목록(당월)」) ----------
+   기관: 발행부 예산과목 행마다 1줄(같은 결의라도 세부사업·목·세목·금액이 다르면 줄이 나뉨)
+   학교: 상세지출일계 건마다 1줄. 권번호는 권 구성에서 자동 */
+let listSel = 'split';
+const unEnt = t => String(t||'').replace(/&apos;|&#0?39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+function recordVolIndex(){
+  const ranges = computeVolumeRanges().filter(r=>r && r.startIdx!==-1).sort((a,b)=>a.startIdx-b.startIdx);
+  const v = new Array(state.records.length).fill(ranges.length ? 0 : 1);
+  ranges.forEach((r,i)=>{ for(let k=r.startIdx;k<=r.endIdx;k++) v[k]=i+1; });
+  return v;
+}
+function listRows(){
+  const vols = recordVolIndex(), out = [];
+  const byId = new Map(allDocs().map(d=>[String(d.id), d]));
+  state.records.forEach((r,i)=>{
+    const mon = +String(r.resodate||'').slice(5,7) || '';
+    if(isSchool()){
+      out.push({ mon, vol:vols[i], mgmt:r.mgmt, reso:r.reso, date:r.resodate, paydate:r.paydate||'', title:unEnt(r.title), amount:+r.resoAmt||0 });
+      return;
+    }
+    const d = byId.get(r.mgmt);
+    const rows = d && d.rows && d.rows.length ? d.rows : [{ amount:r.resoAmt, title:r.title }];
+    rows.forEach(x=>out.push({ mon, vol:vols[i], reso:r.reso, cmd:r.cmd, date:r.resodate,
+      detail:x.detail||'', item:x.item||'', sub:x.sub||'', title:unEnt(x.title||r.title), amount:+x.amount||0 }));
+  });
+  out.forEach((x,i)=>x.no=i+1);
+  return out;
+}
+function listCols(){
+  return isSchool()
+    ? [['no','연번',4.5],['mon','월',3.5],['vol','권<br>번호',4.5],['mgmt','관리결의<br>번호',8],['reso','결의<br>번호',8],['date','결의일자',9.5,'n'],['paydate','지급일자',9.5,'n'],['title','제 목',0,'l'],['amount','결의금액',11,'r'],['note','비<br>고',4.5]]
+    : [['no','연번',3.6],['mon','월',3],['vol','권<br>번호',4],['reso','결의<br>번호',9,'n'],['cmd','명령<br>번호',5.4,'n'],['date','지급일자',9.3,'n'],['detail','세부사업',10.5,'l'],['item','목',7.5,'l'],['sub','세목',9,'l'],['title','결 의 제 목',0,'l'],['amount','지출금액',9.5,'r'],['note','비<br>고',3.6]];
+}
+function listMonthLabel(rows){
+  const ms = [...new Set(rows.map(x=>x.mon).filter(Boolean))];
+  return ms.length===1 ? ms[0]+'월' : (ms.length ? ms[0]+'~'+ms[ms.length-1]+'월' : '');
+}
+function listYearLabel(){
+  const y = state.settings.year || (state.records[0] ? String(state.records[0].resodate).slice(0,4) : '');
+  return y ? `${y} ${isSchool()?'학년도':'회계연도'}` : '';
+}
+function listPageHtml(rows, volLabel){
+  const cols = listCols(), sum = rows.reduce((a,x)=>a+x.amount,0);
+  const fixed = cols.reduce((a,c)=>a+c[2],0);
+  const colg = cols.map(c=>`<col style="width:${c[2]?c[2]+'%':(100-fixed)+'%'}">`).join('');
+  const body = rows.map(x=>'<tr>'+cols.map(c=>{
+    const k=c[0], v=x[k];
+    if(k==='amount') return `<td class="r${v<0?' neg':''}">${(v||0).toLocaleString()}</td>`;
+    if(k==='vol') return `<td>${v?v+'권':''}</td>`;
+    return `<td${c[3]?` class="${c[3]}"`:''}>${escapeHtml(v==null?'':String(v))}</td>`;
+  }).join('')+'</tr>').join('');
+  return `<div class="xl-page"><div class="xl-head"><div class="xl-year">${escapeHtml(listYearLabel())}</div>
+    <div class="xl-title">지출결의 목록 (${escapeHtml(listMonthLabel(rows))})</div>
+    <div class="xl-sum"><div class="xl-vol">${escapeHtml(volLabel)} · ${rows.length}건</div><div class="xl-amt">${sum.toLocaleString()}</div></div></div>
+    <table class="xl-table"><colgroup>${colg}</colgroup><thead><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function renderList(){
+  const area = xid('listArea'), sel = xid('listVol'), meta = xid('listMeta');
+  if(!state.records.length){
+    area.innerHTML = `<div class="xl-empty">먼저 「증빙서 편철」 탭에서 PDF를 넣고 권을 나누십시오.</div>`;
+    sel.innerHTML = ''; meta.textContent = ''; return;
+  }
+  const rows = listRows(), nv = Math.max(0, ...rows.map(x=>x.vol||0));
+  let opts = `<option value="split">권마다 나눠서 (${nv}권 모두)</option>`;
+  for(let n=1;n<=nv;n++){ const c=rows.filter(x=>x.vol===n).length; opts += `<option value="${n}">${n}권만 (${c}줄)</option>`; }
+  opts += `<option value="all">나누지 않고 한 목록으로</option>`;
+  sel.innerHTML = opts;
+  if(![...sel.options].some(o=>o.value===String(listSel))) listSel = 'split';
+  sel.value = String(listSel);
+  const total = rows.reduce((a,x)=>a+x.amount,0);
+  meta.textContent = `${rows.length}줄 · ${nv}권 · 합계 ${total.toLocaleString()}원` + (isSchool() ? '' : ' (발행부 예산과목 행 기준, 결의 '+state.records.length+'건)');
+  let html = '';
+  if(listSel==='all') html = listPageHtml(rows, '전체');
+  else for(let n=1;n<=nv;n++){ if(listSel!=='split' && String(n)!==String(listSel)) continue; const rs = rows.filter(x=>x.vol===n); if(rs.length) html += listPageHtml(rs, `${n}권`); }
+  area.innerHTML = html;
+}
+xid('listVol').addEventListener('change', e=>{ listSel = e.target.value; renderList(); });
+xid('listPrintBtn').addEventListener('click', ()=>{
+  renderList();
+  const pages = [...XR.querySelectorAll('#xv-listArea .xl-page')];
+  if(!pages.length){ alert('먼저 「증빙서 편철」 탭에서 건을 불러오고 권을 나누십시오.'); return; }
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  document.getElementById('pageStyle').textContent = '@page{size:A4 portrait;margin:9mm 7mm 10mm;}';
+  const root = document.getElementById('printRoot'); root.innerHTML = '';
+  pages.forEach(p=>root.appendChild(p.cloneNode(true)));
+  document.body.classList.add('printing');
+  setTimeout(()=>window.print(), 50);
+});
+xid('listXlsx').addEventListener('click', ()=>{
+  const msg = xid('listMsg');
+  if(!state.records.length){ msg.textContent = '자료가 없습니다'; return; }
+  if(typeof XLSX==='undefined'){ msg.textContent = '엑셀 라이브러리를 불러오지 못했습니다(인터넷 연결 확인)'; return; }
+  const rows = listRows(), cols = listCols(), last = 5 + rows.length;
+  const ws = {}, put = (a, c)=>{ ws[a] = c; };
+  const colL = i => String.fromCharCode(66+i);      // B부터
+  put('C2', { t:'s', v:listYearLabel() });
+  put('I2', { t:'s', v:`지출결의 목록 (${listMonthLabel(rows)})` });
+  put('L4', { t:'n', v:rows.reduce((a,x)=>a+x.amount,0), f:`SUBTOTAL(9,${colL(cols.findIndex(c=>c[0]==='amount'))}6:${colL(cols.findIndex(c=>c[0]==='amount'))}${last})`, z:'#,##0' });
+  cols.forEach((c,i)=>put(colL(i)+'5', { t:'s', v:c[1].replace(/<br>/g,'\n') }));
+  rows.forEach((x,ri)=>cols.forEach((c,i)=>{
+    const v = x[c[0]], a = colL(i)+(6+ri);
+    if(c[0]==='note' || v==null || v==='') return;
+    if(typeof v==='number') put(a, c[0]==='amount' ? { t:'n', v, z:'#,##0' } : { t:'n', v });
+    else put(a, { t:'s', v:String(v) });
+  }));
+  if(isSchool()){ delete ws['L4']; put('J4', { t:'n', v:rows.reduce((a,x)=>a+x.amount,0), f:`SUBTOTAL(9,J6:J${last})`, z:'#,##0' }); }
+  ws['!ref'] = `A1:${colL(cols.length-1)}${last}`;
+  ws['!autofilter'] = { ref:`B5:${colL(cols.length-1)}${last}` };
+  ws['!merges'] = [XLSX.utils.decode_range('C2:E2'), XLSX.utils.decode_range('I2:K2')];
+  const W = isSchool() ? [1,5,4,6.5,9,9,11,11,44,13,6.9] : [1,4.5,4.2,6.3,10,7.4,11,14,10,12,40,12,6.9];
+  ws['!cols'] = W.map(w=>({ wch:w }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '2.지출목록(당월)');
+  const ym = state.filt.month && state.filt.month!=='*' ? state.filt.month.replace('-','년 ')+'월' : '전체';
+  XLSX.writeFile(wb, `지출목록(당월)_${isSchool()?'학교회계':'교특회계'}_${ym}.xlsx`);
+  msg.textContent = `${rows.length}줄 저장`;
+});
+
 /* ---------- 처음 열 때 ---------- */
 function xinit(){
   xload();
@@ -3289,7 +3455,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(curM
 <!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
 <script>
 (function () {
-  var APP_ID = '증빙서표지', APP_VER = '1.0.1';
+  var APP_ID = '증빙서표지', APP_VER = '1.0.2';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
