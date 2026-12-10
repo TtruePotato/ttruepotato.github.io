@@ -739,7 +739,7 @@ table.xl-table td.neg{color:#c00;}
         <label>대상 기간 <select id="xv-fMonth"></select></label>
         <label id="xv-deptWrap">예산부서 <select id="xv-fDept"><option value="">전체</option></select></label>
         <label class="chk"><input type="checkbox" id="xv-fZero"> 0원 건 빼기</label>
-        <button type="button" class="btn ghost sm" id="xv-clearSchool" style="display:none">학교 자료 비우기</button>
+        <button type="button" class="btn ghost sm" id="xv-clearSchool" style="display:none">자료 비우기</button>
       </div>
       <div id="xv-uploadSummary" style="display:none;">
         <div class="sum-line" id="xv-sumLine"></div>
@@ -1169,6 +1169,7 @@ $('toNew').onclick=()=>{ const ids=[...sel]; if(!ids.length) return alert('먼�
 $('toVol').onclick=()=>{ const ids=[...sel], v=state.vols.find(x=>x.id===+$('toVolSel').value); if(!ids.length||!v) return; detach(ids); const v2=state.vols.find(x=>x.id===v.id); if(v2) v2.docIds=sortIds(v2.docIds.concat(ids)); else state.vols.push({...v,docIds:sortIds(ids)}); sel.clear(); save(); renderAll(); };
 $('outVol').onclick=()=>{ detach([...sel]); sel.clear(); save(); renderAll(); };
 $('delDocs').onclick=()=>{ const ids=[...sel]; if(!ids.length) return; if(!confirm(`선택한 ${ids.length}건을 목록에서 지울까요?`)) return; detach(ids); state.docs=state.docs.filter(d=>!ids.includes(d.id)); sel.clear(); save(); renderAll(); };
+window.ctClearDocs=()=>{ state.docs=[]; state.vols=[]; sel.clear(); matched.clear(); $('fMatchWrap').style.display='none'; $('xlMsg').innerHTML=''; $('loadMsg').innerHTML=''; save(); renderAll(); };
 $('clearAll').onclick=()=>{ if(!confirm('올린 건과 권 구성을 모두 지울까요? (기본정보는 남습니다)')) return; state.docs=[]; state.vols=[]; sel.clear(); matched.clear(); $('fMatchWrap').style.display='none'; $('xlMsg').innerHTML=''; $('loadMsg').innerHTML=''; save(); renderAll(); };
 $('saveJson').onclick=()=>{ const b=new Blob([JSON.stringify(state)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`증빙서표지_작업_${new Date().toISOString().slice(0,10)}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
 $('loadJson').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ const s=JSON.parse(await f.text()); if(!s.docs) throw 0; state=s; state.settings={...DEF_SET,...(s.settings||{})}; sel.clear(); save(); renderAll(); }catch(_){ alert('작업 파일을 읽지 못했습니다'); } e.target.value=''; };
@@ -1540,7 +1541,7 @@ function updateSourceLabels(){
   xid('set-dept').placeholder = sc ? '예: 행정실' : '예: 행정과';
   xid('set-abbr').placeholder = sc ? '예: ○○고' : '예: 보령교육';
   xid('deptWrap').style.display = sc ? 'none' : '';
-  xid('clearSchool').style.display = (sc && state.school.recs.length) ? '' : 'none';
+  xid('clearSchool').style.display = (sc ? state.school.recs.length : allDocs().length) ? '' : 'none';
   xid('volRangeHead').textContent = sc ? '범위 (관리결의번호)' : '범위 (결의번호)';
   const fn = xid('fname'), n = sc ? state.school.recs.length : allDocs().length;
   fn.textContent = n ? (sc ? `상세지출일계에서 읽은 건 ${n}건` : `지급명령발행부에서 읽은 건 ${n}건`) : (sc ? '상세지출일계 (.pdf)' : '지급명령발행부 (.pdf)');
@@ -1703,8 +1704,10 @@ xid('fMonth').addEventListener('change', e=>{ state.filt.month = e.target.value;
 xid('fDept').addEventListener('change', e=>{ state.filt.dept = e.target.value; refreshRecords(); });
 xid('fZero').addEventListener('change', e=>{ state.filt.zero = e.target.checked; refreshRecords(); });
 xid('clearSchool').addEventListener('click', ()=>{
-  showModal({ title:'학교회계 자료를 비울까요?', msg:'읽어 둔 상세지출일계 건과 학교 쪽 권 구성이 지워집니다. 기본정보는 그대로 둡니다.', okText:'비우기', cancelText:'취소',
+  if(isSchool()) showModal({ title:'학교회계 자료를 비울까요?', msg:'읽어 둔 상세지출일계 건과 학교 쪽 권 구성이 지워집니다. 기본정보는 그대로 둡니다.', okText:'비우기', cancelText:'취소',
     onOk: ()=>{ state.school = { recs:[], meta:{} }; state.volsBy.school = []; state.filtBy.school.month = ''; xid('loadMsg').innerHTML=''; refreshRecords(); } });
+  else showModal({ title:'교특회계 자료를 비울까요?', msg:'읽어 둔 지급명령발행부 건과 권 구성·등록정보가 지워집니다. 계약증빙서 메뉴에 올린 건도 같은 자료라 함께 지워집니다. 기본정보는 그대로 둡니다.', okText:'비우기', cancelText:'취소',
+    onOk: ()=>{ if(window.ctClearDocs) window.ctClearDocs(); state.volsBy.org = []; state.filtBy.org.month = ''; xid('loadMsg').innerHTML=''; refreshRecords(); } });
 });
 
 function afterDataLoaded(){
@@ -3467,7 +3470,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(curM
 <!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
 <script>
 (function () {
-  var APP_ID = '증빙서표지', APP_VER = '1.0.4';
+  var APP_ID = '증빙서표지', APP_VER = '1.0.5';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
