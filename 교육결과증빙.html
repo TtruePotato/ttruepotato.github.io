@@ -58,6 +58,7 @@
   #log tr.add td:last-child { color: #15803d; font-weight: 800; }
   #log tr.off td { color: #999; }
   #log tr.ok, #log tr.add { cursor: pointer; }
+  #log b.ocr { display: inline-block; padding: 0 4px; border: 2px solid var(--ink); background: var(--yellow); font-size: 11px; }
   .empty { padding: 40px 20px; text-align: center; color: #666; line-height: 1.8; }
   .drop { outline: 4px dashed var(--blue); outline-offset: -8px; }
   #dropZone { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 300px; padding: 8px 18px; border: 3px dashed var(--ink); border-radius: 8px; background: #fff; cursor: pointer; font-weight: 800; text-align: center; line-height: 1.35; }
@@ -81,8 +82,8 @@
   <a class="manual" href="https://ttruepotato.github.io/설명서/교육결과증빙.html" target="_blank">사용설명서</a>
 </header>
 <div class="bar">
-  <label id="dropZone" for="pickP" tabindex="0">📑 1. 이수증 PDF 넣기<small>여기에 PDF나 폴더를 끌어다 놓거나, 눌러서 고르세요</small></label>
-  <input type="file" id="pickP" accept=".pdf" multiple hidden>
+  <label id="dropZone" for="pickP" tabindex="0">📑 1. 이수증 PDF 넣기<small>여기에 PDF·폴더를 끌어다 놓거나 눌러서 고르세요 · 스캔본·사진은 OCR로 읽음</small></label>
+  <input type="file" id="pickP" accept=".pdf,.jpg,.jpeg,.png,.bmp,.gif,.webp" multiple hidden>
   <span class="lbl">🔎 필터</span>
   <input type="text" id="kw" autocomplete="off" placeholder="비우면 모두 넣음">
   <button id="kwTitle" hidden></button>
@@ -96,7 +97,7 @@
 <main>
   <div class="panel" id="gridWrap">
     <div class="ptitle"><span id="gridTitle">이수현황</span><small id="gridSub"></small></div>
-    <div class="empty" id="gridEmpty">① [1. 이수증 PDF 넣기]로 이수증 PDF를 고르세요(여러 개 한꺼번에). 이수증 1건 = 1행으로 명단이 쌓입니다(근무기관 → 기관명, 연수종류 → 교육방법, 직위는 비워 둠).<br>② 필터에 낱말을 쓰면 과정명에 그 낱말이 든 이수증만 들어갑니다. 비우면 모두 들어갑니다.<br>③ 표의 칸을 누르면 직접 고칠 수 있고, 다 되면 [2. 결과 엑셀 저장].<br><br>모은 내용은 이 브라우저에 저장되어 다음에 열어도 이어집니다. PDF를 이 창에 끌어다 놓아도 됩니다. PDF는 이 PC 안에서만 읽고 어디에도 올리지 않습니다.</div>
+    <div class="empty" id="gridEmpty">① [1. 이수증 PDF 넣기]로 이수증 PDF를 고르세요(여러 개 한꺼번에). 이수증 1건 = 1행으로 명단이 쌓입니다(근무기관 → 기관명, 연수종류 → 교육방법, 직위는 비워 둠).<br>② 필터에 낱말을 쓰면 과정명에 그 낱말이 든 이수증만 들어갑니다. 비우면 모두 들어갑니다.<br>③ 표의 칸을 누르면 직접 고칠 수 있고, 다 되면 [2. 결과 엑셀 저장].<br><br>모은 내용은 이 브라우저에 저장되어 다음에 열어도 이어집니다. PDF를 이 창에 끌어다 놓아도 됩니다. PDF는 이 PC 안에서만 읽고 어디에도 올리지 않습니다.<br>스캔본 PDF·사진(jpg·png)은 OCR로 글자를 읽습니다(처음 한 번 OCR 모델 약 16MB를 받아 두고, 그림은 밖으로 보내지 않음).</div>
     <table id="grid" hidden><thead></thead><tbody></tbody></table>
     <button id="moreRows" hidden>＋ 빈 행 10개 더 보기</button>
     <datalist id="dlC"></datalist>
@@ -389,7 +390,71 @@
     return out.map((s) => s.replace(/\s+$/, "")).filter((s) => s.trim() !== "");
   }
 
-  const api = { vTrim, noSp, matchFilter, instOf, methodOf, extractKeywordFromTitle, parseText, hasBirthDateAnchor, toLines, parseIsuNumber, parseCourseName, findName, itemsToLines };
+  // ---------------------------------------------------------------- OCR(그림 글자) 줄 → 글자 PDF(pdftotext -raw)와 같은 줄 순서 (웹판)
+  // OCR은 "성 명 : 천세준"처럼 라벨과 값이 한 줄에 나온다. 연수원형(생년월일 있음)이면 포맷 A 순서로 다시 늘어놓고,
+  // 아니면(포맷 B: 소속·과정·기간) 줄을 그대로 돌려준다.
+  const OCR_LABELS = [ // [라벨, 다음 줄 이어 붙임(구분자) 또는 null, 비슷하게 잘못 읽는 꼴]
+    ["생년월일", null, []], ["근무기관", "", ["근무기간"]], ["연수기간", null, []], ["연수종류", null, []],
+    ["이수시간", null, []], ["과정명", " ", []], ["성명", null, ["성멍", "성맹", "성영"]], ["직급", null, ["직금", "직굽", "직큽", "직귬"]],
+  ];
+  function ocrLabel(line) {
+    const t = vTrim(line).replace(/[：;；]/g, ":"), s = noSp(t);
+    for (const [lab, cont, alias] of OCR_LABELS) {
+      for (const a of [lab, ...alias]) {
+        const head = s.slice(0, a.length);
+        let diff = 0; for (let k = 0; k < a.length; k++) if (head[k] !== a[k]) diff++;
+        if (!(diff === 0 || (a.length >= 4 && diff === 1 && s[a.length] === ":"))) continue;
+        let n = 0, p = 0; // 원래 줄에서 라벨 글자(공백 뺀 a.length 자) 뒤부터가 값
+        while (p < t.length && n < a.length) { if (t[p] !== " ") n++; p++; }
+        return { lab, cont, v: vTrim(t.slice(p).replace(/^[\s:.]+/, "")) };
+      }
+    }
+    return null;
+  }
+  // 포맷 B: 값이 두 줄이면 라벨이 그 가운데 높이에 있어 첫 줄이 라벨 '위' 줄로 나온다 ("…정보원 / 소 속: / 교육정보부").
+  // 값 없는 라벨 바로 위 줄이 라벨·제목·문서번호가 아니면 라벨 뒤로 옮긴다.
+  function fixLabelAbove(lines) {
+    const B_LAB = /^(소속|직급|성명|과정|기간):$/;
+    const out = lines.slice();
+    for (let i = 1; i < out.length; i++) {
+      if (!B_LAB.test(noSp(out[i]).replace(/[：;；]/g, ":"))) continue;
+      const up = noSp(out[i - 1]);
+      if (/:/.test(up) || up === "이수증" || RE_DOCNO.test(vTrim(out[i - 1]))) continue;
+      [out[i - 1], out[i]] = [out[i], out[i - 1]];
+    }
+    return out;
+  }
+  function ocrToText(lines) {
+    // OCR은 하이픈을 긴 줄표(–, —, −)로 읽기도 한다 → 문서번호·이수번호가 맞도록 '-'로
+    lines = lines.map((l) => vTrim(String(l).replace(/[\u2010-\u2015\u2212\uFE63\uFF0D]/g, "-"))).filter((l) => l !== "");
+    const f = {}, extra = { 과정명: [], 근무기관: [] };
+    let isu = "", cur = null, waitVal = null;
+    for (const l of lines) {
+      const je = /^제\s*(.+?)\s*호\.?$/.exec(l);
+      if (je && !isu) { isu = `제 ${je[1]} 호`; cur = waitVal = null; continue; }
+      const L = ocrLabel(l);
+      if (L) {
+        if (f[L.lab] === undefined) f[L.lab] = L.v;
+        cur = L.cont !== null ? L.lab : null; waitVal = L.v === "" ? L.lab : null; continue;
+      }
+      if (/^위와|이\s*증서|^\d{4}\s*년/.test(l)) { cur = waitVal = null; continue; }
+      if (waitVal) { f[waitVal] = l; waitVal = null; continue; } // 값이 다음 줄로 밀린 경우
+      if (cur) extra[cur].push(l);
+    }
+    if (f["생년월일"] === undefined || f["성명"] === undefined) return fixLabelAbove(lines); // 포맷 B 등은 줄 그대로
+    const out = [];
+    if (f["근무기관"] !== undefined) out.push("근무기관 : " + [f["근무기관"], ...extra["근무기관"]].join(""));
+    if (f["직급"] !== undefined) out.push("직급 : " + f["직급"]);
+    if (f["연수종류"] !== undefined) out.push("연수종류 : " + f["연수종류"]);
+    out.push(noSp(f["성명"]), noSp(f["생년월일"]));
+    if (isu) out.push(isu);
+    if (f["과정명"] !== undefined) out.push("과정명 : " + f["과정명"].replace(/(\d{4}년)(?=[^\s\d)])/g, "$1 "), ...extra["과정명"]); // OCR이 "2026년법정…"처럼 붙여 읽는 것 보정
+    if (f["이수시간"] !== undefined) out.push("이수시간 : " + f["이수시간"]);
+    if (f["연수기간"] !== undefined) out.push("연수기간 : " + f["연수기간"]);
+    return out;
+  }
+
+  const api = { vTrim, noSp, matchFilter, instOf, methodOf, extractKeywordFromTitle, parseText, hasBirthDateAnchor, toLines, parseIsuNumber, parseCourseName, findName, itemsToLines, ocrToText };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.EduCore = api;
 })(typeof self !== "undefined" ? self : this);
 
@@ -422,6 +487,86 @@
   const loadScript = (() => { const m = new Map(); return (url) => { if (!m.has(url)) m.set(url, new Promise((res, rej) => { const s = document.createElement("script"); s.src = url; s.onload = res; s.onerror = () => { m.delete(url); rej(new Error("도구를 불러오지 못했습니다 (인터넷 연결 확인)")); }; document.head.appendChild(s); })); return m.get(url); }; })();
   let pdfjsP = null;
   const getPdfjs = () => (pdfjsP = pdfjsP || import(PDFJS + "build/pdf.min.mjs").then((m) => { m.GlobalWorkerOptions.workerSrc = PDFJS + "build/pdf.worker.min.mjs"; return m; }).catch((e) => { pdfjsP = null; throw new Error("PDF 읽기 도구를 불러오지 못했습니다 (인터넷 연결 확인)"); }));
+
+  // ---------------------------------------------------------------- OCR: 스캔본·사진 이수증 (PaddleOCR 한국어 모델, 이 PC 브라우저 안에서 돌림)
+  // 모델은 처음 한 번 받아 이 브라우저(IndexedDB)에 넣어 두고 다음부터는 그것을 쓴다. 그림은 어디에도 보내지 않는다.
+  const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+  const OCR_HF = "https://huggingface.co/monkt/paddleocr-onnx/resolve/main/";
+  const OCR_FILES = { det: "detection/v3/det.onnx", rec: "languages/korean/rec.onnx", dict: "languages/korean/dict.txt" };
+  const ocrDb = () => new Promise((ok, no) => { const r = indexedDB.open("edu-ocr", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  async function ocrFile(path, label) {
+    let db = null; try { db = await ocrDb(); } catch (e) {}
+    if (db) { const hit = await new Promise((ok) => { const q = db.transaction("f").objectStore("f").get(path); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); if (hit) return hit; }
+    setStatus(`OCR 모델 받는 중 (처음 한 번만, 약 16MB) - ${label}`);
+    const r = await fetch(OCR_HF + path); if (!r.ok) throw new Error("HTTP " + r.status);
+    const ab = await r.arrayBuffer();
+    if (db) try { db.transaction("f", "readwrite").objectStore("f").put(ab, path); } catch (e) {}
+    return ab;
+  }
+  let ocrP = null;
+  const getOcr = () => (ocrP = ocrP || (async () => {
+    if (!window.ort) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = ORT + "ort.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    ort.env.wasm.wasmPaths = ORT;
+    const [d, r, t] = [await ocrFile(OCR_FILES.det, "글자 위치"), await ocrFile(OCR_FILES.rec, "한글 글자"), await ocrFile(OCR_FILES.dict, "글자표")];
+    const dict = new TextDecoder().decode(t).split(/\r?\n/); if (dict[dict.length - 1] === "") dict.pop();
+    return { det: await ort.InferenceSession.create(new Uint8Array(d)), rec: await ort.InferenceSession.create(new Uint8Array(r)), dict };
+  })().catch((e) => { ocrP = null; throw new Error("OCR 도구를 불러오지 못했습니다 (인터넷 연결 확인)"); }));
+  function ocrTensor(ctx, w, h, mean, std) {
+    const d = ctx.getImageData(0, 0, w, h).data, f = new Float32Array(3 * w * h), n = w * h;
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) f[c * n + i] = (d[i * 4 + c] / 255 - mean[c]) / std[c];
+    return new ort.Tensor("float32", f, [1, 3, h, w]);
+  }
+  // 그림(canvas) → 줄 배열. 글자 위치 찾기(DB) → 줄마다 글자 읽기(CTC) → 같은 높이끼리 한 줄로
+  async function ocrCanvas(cv) {
+    const M = await getOcr();
+    const r = Math.min(1, 1280 / Math.max(cv.width, cv.height));
+    const W = Math.max(32, Math.round(cv.width * r / 32) * 32), H = Math.max(32, Math.round(cv.height * r / 32) * 32);
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d", { willReadFrequently: true }); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.drawImage(cv, 0, 0, W, H);
+    const out = await M.det.run({ [M.det.inputNames[0]]: ocrTensor(x, W, H, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]) });
+    const prob = out[M.det.outputNames[0]].data, seen = new Uint8Array(W * H), boxes = [];
+    for (let i = 0; i < W * H; i++) {
+      if (seen[i] || prob[i] < 0.3) continue;
+      let x0 = W, y0 = H, x1 = 0, y1 = 0, n = 0, sc = 0; const st = [i]; seen[i] = 1;
+      while (st.length) {
+        const p = st.pop(), px = p % W, py = (p - px) / W; n++; sc += prob[p];
+        if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+        for (const q of [px > 0 ? p - 1 : -1, px < W - 1 ? p + 1 : -1, p - W, p + W]) if (q >= 0 && q < W * H && !seen[q] && prob[q] >= 0.3) { seen[q] = 1; st.push(q); }
+      }
+      if (n < 10 || sc / n < 0.5) continue;
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, d = (bw * bh * 1.6) / (2 * (bw + bh)), sx = cv.width / W, sy = cv.height / H;
+      boxes.push({ x0: Math.max(0, (x0 - d) * sx), y0: Math.max(0, (y0 - d) * sy), x1: Math.min(cv.width, (x1 + 1 + d) * sx), y1: Math.min(cv.height, (y1 + 1 + d) * sy) });
+    }
+    const RH = 48, items = [];
+    const rc = document.createElement("canvas"), rx = rc.getContext("2d", { willReadFrequently: true });
+    for (const b of boxes) {
+      const bw = b.x1 - b.x0, bh = b.y1 - b.y0, w = Math.max(16, Math.min(3200, Math.round(bw * RH / bh)));
+      rc.width = w; rc.height = RH; rx.fillStyle = "#fff"; rx.fillRect(0, 0, w, RH); rx.drawImage(cv, b.x0, b.y0, bw, bh, 0, 0, w, RH);
+      const o = await M.rec.run({ [M.rec.inputNames[0]]: ocrTensor(rx, w, RH, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]) });
+      const t = o[M.rec.outputNames[0]], T = t.dims[1], K = t.dims[2], a = t.data;
+      let s = "", last = 0;
+      for (let i = 0; i < T; i++) {
+        let m = 0, mv = -Infinity; for (let j = 0; j < K; j++) if (a[i * K + j] > mv) { mv = a[i * K + j]; m = j; }
+        if (m !== last && m !== 0) s += m - 1 < M.dict.length ? M.dict[m - 1] : " ";
+        last = m;
+      }
+      if (s.trim()) items.push({ ...b, s });
+    }
+    items.sort((a, b) => (a.y0 + a.y1) - (b.y0 + b.y1));
+    const lines = [];
+    for (const it of items) {
+      const cy = (it.y0 + it.y1) / 2, L = lines.find((l) => Math.abs(l.cy - cy) < (it.y1 - it.y0) * 0.5);
+      if (L) L.items.push(it); else lines.push({ cy, items: [it] });
+    }
+    return lines.map((l) => l.items.sort((a, b) => a.x0 - b.x0).map((i) => i.s).join(" ").replace(/\s+/g, " ").trim());
+  }
+  async function imageCanvas(file) {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height)); // 너무 큰 사진은 줄임
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+    return c;
+  }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   // ---------------------------------------------------------------- 엑셀(xlsx·xlsm) 읽기 — 원본 파일을 그대로 두고 칸만 고쳐 쓰기 위해 직접 읽는다
@@ -710,7 +855,7 @@
   function renderLog() {
     const tb = $("log").tBodies[0];
     let h = "";
-    plan.res.forEach((x, i) => { h += `<tr class="${KCLS[x.kind]}" data-i="${i}"><td>${esc(x.c.file)}</td><td>${esc(x.c.name)}</td><td>${esc(x.c.course)}</td><td>${esc(KIND[x.kind](x))}</td></tr>`; });
+    plan.res.forEach((x, i) => { h += `<tr class="${KCLS[x.kind]}" data-i="${i}"><td>${x.c.ocr ? '<b class="ocr">OCR</b> ' : ""}${esc(x.c.file)}</td><td>${esc(x.c.name)}</td><td>${esc(x.c.course)}</td><td>${esc(KIND[x.kind](x))}</td></tr>`; });
     for (const f of files) if (f.status !== "ok") h += `<tr class="fail"><td>${esc(f.name)}</td><td></td><td></td><td>${esc(f.note)}</td></tr>`;
     tb.innerHTML = h;
     const cnt = (k) => plan.res.filter((x) => x.kind === k).length;
@@ -809,24 +954,36 @@
   });
 
   // ---------------------------------------------------------------- PDF 읽기 (pdftotext -raw 와 같은 줄 나눔)
-  async function pdfLines(file) {
+  // 글자가 거의 없는 쪽(스캔본)은 그림으로 그려 OCR. 돌려줌: {lines, ocr: OCR로 읽은 쪽 수}
+  async function pdfLines(file, onPage) {
+    if (IMG_RE.test(file.name)) { onPage && onPage(1, 1); return { lines: C.ocrToText(await ocrCanvas(await imageCanvas(file))), ocr: 1 }; }
     const pdfjs = await getPdfjs();
     const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), cMapUrl: PDFJS + "cmaps/", cMapPacked: true, standardFontDataUrl: PDFJS + "standard_fonts/" }).promise;
-    const lines = [];
+    const lines = []; let ocr = 0;
     try {
       for (let p = 1; p <= doc.numPages; p++) {
         const page = await doc.getPage(p);
-        lines.push(...C.itemsToLines((await page.getTextContent()).items));
+        const tl = C.itemsToLines((await page.getTextContent()).items);
+        if (tl.join("").replace(/\s/g, "").length >= 10) lines.push(...tl);
+        else {
+          onPage && onPage(p, doc.numPages);
+          const v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(4, 1600 / Math.max(v1.width, v1.height)) });
+          const cv = document.createElement("canvas"); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+          const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+          await page.render({ canvasContext: cx, viewport: vp }).promise;
+          lines.push(...C.ocrToText(await ocrCanvas(cv))); ocr++;
+        }
         page.cleanup();
       }
     } finally { doc.destroy(); }
-    return lines;
+    return { lines, ocr };
   }
+  const IMG_RE = /\.(jpe?g|png|bmp|gif|webp)$/i, DOC_RE = /\.(pdf|jpe?g|png|bmp|gif|webp)$/i;
   async function addPdfs(list) {
-    list = list.filter((f) => /\.pdf$/i.test(f.name));
+    list = list.filter((f) => DOC_RE.test(f.name));
     if (!list.length) return;
     if (editing) finishEdit(true);
-    let added = 0, dup = 0, dupCert = 0;
+    let added = 0, dup = 0, dupCert = 0, ocrFiles = 0;
     const bad = [];
     for (let i = 0; i < list.length; i++) {
       const f = list[i], key = `${f.name}|${f.size}|${f.lastModified}`;
@@ -834,13 +991,15 @@
       setStatus(`PDF 읽는 중... (${i + 1}/${list.length}) ${f.name}`);
       prog(i / list.length);
       const info = { key, name: f.name, status: "ok", n: 0, note: "" };
-      let lines;
-      try { lines = await pdfLines(f); }
-      catch (e) {
+      let lines, ocr = 0;
+      try {
+        ({ lines, ocr } = await pdfLines(f, (p, n) => setStatus(`그림으로 된 이수증 글자 읽는 중(OCR)... (${i + 1}/${list.length}) ${f.name}${n > 1 ? ` ${p}/${n}쪽` : ""}`)));
+      } catch (e) {
         if (/불러오지 못했습니다/.test(e.message)) { prog(0); setStatus(e.message, true); return msg(e.message); }
-        info.status = "fail"; info.note = "텍스트 추출 실패 (손상·암호 PDF)"; files.push(info); bad.push(`  - ${f.name} (텍스트 추출 실패)`); continue;
+        info.status = "fail"; info.note = IMG_RE.test(f.name) ? "그림을 읽지 못함" : "텍스트 추출 실패 (손상·암호 PDF)"; files.push(info); bad.push(`  - ${f.name} (${info.note})`); continue;
       }
-      if (!lines.length) { info.status = "notext"; info.note = "글자 없음 (스캔본은 읽을 수 없음)"; files.push(info); bad.push(`  - ${f.name} (글자 없음 - 스캔본)`); continue; }
+      if (ocr) { info.ocr = true; ocrFiles++; }
+      if (!lines.length) { info.status = "notext"; info.note = "글자 없음 (OCR로도 글자를 찾지 못함)"; files.push(info); bad.push(`  - ${f.name} (글자 없음)`); continue; }
       let recs;
       try { recs = C.parseText(lines.join("\n"), ""); }
       catch (e) { info.status = "err"; info.note = "처리 중 오류: " + e.message; files.push(info); bad.push(`  - ${f.name} (처리 중 오류: ${e.message})`); continue; }
@@ -848,7 +1007,7 @@
       for (const r of recs) {
         const same = certs.find((c) => c.name === r.name && c.fill.I === r.fill.I && c.fill.G === r.fill.G && c.fill.J === r.fill.J);
         if (same) { dupCert++; continue; } // 같은 이수증을 또 넣은 경우
-        certs.push({ id: ++seq, file: f.name, fmt: r.fmt, name: r.name, course: r.course, ftext: r.ftext, fill: r.fill, extra: r.extra });
+        certs.push({ id: ++seq, file: f.name, fmt: r.fmt, name: r.name, course: r.course, ftext: r.ftext, fill: r.fill, extra: r.extra, ...(ocr ? { ocr: true } : {}) });
         added++;
       }
       info.n = recs.length; files.push(info);
@@ -860,6 +1019,7 @@
     let s = `이수증 ${added}건을 읽었습니다 (지금까지 모두 ${certs.length}건).`;
     if (dup) s += `\n(이미 넣은 PDF ${dup}개는 건너뜀)`;
     if (dupCert) s += `\n(이미 있는 이수증 ${dupCert}건은 건너뜀)`;
+    if (ocrFiles) s += `\n\n⚠ 그림으로 된(스캔·사진) 파일 ${ocrFiles}개는 OCR로 글자를 읽었습니다. 이름·이수번호·날짜가 틀릴 수 있으니 목록에 [OCR] 표시된 줄을 원본과 맞춰 보세요.`;
     if (mode === "build") {
       s += `\n\n지금 필터 [${$("kw").value.trim() || "비어 있음 = 모두"}] 기준 명단: ${plan.nRows}행 (필터 제외 ${cnt("filter")}건)\n근무기관 → 기관명, 연수종류 → 교육방법(모르면 원격), 직위는 비워 두었습니다.`;
     } else if (book) {
@@ -1089,22 +1249,22 @@
     e.preventDefault(); dragN = 0; document.body.classList.remove("drop");
     $("dropZone").classList.remove("over");
     const fs = await droppedFiles(e.dataTransfer);
-    const p = fs.filter((f) => /\.pdf$/i.test(f.name));
+    const p = fs.filter((f) => DOC_RE.test(f.name));
     if (p.length) await addPdfs(p);
-    else if (fs.length) msg("PDF가 없습니다. 이수증 PDF나 PDF가 든 폴더를 놓아 주세요.");
+    else if (fs.length) msg("PDF가 없습니다. 이수증 PDF(또는 스캔 그림)나 그것이 든 폴더를 놓아 주세요.");
   });
   addEventListener("beforeunload", (e) => { if (book && dirty && mode === "fill") { e.preventDefault(); e.returnValue = ""; } });
 
   // 지난번에 모으던 새 명단이 있으면 이어서 연다
   const prev = loadStore();
   enterBuild(prev).then(() => { if (prev && prev.certs.length) setStatus(`지난번에 모으던 명단 ${prev.certs.length}건을 불러왔습니다 — PDF를 더 넣으면 이어서 쌓입니다`); });
-  window.__edu = { get book() { return book; }, get cur() { return cur; }, get plan() { return plan; }, get certs() { return certs; }, get mode() { return mode; }, bman, manual, buildBlob, makeShifter, droppedFiles }; // 점검용
+  window.__edu = { get book() { return book; }, get cur() { return cur; }, get plan() { return plan; }, get certs() { return certs; }, get mode() { return mode; }, bman, manual, buildBlob, makeShifter, droppedFiles, pdfLines }; // 점검용
   refresh();
 })();
 </script>
 <script>
 (function () {
-  var APP_ID = '교육결과증빙', APP_VER = '1.0.6';
+  var APP_ID = '교육결과증빙', APP_VER = '1.0.7';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }

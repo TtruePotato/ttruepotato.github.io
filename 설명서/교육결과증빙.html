@@ -14,18 +14,20 @@
   <div style="background:#FFDE59;border:3px solid #000;border-right-width:8px;border-bottom-width:8px;border-radius:6px;padding:20px 24px;margin:8px 0 24px;">
     <div style="margin-bottom:10px;"><span style="display:inline-block;background:#000;color:#fff;font-size:12px;font-weight:800;padding:2px 10px;border-radius:4px;letter-spacing:0.05em;">사용설명서</span></div>
     <div style="font-size:26px;font-weight:800;color:#000;letter-spacing:-0.02em;line-height:1.35;">교육결과(증빙자료) 사용설명서</div>
-    <div style="font-size:14px;font-weight:700;color:#000;margin-top:8px;">- 이수증 PDF만 넣으면 이수현황 명단이 만들어지는 도구 -</div>
+    <div style="font-size:14px;font-weight:700;color:#000;margin-top:8px;">- 이수증 PDF(스캔본·사진 포함)만 넣으면 이수현황 명단이 만들어지는 도구 -</div>
   </div>
 
   <p><b>교육결과(증빙자료)</b>는 직원들이 낸 <b>이수증 PDF</b>를 넣기만 하면 이수현황 명단(기관명·교육방법·성명·이수기관·과정명·교육시간·이수번호·이수일자)을 만들어 엑셀로 저장해 주는 도구입니다. 양식은 안에 들어 있어 엑셀 파일을 따로 열 필요가 없습니다.</p>
 
-  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#FFF3B0;padding:14px 18px;margin:24px 0;font-size:14px;"><b>주소</b>: <b>https://ttruepotato.github.io/교육결과증빙.html</b> (크롬·엣지)<br>PDF는 <b>이 PC 안에서만</b> 읽습니다. 어디에도 올라가지 않습니다.</div>
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#FFF3B0;padding:14px 18px;margin:24px 0;font-size:14px;"><b>주소</b>: <b>https://ttruepotato.github.io/교육결과증빙.html</b> (크롬·엣지)<br>PDF는 <b>이 PC 안에서만</b> 읽습니다. 어디에도 올라가지 않습니다.<br><b>스캔본 PDF·사진(jpg·png)</b>도 OCR(그림 글자 읽기)로 읽습니다. 그림도 밖으로 보내지 않습니다.</div>
 
   <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#A0E7E5;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 1. 이수증 PDF 넣기</h2>
 
   <ul>
     <li>열면 바로 빈 명단 화면입니다. 위쪽 제목 칸에 A2 제목(예: 2026년 법정의무 교육과정 이수 현황)을 씁니다.</li>
     <li><span style="display:inline-block;background:#FFDE59;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;">[📑 1. 이수증 PDF 넣기]</span> 칸을 누르면 파일 고르는 창이 뜹니다(여러 개 한꺼번에). 이 칸(또는 창 아무 곳)에 <b>PDF 파일이나 폴더를 끌어다 놓아도</b> 됩니다. 폴더는 안의 하위 폴더까지 PDF를 모두 읽습니다. 한 PDF에 여러 사람 이수증이 있어도 됩니다.</li>
+    <li><b>종이를 스캔한 PDF나 이수증 사진(jpg·png)</b>도 넣으면 됩니다. 글자가 없는 쪽은 저절로 <b>OCR</b>로 글자를 읽습니다(1쪽에 2~4초). 처음 한 번은 OCR 글자 자료(약 16MB)를 받느라 조금 더 걸리고, 그 뒤로는 이 브라우저에 저장된 것을 씁니다.</li>
+    <li>OCR로 읽은 이수증은 이수증 목록에 <b style="display:inline-block;padding:0 4px;border:2px solid #000;background:#FFDE59;font-size:12px;">OCR</b> 표시가 붙습니다. 흐리거나 기울어진 스캔본은 글자가 틀릴 수 있으니 <b>이름·이수번호·이수일자를 원본과 맞춰 보고</b>, 틀리면 표의 칸을 눌러 고치세요.</li>
     <li><b>이수증 1건 = 1행</b>으로 쌓입니다. 같은 사람은 붙여서 이수일자 순으로 놓이고, 연번은 자동으로 매깁니다.</li>
     <li>오른쪽 <b>이수증 목록</b>에 읽은 이수증과 들어간 행이 나옵니다. 줄을 누르면 그 행으로 갑니다.</li>
   </ul>
@@ -48,6 +50,7 @@
     </tr>
     <tr><td style="border:1px solid #000;padding:10px 12px;"><b>연수원형</b> (이름 다음 줄에 생년월일 85.03.12)</td><td style="border:1px solid #000;padding:10px 12px;">이름 = 생년월일 윗줄, 이수번호 = '제 ○○-…호' 줄, 과정명 = '과정명' 줄, 이수기관 = 이수번호의 '제 ' 뒤~첫 '-' 앞, 이수일자 = 연수기간 끝날</td></tr>
     <tr><td style="border:1px solid #000;padding:10px 12px;"><b>평가정보원형</b> (2026-CES…-… 문서번호로 시작)</td><td style="border:1px solid #000;padding:10px 12px;">이름 = '성 명 :', 과정명 = '과 정 :', 기관 = '소 속 :', 이수번호 = 문서번호, 이수일자 = '기 간 :' 끝날(없으면 발급일)</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>스캔본·사진</b> (글자 없는 PDF, jpg·png)</td><td style="border:1px solid #000;padding:10px 12px;">OCR로 글자를 읽은 뒤 위 두 모양과 같은 규칙으로 칸을 채움. 목록에 <b style="display:inline-block;padding:0 4px;border:2px solid #000;background:#FFDE59;font-size:12px;">OCR</b> 표시</td></tr>
   </table>
 
   <h2 style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.02em;background:#2F6FE0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 2. 필터로 넣을 이수증 고르기 (필요할 때)</h2>
@@ -94,8 +97,16 @@
   <div>
     <div style="display:inline-block;font-weight:800;font-size:16px;margin-bottom:10px;background:#FFDE59;border:2px solid #000;padding:0 8px;">자주 묻는 질문</div>
     <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
-      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. '글자 없음(스캔본)'이 나와요.</div>
-      <div style="padding:10px 14px;">종이를 스캔한 PDF는 글자 정보가 없어 읽을 수 없습니다. 교육 사이트에서 받은 원본 PDF를 받으세요.</div>
+      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. 스캔본(OCR)인데 이름이나 번호가 틀리게 들어갔어요.</div>
+      <div style="padding:10px 14px;">스캔이 흐리거나 기울면 OCR이 글자를 잘못 읽을 수 있습니다. 표의 칸을 눌러 바로 고치세요. 교육 사이트에서 원본 PDF를 받을 수 있으면 그쪽이 가장 정확합니다.</div>
+    </div>
+    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. '글자 없음'이 나와요.</div>
+      <div style="padding:10px 14px;">OCR로도 글자를 찾지 못한 파일입니다(빈 쪽·너무 흐린 그림 등). 더 선명하게 스캔해서 다시 넣어 보세요.</div>
+    </div>
+    <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
+      <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. OCR이 '불러오지 못했습니다'라고 나와요.</div>
+      <div style="padding:10px 14px;">처음 한 번 OCR 글자 자료를 인터넷에서 받아야 합니다. 인터넷 연결(또는 기관 보안 차단)을 확인하세요. 한 번 받은 뒤에는 같은 브라우저에서 다시 받지 않습니다.</div>
     </div>
     <div style="margin:16px 0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#fff;">
       <div style="font-weight:800;color:#000;background:#A0E7E5;border-bottom:3px solid #000;padding:8px 14px;">Q. '텍스트 추출 실패'가 나와요.</div>
@@ -107,7 +118,7 @@
     </div>
   </div>
 
-  <div style="background:#FFFDF5;border:2px dashed #000;padding:14px 18px;margin-top:32px;font-size:13.5px;color:#333;">PDF는 PC 안에서만 읽으며 어디로도 보내지 않습니다(모은 명단은 이 브라우저에만 저장).</div>
+  <div style="background:#FFFDF5;border:2px dashed #000;padding:14px 18px;margin-top:32px;font-size:13.5px;color:#333;">PDF·스캔 그림은 PC 안에서만 읽으며 어디로도 보내지 않습니다(모은 명단은 이 브라우저에만 저장).</div>
 
 </div>
 
