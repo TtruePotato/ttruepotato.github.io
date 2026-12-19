@@ -138,6 +138,10 @@ table:not(.fixed) td select.cell{width:230px}
 table:not(.fixed) td input.cell{width:120px}
 td input.cell:hover,td select.cell:hover{border-color:var(--line)}
 td input.cell:focus,td select.cell:focus{border-color:var(--accent);background:#fff}
+td.mcell{cursor:text}
+td.mcell:hover{box-shadow:inset 0 0 0 1px var(--line-dash)}
+td.mcell.ov{color:var(--accent);font-weight:600}
+td.mcell.ov::before{content:"✎ ";font-weight:400}
 tr.newkey td{background:var(--newkey)}
 tr.newkey td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .toast{position:fixed;right:var(--s5);bottom:var(--s5);background:var(--text);color:#fff;padding:var(--s3) var(--s4);border-radius:var(--r-lg);opacity:0;transition:opacity .2s;z-index:99;max-width:420px;white-space:pre-line}
@@ -263,7 +267,7 @@ dialog p{margin:0 0 var(--s3)}
       <input id="newTask" placeholder="주요업무 추가"><button id="btnAddTask">추가</button>
     </div>
     <div class="filters">
-      <label><span>구분</span><select id="mKind"><option value="detail">상세사항 (부서+사업항목명1+2레벨 기준)</option><option value="reas">재배정받은예산 (세부사업+사업항목명1 기준)</option></select></label>
+      <label><span>구분</span><select id="mKind"><option value="detail">상세사항 (부서+사업항목명1+2레벨 기준)</option><option value="reas">재배정받은예산 (세부사업+사업항목명1 기준)</option><option value="row">줄별 지정 (상세사항·재배정 표에서 직접 바꾼 줄)</option></select></label>
       <label><span>검색</span><input id="mQ" placeholder="2레벨·담당자"></label>
       <label><input type="checkbox" id="mOnlyEmpty"><span>담당자 빈 것만</span></label>
       <label><input type="checkbox" id="mOnlyData"><span id="mOnlyDataTxt">현재 데이터에 있는 2레벨만</span></label>
@@ -285,7 +289,7 @@ dialog p{margin:0 0 var(--s3)}
 </div>
 
 <datalist id="dlBiz"></datalist><datalist id="dlMgr"></datalist><datalist id="dlTask"></datalist><datalist id="dlLv2"></datalist><datalist id="dlItem"></datalist>
-<datalist id="dlOwner"></datalist>
+<datalist id="dlOwner"></datalist><datalist id="dlMgrAll"></datalist>
 
 <dialog id="dlgExport">
   <h3>내보내기</h3>
@@ -383,6 +387,13 @@ const keyOf = r => MK(r.dept, r.i1, r.lv2);
 const mgrEntry = r => r.lv2 ? (S.map.get(keyOf(r)) || S.map.get(MK('', '', r.lv2))) : null;
 // 재배정 담당자: 키 = 세부사업 + 사업항목명1 (재배정 자료에는 2레벨이 없음). 직접 입력한 값만 보관
 const RK = (biz, i1) => (biz || '') + '\u0001' + (i1 || '');
+// 줄별 지정 담당자: 상세사항·재배정 표에서 한 줄만 따로 정한 담당자(2레벨 담당자보다 우선). 키 = 구분(d/r) + 그 줄의 모든 이름 칸
+const OF = { d: ['dept', 'biz', 'i1', 'lv2', 'i3', 'i4', 'i5', 'item'], r: ['owner', 'dept', 'biz', 'i1', 'lv2', 'i3', 'code', 'se', 'item'] };
+const okBuild = (kd, o) => kd + '\u0002' + OF[kd].map(f => o[f] || '').join('\u0001');
+const OK = r => r._ok || (r._ok = okBuild(r.isR ? 'r' : 'd', r));
+const okParse = k => { const [kd, rest] = String(k).split('\u0002'), v = String(rest || '').split('\u0001'), o = { kind: kd }; (OF[kd] || []).forEach((f, i) => { o[f] = v[i] || ''; }); return o; };
+// S.dirty = 이 브라우저에서 고쳤지만 아직 폴더(담당자연결.xlsx)에 저장하지 않은 항목. 폴더 값이 이것들을 덮어쓰지 않음
+//   'm:키'(2레벨 담당자) 'r:키'(재배정 담당자) 'o:키'(줄별 지정) 'tasks'(주요업무 목록) 'colors'(부서 색)
 let DEPT_COLORS_BASE = {};
 S.mapVer = 0;
 // 현재 기관(S.org)의 담당자·주요업무·부서 색: 파일에 든 값(같은 기관일 때만) + 브라우저 보관분
@@ -391,10 +402,11 @@ function loadOrgState() {
   S.deptNames = own ? (D0.deptNames || []).slice() : [];
   S.deptColors = Object.assign({}, own ? D0.deptColors || {} : {}); // 원본 상세사항 행 색(부서별)
   DEPT_COLORS_BASE = Object.assign({}, S.deptColors);
-  S.map = new Map(); S.rmap = new Map(); S.tasks = own ? (D0.tasks || []).slice() : []; S.newKeys = new Set();
+  S.map = new Map(); S.rmap = new Map(); S.omap = new Map(); S.dirty = new Set(); S.tasks = own ? (D0.tasks || []).slice() : []; S.newKeys = new Set();
   if (own) {
     for (const [t, k, m] of (D0.mgr || [])) if (k) S.map.set(normK(k), { t: t || '', m: m || '' });
     for (const [t, b, i, m] of (D0.rmgr || [])) if (b || i) S.rmap.set(RK(b, i), { t: t || '', m: m || '' });
+    for (const [k, m] of (D0.omap || [])) if (k) S.omap.set(k, m || '');
   }
   try { Object.assign(S.deptColors, JSON.parse(localStorage.getItem(okey(DC_KEY0)) || '{}') || {}); } catch (e) {}
   try { // 브라우저 보관분(내가 고친 담당자) 덮어쓰기
@@ -403,6 +415,8 @@ function loadOrgState() {
       for (const [k, t, m] of saved.map) if (k) S.map.set(normK(k), { t: t || '', m: m || '' });
       if (Array.isArray(saved.tasks) && saved.tasks.length) S.tasks = saved.tasks;
       if (Array.isArray(saved.rmap)) for (const [k, t, m] of saved.rmap) S.rmap.set(k, { t: t || '', m: m || '' });
+      if (Array.isArray(saved.omap)) for (const [k, m] of saved.omap) if (k) S.omap.set(k, m || '');
+      if (Array.isArray(saved.dirty)) S.dirty = new Set(saved.dirty);
     }
   } catch (e) {}
   loadSasulLocal();
@@ -418,7 +432,8 @@ loadOrgState();
 setDetail(D0.detail || [], !!D0.deptFinal); setReas(D0.reassign || []);
 function saveLocal() {
   S.mapVer++;
-  try { localStorage.setItem(okey(LS_KEY0), JSON.stringify({ map: [...S.map].map(([k, v]) => [k, v.t, v.m]), rmap: [...S.rmap].map(([k, v]) => [k, v.t, v.m]), tasks: S.tasks, ts: Date.now() })); } catch (e) {}
+  try { localStorage.setItem(okey(LS_KEY0), JSON.stringify({ map: [...S.map].map(([k, v]) => [k, v.t, v.m]), rmap: [...S.rmap].map(([k, v]) => [k, v.t, v.m]), omap: [...S.omap], dirty: [...S.dirty], tasks: S.tasks, ts: Date.now() })); } catch (e) {}
+  try { showFolder(); } catch (e) {} // 시작 중(함수 정의 전)에는 건너뜀
 }
 // 새 기관: 부서 순서를 자료에서 정함(…과 먼저, 행 많은 순)
 function autoDeptNames() {
@@ -432,7 +447,7 @@ function showOrg() { const el = $('orgTxt'); el.textContent = S.org ? orgShort(S
 // 다른 기관으로 바꿈: 담당자·부서색 등을 그 기관 것으로, 이번에 넣지 않은 장표는 비움(앞 기관 자료가 섞이지 않게)
 function switchOrg(org, keep) {
   S.org = org; loadOrgState();
-  if (!keep.has('detail')) { setDetail([]); S.slot.detail = { name: '', n: 0 }; S.base = ''; }
+  if (!keep.has('detail')) { setDetail([]); S.slot.detail = { name: '', n: 0 }; S.base = ''; S.school = false; S.scodes = {}; applyLabels(); } // 학교 자료가 빠지면 학교 모드도 풂
   if (!keep.has('reas')) { setReas([]); S.slot.reas = { name: '', n: 0 }; S.rbase = ''; }
   Object.assign(F, blankF()); Object.assign(RF, blankF()); writeFilterInputs();
   S.folderOrg = null;
@@ -466,7 +481,7 @@ function reasIndex() {
   if (_rIdx && _rIdxRows === S.rows && _rIdxVer === S.mapVer) return _rIdx;
   const m = new Map();
   for (const r of S.rows) {
-    const v = mgrEntry(r); if (!v) continue;
+    const v = infoOf(r); if (!v.m && !v.t) continue; // 상세사항 줄별 지정도 반영
     const k = RK(r.biz, r.i1);
     let o = m.get(k); if (!o) m.set(k, o = { m: new Set(), t: new Set() });
     if (v.m) o.m.add(v.m); if (v.t) o.t.add(v.t);
@@ -474,7 +489,13 @@ function reasIndex() {
   for (const o of m.values()) { o.m = [...o.m].join(', '); o.t = [...o.t].join(', '); }
   _rIdx = m; _rIdxRows = S.rows; _rIdxVer = S.mapVer; return m;
 }
+// 줄별 지정이 있으면 그 담당자(주요업무는 기본값 그대로)
 function infoOf(r) {
+  const b = baseInfo(r);
+  if (S.school || !S.omap.has(OK(r))) return b;
+  return { m: S.omap.get(OK(r)), t: b.t || '' };
+}
+function baseInfo(r) { // 줄별 지정을 뺀 기본 담당자(상세사항 = 2레벨 담당자, 재배정 = 세부사업+사업항목명1 담당자)
   if (!r.isR) return mgrEntry(r) || {};
   if (r.lv2 && mgrEntry(r)) return mgrEntry(r);
   const k = RK(r.biz, r.i1), auto = reasIndex().get(k) || {}, own = S.rmap.get(k);
@@ -565,6 +586,9 @@ function refreshOptions() {
   fillDatalist('dlOwner', uniq(S.rrows.map(r => r.owner)));
   fillDatalist('dlMgr', [NONE, ...uniq(rows.map(mgrOf))]);
   fillDatalist('dlTask', [NONE, ...uniq([...S.tasks, ...rows.map(taskOf)])]);
+  // 줄별 담당자 입력용: 알고 있는 담당자 이름 전부(여러 명 "가, 나"는 한 사람씩도)
+  const names = [...S.map.values(), ...S.rmap.values()].map(v => v.m).concat([...S.omap.values()]);
+  fillDatalist('dlMgrAll', uniq(names.concat(names.flatMap(x => String(x || '').split(/\s*,\s*/)))));
   $('modesWrap').classList.toggle('hidden', isR);
   $('ownerWrap').classList.toggle('hidden', !isR);
   $('lv2Label').textContent = isR ? '사업항목명1' : LBL('lv2s');
@@ -600,10 +624,10 @@ function renderDeptColors() {
   box.innerHTML = list.map(d => `<label class="dc" title="눌러서 색 바꾸기"><input type="color" data-d="${esc(d)}" value="${deptColor(d)}"><span>${esc(d)}</span></label>`).join('') +
     '<button class="reset" id="btnDcReset">원래 색으로</button>';
   box.querySelectorAll('input[type=color]').forEach(inp => {
-    inp.oninput = () => { S.deptColors[inp.dataset.d] = 'FF' + inp.value.slice(1).toUpperCase(); saveDeptColors(); refreshOptions(); render(); };
+    inp.oninput = () => { S.deptColors[inp.dataset.d] = 'FF' + inp.value.slice(1).toUpperCase(); S.dirty.add('colors'); saveDeptColors(); saveLocal(); refreshOptions(); render(); };
   });
   $('btnDcReset').onclick = () => {
-    S.deptColors = Object.assign({}, DEPT_COLORS_BASE); saveDeptColors(); renderDeptColors(); refreshOptions(); render();
+    S.deptColors = Object.assign({}, DEPT_COLORS_BASE); S.dirty.add('colors'); saveDeptColors(); saveLocal(); renderDeptColors(); refreshOptions(); render();
     toast('부서 색을 원본 엑셀 색으로 되돌렸습니다.');
   };
 }
@@ -725,11 +749,16 @@ function renderTable(which, tableId, list, rerender) {
       if (c.type === 'rate') return rateCell(v);
       if (c.type === 'dept') return `<td><span class="dot" style="background:${deptColor(v)}"></span>${esc(v)}</td>`;
       if (c.type === 'code') return `<td class="c">${esc(v)}</td>`;
+      if (c.k === 'mgr' && !S.school) {
+        const ov = S.omap.has(OK(o.r));
+        return `<td class="mcell${ov ? ' ov' : ''}" data-i="${i}" title="${ov ? '이 줄만 따로 정한 담당자 · 눌러서 바꾸기(지우면 2레벨 담당자로 돌아감)' : '눌러서 이 줄만 담당자 바꾸기'}">${ov && !v ? '(없음)' : esc(v)}</td>`;
+      }
       return `<td>${esc(v)}</td>`;
     }).join('') + '</tr>');
   });
   h += parts.join('') + '</tbody>';
   const t = $(tableId); t.innerHTML = h;
+  t.onclick = e => { const td = e.target.closest('td.mcell'); if (td && !td.querySelector('input')) editMgrCell(td, list[+td.dataset.i].r, rerender); };
   t.querySelectorAll('th .x').forEach(x => x.onclick = e => { e.stopPropagation(); S.hide[which].add(x.dataset.hide); saveHide(); rerender(); });
   bindSort(t, which, rerender);
   applyWidths(t);
@@ -747,6 +776,35 @@ function renderColMenu(which, rerender) {
   box.querySelector('[data-all]').onclick = () => { S.hide[which].clear(); saveHide(); rerender(); };
   box.querySelector('[data-wreset]').onclick = () => resetWidths(which === 'detail' ? 'tDetail' : 'tReas');
 }
+// ---------- 줄별 담당자 (상세사항·재배정 표의 담당자 칸을 눌러 이 줄만 바꿈) ----------
+// 입력값: 이름 = 이 줄만 그 담당자 / 빈 칸 = 줄별 지정 지움(기본 담당자로) / "-" = 이 줄은 담당자 없음
+function setOverride(k, raw, base) {
+  let v = String(raw ?? '').trim();
+  if (v === '') { if (!S.omap.has(k)) return false; S.omap.delete(k); }
+  else {
+    if (v === '-' || v === NONE) v = '';
+    if (base !== null && v === (base || '')) S.omap.delete(k); else S.omap.set(k, v); // 기본 담당자와 같으면 지정할 필요 없음(base=null: 지금 자료에 없는 줄)
+  }
+  S.dirty.add('o:' + k); saveLocal(); return true;
+}
+function editMgrCell(td, r, rerender) {
+  const base = baseInfo(r).m || '', cur = mgrOf(r), had = S.omap.has(OK(r));
+  td.classList.remove('ov');
+  td.innerHTML = `<input class="cell" list="dlMgrAll" placeholder="${esc(base ? '기본: ' + base : '이름 입력')}" title="이 줄만 담당자 지정 · 빈 칸 = 기본(${esc(base || '없음')})으로 · - = 담당자 없음 · Enter 저장, Esc 취소">`;
+  const inp = td.firstChild; inp.value = had && !cur ? '-' : cur; inp.focus(); inp.select();
+  let done = false;
+  const fin = save => {
+    if (done) return; done = true;
+    if (save && inp.value.trim() !== (had && !cur ? '-' : cur) && setOverride(OK(r), inp.value, base)) {
+      refreshOptions();
+      toast(S.omap.has(OK(r)) ? `이 줄만 담당자 "${S.omap.get(OK(r)) || '없음'}"으로 지정했습니다.\n(담당자 관리 > 줄별 지정에서 모아 볼 수 있음)` : `이 줄은 기본 담당자(${base || '없음'})로 돌아갔습니다.`);
+    }
+    rerender();
+  };
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); fin(true); } else if (e.key === 'Escape') fin(false); };
+  inp.onblur = () => fin(true);
+  inp.onclick = e => e.stopPropagation();
+}
 document.addEventListener('click', e => { document.querySelectorAll('details.colmenu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
 
 // ---------- 상세사항 ----------
@@ -761,7 +819,7 @@ function renderDetail() {
   let tot = { bud: 0, exe: 0, bal: 0 };
   for (const { c } of list) { tot.bud += c.bud; tot.exe += c.exe; tot.bal += c.bal; }
   const trate = tot.bud ? tot.exe / tot.bud : 0;
-  $('sumDetail').innerHTML = `<span>건수 <b>${list.length.toLocaleString()}</b> / ${S.rows.length.toLocaleString()}</span><span>예산(기준액) <b>${fmt(tot.bud)}</b></span><span>집행 <b>${fmt(tot.exe)}</b></span><span>잔액 <b>${fmt(tot.bal)}</b></span><span>집행률 <b>${pct(trate)}</b></span><span class="hint">${esc(S.m1)} · ${esc(S.m2)}</span>`;
+  $('sumDetail').innerHTML = `<span>건수 <b>${list.length.toLocaleString()}</b> / ${S.rows.length.toLocaleString()}</span><span>예산(기준액) <b>${fmt(tot.bud)}</b></span><span>집행 <b>${fmt(tot.exe)}</b></span><span>잔액 <b>${fmt(tot.bal)}</b></span><span>집행률 <b>${pct(trate)}</b></span><span class="hint">${esc(S.m1)} · ${esc(S.m2)}${S.school ? '' : ' · 담당자 칸을 누르면 이 줄만 담당자를 바꿀 수 있음'}</span>`;
   renderTable('detail', 'tDetail', list, renderDetail);
 }
 
@@ -861,7 +919,7 @@ function renderReas() {
   const list = sortRows(rfiltered(), st, detailGetter);
   const T = list.reduce((a, { c }) => (a.bud += c.bud, a.exe += c.exe, a.bal += c.bal, a), { bud: 0, exe: 0, bal: 0 });
   const tr = T.bud ? T.exe / T.bud : 0;
-  $('sumReas').innerHTML = `<span>건수 <b>${list.length}</b> / ${S.rrows.length}</span><span>예산현액 <b>${fmt(T.bud)}</b></span><span>원인행위 <b>${fmt(T.exe)}</b></span><span>잔액 <b>${fmt(T.bal)}</b></span><span>집행률 <b>${pct(tr)}</b></span><span class="hint">${esc(S.rbase)} · 담당자·주요업무는 상세사항의 같은 세부사업+사업항목명1에서 가져온 값</span>`;
+  $('sumReas').innerHTML = `<span>건수 <b>${list.length}</b> / ${S.rrows.length}</span><span>예산현액 <b>${fmt(T.bud)}</b></span><span>원인행위 <b>${fmt(T.exe)}</b></span><span>잔액 <b>${fmt(T.bal)}</b></span><span>집행률 <b>${pct(tr)}</b></span><span class="hint">${esc(S.rbase)} · 담당자·주요업무는 상세사항의 같은 세부사업+사업항목명1에서 가져온 값 · 담당자 칸을 누르면 이 줄만 바꿀 수 있음</span>`;
   renderTable('reas', 'tReas', list, renderReas);
 }
 
@@ -871,17 +929,20 @@ function renderTasks() {
   $('taskList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     const t = S.tasks[+b.dataset.del];
     if (!confirm(`주요업무 목록에서 "${t}"를 뺄까요? (이미 지정된 2레벨의 값은 그대로 남습니다)`)) return;
-    S.tasks.splice(+b.dataset.del, 1); saveLocal(); renderTasks(); renderMgr(); refreshOptions();
+    S.tasks.splice(+b.dataset.del, 1); S.dirty.add('tasks'); saveLocal(); renderTasks(); renderMgr(); refreshOptions();
   });
 }
 function mgrKind() { return $('mKind').value; }
 function setMgrLabels() {
-  const isR = mgrKind() === 'reas';
-  $('mDiffWrap').classList.toggle('hidden', !(isR ? S.sasul.rk.size : S.sasul.lv2.size));
-  $('mQ').placeholder = isR ? '세부사업·사업항목명1·담당자' : '2레벨·사업항목명1·부서·담당자';
-  $('mDupWrap').classList.toggle('hidden', isR);
-  $('mOnlyDataTxt').textContent = isR ? '현재 재배정 자료에 있는 것만' : '현재 데이터에 있는 2레벨만';
-  $('mHint').innerHTML = isR
+  const isR = mgrKind() === 'reas', isO = mgrKind() === 'row';
+  $('mDiffWrap').classList.toggle('hidden', isO || !(isR ? S.sasul.rk.size : S.sasul.lv2.size));
+  $('mQ').placeholder = isO ? '부서·세부사업·2레벨·담당자' : isR ? '세부사업·사업항목명1·담당자' : '2레벨·사업항목명1·부서·담당자';
+  $('mDupWrap').classList.toggle('hidden', isR || isO);
+  $('mOnlyEmpty').closest('label').classList.toggle('hidden', isO);
+  $('mOnlyDataTxt').textContent = isO ? '현재 자료에 있는 줄만' : isR ? '현재 재배정 자료에 있는 것만' : '현재 데이터에 있는 2레벨만';
+  $('mHint').innerHTML = isO
+    ? '상세사항·재배정받은예산 표에서 <b>담당자 칸을 눌러 한 줄만 따로 정한 담당자</b> 목록입니다(2레벨 담당자보다 우선). 지정 담당자 칸을 비우면 기본 담당자로 돌아가고, "-"를 넣으면 그 줄은 담당자 없음. 이 브라우저와 폴더의 <b>담당자연결.xlsx</b>(줄별담당자 시트)에 저장됩니다.'
+    : isR
     ? '재배정받은예산은 2레벨이 없어 <b>세부사업+사업항목명1</b>마다 담당자를 정합니다. 비워 두면 상세사항에서 같은 세부사업+사업항목명1의 담당자를 가져와 씁니다(회색 글자). 직접 입력한 값이 우선하며, 이 브라우저와 폴더의 <b>담당자연결.xlsx</b>(재배정담당자 시트)에 저장됩니다.'
     : '담당자는 <b>부서+사업항목명1+2레벨</b>마다 따로 정합니다(특정업무경비처럼 같은 이름의 2레벨이 여러 사업·도서관에 있어도 각각 다른 담당자를 넣을 수 있음. 2레벨 옆 ×숫자 = 같은 이름이 있는 곳 수). 이 브라우저에 자동 보관되고, 폴더가 연결되어 있으면 [담당자 저장]·[내보내기] 때 폴더의 <b>담당자연결.xlsx</b>에 누적 저장됩니다(한 번 들어온 2레벨은 지워지지 않음). 노란 줄 = 이번 데이터에서 새로 생긴 2레벨.';
 }
@@ -913,12 +974,32 @@ function renderRMgr() {
     if (!v) S.rmap.set(k, v = { t: '', m: '' });
     v[el.dataset.f] = el.value.trim();
     if (!v.t && !v.m) S.rmap.delete(k);
-    saveLocal(); refreshOptions();
+    S.dirty.add('r:' + k); saveLocal(); refreshOptions();
+  });
+}
+function renderOMgr() {
+  const q = lc($('mQ').value), onlyData = $('mOnlyData').checked;
+  const live = new Map(); for (const r of S.rows.concat(S.rrows)) if (!live.has(OK(r))) live.set(OK(r), r);
+  const list = [...S.omap.keys()].map(k => ({ k, o: okParse(k), r: live.get(k) })).filter(({ k, o, r }) => {
+    if (onlyData && !r) return false;
+    if (q && !lc(Object.values(o).join(' ') + ' ' + S.omap.get(k) + ' ' + (r ? baseInfo(r).m || '' : '')).includes(q)) return false;
+    return true;
+  }).sort((a, b) => ko(a.o.kind, b.o.kind) || dOrd(a.o.dept) - dOrd(b.o.dept) || ko(a.o.biz, b.o.biz) || ko(a.o.i1, b.o.i1) || ko(a.o.lv2, b.o.lv2));
+  let h = '<thead><tr><th class="nosort">구분</th><th class="nosort">부서</th><th class="nosort">세부사업</th><th class="nosort">사업항목명1</th><th class="nosort">2레벨</th><th class="nosort">사업항목명3~5 / 세출세목</th><th class="nosort">원가통계비목</th><th class="nosort">기본 담당자</th><th class="nosort">지정 담당자</th><th class="nosort">현재 자료</th></tr></thead><tbody>';
+  h += list.map(({ k, o, r }) => `<tr><td>${o.kind === 'r' ? '재배정' : '상세사항'}</td><td>${esc(o.dept)}</td><td>${esc(o.biz)}</td><td>${esc(o.i1)}</td><td>${esc(o.lv2)}</td><td>${esc([o.i3, o.i4, o.i5, o.se].filter(Boolean).join(' / '))}</td><td>${esc(o.item)}</td>` +
+    `<td class="hint">${r ? esc(baseInfo(r).m || '(없음)') : '-'}</td><td style="min-width:120px"><input class="cell" list="dlMgrAll" data-ok="${esc(k)}" value="${esc(S.omap.get(k) === '' ? '-' : S.omap.get(k))}"></td><td class="c">${r ? '있음' : '-'}</td></tr>`).join('');
+  if (!list.length) h += `<tr><td colspan="10" class="hint">${S.omap.size ? '조건에 맞는 줄이 없습니다.' : '아직 줄별로 정한 담당자가 없습니다. 상세사항·재배정받은예산 표에서 담당자 칸을 눌러 정할 수 있습니다.'}</td></tr>`;
+  h += '</tbody>';
+  const t = $('tMgr'); t.innerHTML = h; applyWidths(t);
+  t.querySelectorAll('input[data-ok]').forEach(el => el.onchange = () => {
+    const k = el.dataset.ok, r = live.get(k);
+    setOverride(k, el.value, r ? baseInfo(r).m || '' : null); refreshOptions(); renderOMgr();
   });
 }
 function renderMgr() {
   setMgrLabels();
   if (mgrKind() === 'reas') return renderRMgr();
+  if (mgrKind() === 'row') return renderOMgr();
   const q = lc($('mQ').value), onlyEmpty = $('mOnlyEmpty').checked, onlyData = $('mOnlyData').checked, onlyDiff = $('mOnlyDiff').checked, onlyDup = $('mOnlyDup').checked, hasS = S.sasul.lv2.size > 0;
   const cnt = new Map(); S.rows.forEach(r => { if (r.lv2) { const k = keyOf(r); cnt.set(k, (cnt.get(k) || 0) + 1); } });
   const dupN = new Map(); for (const k of S.map.keys()) if (!isNameOnly(k)) { const l = splitK(k)[2]; dupN.set(l, (dupN.get(l) || 0) + 1); }
@@ -943,7 +1024,7 @@ function renderMgr() {
   h += '</tbody>';
   const t = $('tMgr'); t.innerHTML = h; applyWidths(t);
   t.querySelectorAll('.cell').forEach(el => el.onchange = () => {
-    const v = S.map.get(el.dataset.k); v[el.dataset.f] = el.value.trim(); saveLocal(); refreshOptions();
+    const v = S.map.get(el.dataset.k); v[el.dataset.f] = el.value.trim(); S.dirty.add('m:' + el.dataset.k); saveLocal(); refreshOptions();
   });
 }
 
@@ -997,7 +1078,7 @@ $('m1').onchange = $('m2').onchange = () => { S.m1 = $('m1').value; S.m2 = $('m2
 ['pCol', 'pVal', 'pHideZero', 'g1', 'g2'].forEach(id => $(id).addEventListener('change', render));
 $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) switchTab(b.dataset.tab); };
 $('mQ').oninput = renderMgr; $('mOnlyEmpty').onchange = renderMgr; $('mOnlyData').onchange = renderMgr; $('mOnlyDiff').onchange = renderMgr; $('mOnlyDup').onchange = renderMgr; $('mKind').onchange = renderMgr;
-$('btnAddTask').onclick = () => { const v = $('newTask').value.trim(); if (!v || S.tasks.includes(v)) return; S.tasks.push(v); $('newTask').value = ''; saveLocal(); renderTasks(); renderMgr(); refreshOptions(); };
+$('btnAddTask').onclick = () => { const v = $('newTask').value.trim(); if (!v || S.tasks.includes(v)) return; S.tasks.push(v); $('newTask').value = ''; S.dirty.add('tasks'); saveLocal(); renderTasks(); renderMgr(); refreshOptions(); };
 $('baseTxt').onchange = () => { S.base = $('baseTxt').value.trim(); };
 
 // ---------- 원본 파일 읽기 ----------
@@ -1052,8 +1133,15 @@ function headerMap(row) { const m = {}; row.forEach((h, i) => { h = cleanSp(h); 
 // 이 프로그램 형식의 xlsm(상세사항·재배정받은예산·담당자 시트)을 그대로 넣은 경우
 function readFromOwnBook(wb) {
   const out = {};
+  if (wb.Sheets['정보']) for (const r of aoa(wb.Sheets['정보'])) { // 이 프로그램이 내보낸 엑셀
+    if (cleanSp(r[0]) === '기관') out.org = cleanSp(r[1]);
+    if (cleanSp(r[0]) === '학교회계') out.school = cleanSp(r[1]) === 'Y';
+  }
+  if (out.school && wb.Sheets['통계비목']) { out.scodes = {}; aoa(wb.Sheets['통계비목']).slice(1).forEach(r => { if (cleanSp(r[0])) out.scodes[cleanSp(r[0])] = cleanSp(r[1]); }); }
   if (wb.Sheets['상세사항']) {
     const a = aoa(wb.Sheets['상세사항']), hm = headerMap(a[3] || []);
+    // 학교회계로 내보낸 엑셀은 제목이 학교/세부항목/산출내역/세목
+    for (const [k, alt] of [['단위업무부서', '학교'], ['사업항목명1', '세부항목'], ['사업항목명2', '산출내역'], ['사업항목명3', '세목']]) if (!(k in hm) && alt in hm) hm[k] = hm[alt];
     const need = ['단위업무부서', '세부사업', '사업항목명1', '사업항목명2', '사업항목명3', '원가통계비목'], nn = ['예산현액', '원인행위금액', '지출금액', '일상경비배부액', '일상경비지급원인행위액', '일상경비지급액'];
     const opt = k => k in hm ? r => cleanSp(r[hm[k]]) : () => '';
     const g4 = opt('사업항목명4'), g5 = opt('사업항목명5');
@@ -1120,30 +1208,42 @@ function readReasSource(wb) {
     cleanSp(r[idx[0]]), rightOfSpace(r[idx[1]]), cleanSp(r[idx[2]]), cleanSp(r[idx[3]]), cleanSp(r[idx[4]]), cleanSp(r[idx[5]]), cleanSp(r[idx[6]]), n0(r[idx[7]]), n0(r[idx[8]]),
     ex[0] >= 0 ? cleanSp(r[ex[0]]) : '', ex[1] >= 0 ? cleanSp(r[ex[1]]) : ''], { org: cleanSp(r[idx[1]]) }));
 }
-function mergeRmap(list, overwrite) {
+// opt.skipDirty: 이 브라우저에서 고치고 아직 폴더에 저장 안 한 항목은 건드리지 않음(폴더 자동 불러오기)
+// opt.mark: 바뀐 항목을 '저장 안 함'으로 표시(사용자가 고른 파일 불러오기 → 다음 폴더 저장 때 반영)
+const putMT = (cur, t, m, ow) => { const b = cur.t + '\u0001' + cur.m; if (ow) { if (t) cur.t = t; if (m) cur.m = m; } else { if (!cur.t && t) cur.t = t; if (!cur.m && m) cur.m = m; } return b !== cur.t + '\u0001' + cur.m; };
+function mergeRmap(list, overwrite, opt = {}) {
   for (const [t, b, i, m] of (list || [])) {
     if (!t && !m) continue;
     const k = RK(b, i), cur = S.rmap.get(k);
-    if (!cur) { S.rmap.set(k, { t: t || '', m: m || '' }); continue; }
-    if (overwrite) { if (t) cur.t = t; if (m) cur.m = m; } else { if (!cur.t && t) cur.t = t; if (!cur.m && m) cur.m = m; }
+    if (opt.skipDirty && S.dirty.has('r:' + k)) continue;
+    if (!cur) { S.rmap.set(k, { t: t || '', m: m || '' }); if (opt.mark) S.dirty.add('r:' + k); continue; }
+    if (putMT(cur, t, m, overwrite) && opt.mark) S.dirty.add('r:' + k);
+  }
+}
+function mergeOmap(list, opt = {}) {
+  for (const [k, m] of (list || [])) {
+    if (!k || (opt.skipDirty && S.dirty.has('o:' + k))) continue;
+    if (S.omap.get(k) !== m) { S.omap.set(k, m); if (opt.mark) S.dirty.add('o:' + k); }
   }
 }
 // nameOverwrite: 2레벨 이름만 있는 값(원본 엑셀 형식)이 이미 위치별로 들어 있는 값을 덮어쓸지
-function mergeMgr(list, tasks, overwrite, nameOverwrite = overwrite) {
+function mergeMgr(list, tasks, overwrite, nameOverwrite = overwrite, opt = {}) {
   let added = 0;
-  const put = (cur, t, m, ow) => { if (ow) { if (t) cur.t = t; if (m) cur.m = m; } else { if (!cur.t && t) cur.t = t; if (!cur.m && m) cur.m = m; } };
+  const put = (k, t, m, ow) => {
+    if (opt.skipDirty && S.dirty.has('m:' + k)) return;
+    if (putMT(S.map.get(k), t, m, ow) && opt.mark) S.dirty.add('m:' + k);
+  };
   for (const [t, k0, m] of list) {
     if (!k0) continue;
     const k = normK(k0);
     if (isNameOnly(k)) {
       const l = splitK(k)[2], spots = [...S.map.keys()].filter(x => !isNameOnly(x) && splitK(x)[2] === l);
-      if (spots.length) { spots.forEach(x => put(S.map.get(x), t, m, nameOverwrite)); continue; }
+      if (spots.length) { spots.forEach(x => put(x, t, m, nameOverwrite)); continue; }
     }
-    const cur = S.map.get(k);
-    if (!cur) { S.map.set(k, { t: t || '', m: m || '' }); added++; continue; }
-    put(cur, t, m, overwrite);
+    if (!S.map.has(k)) { if (opt.skipDirty && S.dirty.has('m:' + k)) continue; S.map.set(k, { t: t || '', m: m || '' }); added++; if (opt.mark) S.dirty.add('m:' + k); continue; }
+    put(k, t, m, overwrite);
   }
-  if (tasks && tasks.length) for (const t of tasks) if (!S.tasks.includes(t)) S.tasks.push(t);
+  if (tasks && tasks.length && !(opt.skipDirty && S.dirty.has('tasks'))) for (const t of tasks) if (!S.tasks.includes(t)) { S.tasks.push(t); if (opt.mark) S.dirty.add('tasks'); }
   return added;
 }
 // 파일 이름으로 장표 구분: 102-B → 상세사항, 102-C → 재배정 (102B, 102_b, 102 - B 등도 인정)
@@ -1166,9 +1266,12 @@ function showSlots() {
 // 마지막으로 넣은 원본 파일을 브라우저(IndexedDB)에 두고, 다음에 열 때 같은 방법으로 다시 읽는다
 // 항목 = { kind: own|detail|reas|school, file }. own(집행실적 안내 엑셀)은 상세·재배정 둘 다, school(102-2)은 상세 자리
 const COVERS = { own: ['detail', 'reas'], detail: ['detail'], reas: ['reas'], school: ['detail'] };
-async function rememberFiles(used) {
-  if (!used.length) return;
-  const t = Date.now(), all = ((await kvGet('last')) || []).concat(used.map(u => ({ ...u, t })));
+// 항목마다 기관(org)을 적어 두고, 지금 기관과 다른 항목은 버린다(기관을 바꾼 뒤 다시 열 때 앞 기관 자료가 섞이지 않게)
+async function rememberFiles(used, orgChanged) {
+  const t = Date.now(), now = used.filter(u => u.org === S.org && !u.dropped).map(({ dropped, school, ...u }) => u);
+  if (!now.length) return;
+  const old = orgChanged ? [] : ((await kvGet('last')) || []).filter(o => !o.org || o.org === S.org);
+  const all = old.concat(now.map(u => ({ ...u, t })));
   // 뒤에 넣은 파일이 자리를 모두 덮는 앞 파일은 버린다(같은 순서로 다시 읽으면 결과가 같음)
   const keep = all.filter((o, i) => { const later = new Set(all.slice(i + 1).filter(x => x.t !== o.t).flatMap(x => COVERS[x.kind])); return !COVERS[o.kind].every(k => later.has(k)); });
   await kvSet('last', keep);
@@ -1179,11 +1282,13 @@ async function loadFiles(files, opt = {}) {
   let changed = false, orgMsg = '';
   const keep = new Set();
   const checkOrg = (fo, fname, kinds) => {
-    kinds.forEach(k => keep.add(k));
-    if (fo === S.org) return;
+    const same = () => { kinds.forEach(k => keep.add(k)); };
+    if (fo === S.org) return same();
     if (!fo) {
-      if (!S.org || confirm(`"${fname}"에서 기관명(OO교육지원청)을 찾지 못했습니다.\n지금 기관(${orgShort(S.org)}) 자료로 볼까요?\n\n[취소] = 다른 기관 자료로 보고 담당자·부서 색을 비운 상태로 엽니다.`)) return;
+      if (!S.org || confirm(`"${fname}"에서 기관명(OO교육지원청)을 찾지 못했습니다.\n지금 기관(${orgShort(S.org)}) 자료로 볼까요?\n\n[취소] = 다른 기관 자료로 보고 담당자·부서 색을 비운 상태로 엽니다.`)) return same();
     }
+    keep.clear(); kinds.forEach(k => keep.add(k)); // 기관이 바뀌면 이 파일 장표만 남김(같은 묶음 앞 파일의 다른 기관 자료도 비움)
+    used.forEach(u => { if (u.org !== undefined && u.org !== fo) u.dropped = true; });
     const prev = S.org; switchOrg(fo, keep);
     orgMsg = `기관이 바뀌었습니다: ${orgShort(prev) || '(미확인)'} → ${orgShort(fo) || '(미확인)'}\n담당자·주요업무·부서 색은 이 기관 것으로 바뀌었습니다${S.map.size ? '' : '(처음이라 비어 있음)'}.`;
   };
@@ -1194,18 +1299,22 @@ async function loadFiles(files, opt = {}) {
       const wb = await readBook(file);
       if (wb.Sheets['상세사항'] || wb.Sheets['재배정받은예산']) { // 집행실적 안내 xlsm 자체
         const o = readFromOwnBook(wb);
-        checkOrg(orgFromTexts((o.detail || []).map(a => a[0]).concat((o.reassign || []).flatMap(a => [a[0], a[1]]))), file.name, [o.detail && 'detail', o.reassign && 'reas'].filter(Boolean));
-        if (o.detail) { S.school = false; applyLabels(); setDetail(o.detail); S.base = o.base || S.base; S.slot.detail = { name: file.name, n: o.detail.length }; }
+        // 이 프로그램이 내보낸 엑셀은 '정보' 시트에 기관이 적혀 있음(부서가 "교육과"처럼 짧아 자료로는 기관을 모름)
+        checkOrg(o.org !== undefined ? o.org : orgFromTexts((o.detail || []).map(a => a[0]).concat((o.reassign || []).flatMap(a => [a[0], a[1]]))), file.name, [o.detail && 'detail', o.reassign && 'reas'].filter(Boolean));
+        if (o.detail) {
+          S.school = !!o.school; S.scodes = o.school ? o.scodes || {} : {}; applyLabels(); setDetail(o.detail, !!o.org || o.school); S.base = o.base || S.base; S.slot.detail = { name: file.name, n: o.detail.length };
+          if (S.school) { S.m1 = '예산액만'; $('m1').value = S.m1; }
+        }
         if (o.reassign) { setReas(o.reassign); S.rbase = o.rbase || S.rbase; S.slot.reas = { name: file.name, n: o.reassign.length }; }
         if (o.mgr) mergeMgr(o.mgr, o.tasks, false);
-        used.push({ kind: 'own', file });
+        used.push({ kind: 'own', file, org: S.org });
         msgs.push(`${file.name}: 상세사항 ${o.detail ? o.detail.length : 0}행, 재배정 ${o.reassign ? o.reassign.length : 0}행`);
         changed = true; continue;
       }
       let kind = (opt.kinds && opt.kinds.get(file)) || (isSchoolBook(wb) ? 'school' : kindByName(file.name));
       if (kind === 'school') {
         const arr = readSchoolSource(wb);
-        school.rows.push(...arr); Object.assign(school.codes, arr.codes); school.names.push(file.name); used.push({ kind: 'school', file });
+        school.rows.push(...arr); Object.assign(school.codes, arr.codes); school.names.push(file.name); used.push({ kind: 'school', file, school: true });
         if (!school.base) school.base = baseFromName(firstVisibleName(wb), file.name);
         msgs.push(`102-2 학교회계 ${arr.length}행 (${[...new Set(arr.map(a => a.own))].join(', ')})`);
         continue;
@@ -1217,9 +1326,10 @@ async function loadFiles(files, opt = {}) {
         if (!kind) { msgs.push(`${file.name}: 건너뜀`); continue; }
       }
       const arr = kind === 'detail' ? readDetailSource(wb) : readReasSource(wb);
-      used.push({ kind, file });
-      const ownOrg = kind === 'detail' ? orgFromOwner(arr.map(a => a.own)) : '';
+      // 102-B = D열(예산소관부서명) 최빈값, 102-C = 단위업무부서 앞 기관명 최빈값(D열은 재배정한 본청 부서라 못 씀)
+      const ownOrg = kind === 'detail' ? orgFromOwner(arr.map(a => a.own)) : orgFromOwner(arr.map(a => leftOfSpace(a.org)));
       checkOrg(ownOrg || orgFromTexts(textsOf(wb, arr, kind === 'detail' ? [0] : [0, 1]).concat(arr.map(a => a.org))), file.name, [kind]);
+      used.push({ kind, file, org: S.org });
       if (kind === 'detail') {
         setDetail(arr, true); S.school = false; applyLabels(); S.base = baseFromName(firstVisibleName(wb), file.name) || nowBase();
         S.slot.detail = { name: file.name, n: S.rows.length };
@@ -1235,13 +1345,14 @@ async function loadFiles(files, opt = {}) {
   if (school.rows.length) {
     const schools = [...new Set(school.rows.map(a => a.own))];
     checkOrg(schools.length === 1 ? schools[0] : `학교회계(${schools.length}개교)`, school.names[0], ['detail']);
+    used.forEach(u => { if (u.school) u.org = S.org; });
     setDetail(school.rows, true); S.school = true; S.scodes = school.codes; applyLabels();
     S.base = school.base || nowBase();
     S.m1 = '예산액만'; $('m1').value = S.m1; // 학교회계에는 일상경비가 없음
     S.slot.detail = { name: school.names.join(', '), n: S.rows.length };
     changed = true;
   }
-  if (changed && !opt.restore) await rememberFiles(used);
+  if (changed && !opt.restore) await rememberFiles(used, !!orgMsg);
   if (changed) {
     if (!S.deptNames.length) autoDeptNames();
     S.newKeys.clear(); ensureKeys(); saveLocal();
@@ -1389,6 +1500,7 @@ $('sasulXlsx').onclick = async () => {
 // ---------- 저장 폴더 (File System Access API, 핸들은 IndexedDB에 보관) ----------
 const FS_OK = typeof window.showDirectoryPicker === 'function';
 const MGR_FILE = '담당자연결.xlsx';
+const O_COLS = [['owner', '예산소관부서명'], ['dept', '부서'], ['biz', '세부사업'], ['i1', '사업항목명1'], ['lv2', '2레벨'], ['i3', '사업항목명3'], ['i4', '사업항목명4'], ['i5', '사업항목명5'], ['code', '세출세목코드'], ['se', '세출세목'], ['item', '원가통계비목']];
 function idb() { return new Promise((res, rej) => { const q = indexedDB.open('jiphaeng-annae', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
 async function kvGet(k) { try { const db = await idb(); return await new Promise(r => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); } catch (e) { return null; } }
 async function kvSet(k, v) { try { const db = await idb(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch (e) {} }
@@ -1396,7 +1508,9 @@ function showFolder() {
   const el = $('folderState');
   if (!FS_OK) { el.textContent = '이 브라우저는 폴더 저장 미지원(내려받기로 저장)'; return; }
   el.classList.toggle('on', !!S.dir);
-  el.textContent = S.dir ? (folderBad() ? `폴더 "${S.dir.name}"는 ${orgShort(S.folderOrg)} 것 → 내려받기로 저장` : `저장 폴더: ${S.dir.name}`) : (S.dirPending ? `폴더 "${S.dirPending.name}" 재연결 필요(버튼 클릭)` : '폴더 미연결(내려받기로 저장)');
+  const nd = S.dirty ? S.dirty.size : 0;
+  el.title = nd ? '이 브라우저에서 고친 담당자 중 아직 폴더의 담당자연결.xlsx에 저장하지 않은 것. [담당자 저장]이나 [내보내기]를 하면 폴더에 들어갑니다(그 전에는 폴더 값이 덮어쓰지 않음).' : '';
+  el.textContent = S.dir ? (folderBad() ? `폴더 "${S.dir.name}"는 ${orgShort(S.folderOrg)} 것 → 내려받기로 저장` : `저장 폴더: ${S.dir.name}${nd ? ` · 폴더에 저장 안 한 변경 ${nd}건` : ''}`) : (S.dirPending ? `폴더 "${S.dirPending.name}" 재연결 필요(버튼 클릭)` : '폴더 미연결(내려받기로 저장)');
 }
 async function ensurePerm(h) {
   if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
@@ -1445,7 +1559,8 @@ async function loadMgrFromFolder(announce) {
     const o = readMgrBook(wb);
     S.folderOrg = o.org || ORG0 || null; // 기관 표시가 없는 예전 파일은 이 파일 기관 것으로 봄
     if (folderBad()) { showFolder(); if (announce) alert(`연결한 폴더의 ${MGR_FILE}은 ${S.folderOrg} 자료라 불러오지 않습니다.\n이 폴더에는 저장하지 않고 내려받기로 저장합니다.\n${orgShort(S.org)}용 폴더를 따로 만들어 [저장 폴더 연결]로 연결해 주세요.`); return 'other'; }
-    const added = mergeMgr(o.list, o.tasks, true, false); applyDeptColors(o.colors); mergeRmap(o.rlist, true); ensureKeys(); saveLocal(); refreshOptions(); render();
+    const sd = { skipDirty: true }; // 폴더 값이 우선, 단 이 브라우저에서 고치고 아직 저장 안 한 것은 그대로
+    const added = mergeMgr(o.list, o.tasks, true, false, sd); if (!S.dirty.has('colors')) applyDeptColors(o.colors); mergeRmap(o.rlist, true, sd); mergeOmap(o.olist, sd); ensureKeys(); saveLocal(); refreshOptions(); render();
     if (announce) toast(`폴더의 ${MGR_FILE}에서 담당자 ${o.list.length}건을 불러왔습니다${added ? ` (새 2레벨 ${added}개)` : ''}.`);
   } catch (e) { if (e.name !== 'NotFoundError') console.warn(e); else if (announce) toast(`폴더에 ${MGR_FILE}이 없어 [담당자 저장] 때 새로 만듭니다.`); }
 }
@@ -1466,9 +1581,19 @@ function readMgrBook(wb) {
     const c = (k, d) => rh[k] ?? d;
     rlist = ra.slice(1).map(r => [cleanSp(r[c('주요업무', 0)]), cleanSp(r[c('세부사업', 1)]), cleanSp(r[c('사업항목명1', 2)]), cleanSp(r[c('담당자', 3)])]).filter(x => (x[1] || x[2]) && (x[0] || x[3]));
   }
+  let olist = null; // 줄별담당자: 구분 + 이름 칸들 + 담당자("(없음)" = 담당자 없음)
+  if (wb.Sheets['줄별담당자']) {
+    const oa = aoa(wb.Sheets['줄별담당자']), oh = headerMap(oa[0] || []);
+    olist = oa.slice(1).filter(r => cleanSp(r[oh['구분'] ?? 0])).map(r => {
+      const kd = /재배정/.test(cleanSp(r[oh['구분'] ?? 0])) ? 'r' : 'd', o = {};
+      for (const [f, l] of O_COLS) o[f] = oh[l] !== undefined ? cleanSp(r[oh[l]]) : '';
+      const m = cleanSp(r[oh['담당자']]);
+      return [okBuild(kd, o), m === '(없음)' ? '' : m];
+    });
+  }
   let org = '';
   if (wb.Sheets['정보']) for (const r of aoa(wb.Sheets['정보'])) if (cleanSp(r[0]) === '기관') org = cleanSp(r[1]);
-  return { list, tasks, colors, rlist, org };
+  return { list, tasks, colors, rlist, olist, org };
 }
 function mgrKeysSorted() { return [...S.map.keys()].sort((a, b) => { const A = splitK(a), B = splitK(b); return ko(A[2], B[2]) || dOrd(A[0]) - dOrd(B[0]) || ko(A[0], B[0]) || ko(A[1], B[1]); }); }
 function mgrWorkbookBlob() {
@@ -1487,18 +1612,20 @@ function mgrWorkbookBlob() {
   }));
   const rws = XLSX.utils.aoa_to_sheet(rrows); rws['!cols'] = [{ wch: 26 }, { wch: 24 }, { wch: 28 }, { wch: 14 }, { wch: 30 }];
   XLSX.utils.book_append_sheet(wb, rws, '재배정담당자');
+  const orows = [['구분', ...O_COLS.map(c => c[1]), '담당자']].concat([...S.omap].map(([k, m]) => { const o = okParse(k); return [o.kind === 'r' ? '재배정' : '상세사항', ...O_COLS.map(c => o[c[0]] || ''), m === '' ? '(없음)' : m]; }));
+  const ows = XLSX.utils.aoa_to_sheet(orows); ows['!cols'] = [10, 16, 12, 24, 26, 30, 20, 14, 14, 12, 16, 18, 14].map(wch => ({ wch }));
+  XLSX.utils.book_append_sheet(wb, ows, '줄별담당자');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['부서', '색(RRGGBB)']].concat(Object.entries(S.deptColors).map(([d, c]) => [d, c.slice(-6)]))), '부서색');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['항목', '값'], ['기관', S.org || '']]), '정보');
   return new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 // 저장 직전에 폴더 파일(다른 사람이 더한 내용)을 먼저 합치고, 그 위에 내 값을 다시 얹어 누적 저장
+// (내가 고친 항목 = S.dirty는 폴더 값에 덮이지 않으므로, 지운 담당자도 그대로 빈 칸으로 저장됨)
 async function saveMgr(silent) {
-  const mine = [...S.map].map(([k, v]) => [v.t, k, v.m]);
-  const mineR = [...S.rmap].map(([k, v]) => { const [b, i] = k.split('\u0001'); return [v.t, b, i, v.m]; });
   if (S.dir) await loadMgrFromFolder(false);
   if (folderBad()) { if (!silent) toast(`연결된 폴더는 ${orgShort(S.folderOrg)} 것이라 담당자연결.xlsx를 내려받기로 저장합니다.`); }
-  mergeMgr(mine, null, true); mergeRmap(mineR, true); saveLocal();
   const where = await writeFile(MGR_FILE, mgrWorkbookBlob());
+  if (S.dir && !folderBad() && !where.startsWith('내려받기')) { S.dirty.clear(); saveLocal(); } // 폴더에 들어갔으면 '저장 안 함' 표시 지움
   if (!silent) toast(`담당자 저장: ${where}`);
   return where;
 }
@@ -1516,7 +1643,8 @@ $('fileMgr').onchange = async e => {
     if (/\.json$/i.test(f.name)) { const j = JSON.parse(await f.text()); o = { list: (j.map || j).map(x => Array.isArray(x) ? [x[1], x[0], x[2]] : [x.주요업무, x['2레벨'], x.담당자]), tasks: j.tasks || [] }; }
     else o = readMgrBook(await readBook(f));
     if (o.org && S.org && o.org !== S.org && !confirm(`이 담당자 파일은 ${o.org} 자료입니다.\n지금 기관(${S.org})에 그래도 넣을까요?`)) return;
-    const added = mergeMgr(o.list, o.tasks, true); applyDeptColors(o.colors); mergeRmap(o.rlist, true); ensureKeys(); saveLocal(); refreshOptions(); render();
+    const mk = { mark: true };
+    const added = mergeMgr(o.list, o.tasks, true, true, mk); if (o.colors) { applyDeptColors(o.colors); S.dirty.add('colors'); } mergeRmap(o.rlist, true, mk); mergeOmap(o.olist, mk); ensureKeys(); saveLocal(); refreshOptions(); render();
     toast(`담당자 ${o.list.length}건 반영(새 2레벨 ${added}개).`);
   } catch (err) { alert('담당자 파일을 읽지 못했습니다.\n' + err.message); }
 };
@@ -1544,7 +1672,7 @@ function buildSnapshot() {
     detail: S.rows.map(r => [r.dept, r.biz, r.i1, r.lv2, r.i3, r.item, r.H, r.I, r.J, r.K, r.L, r.M, r.i4, r.i5]),
     reassign: S.rrows.map(r => [r.owner, r.dept, r.biz, r.i1, r.code, r.se, r.item, r.bud, r.exe, r.lv2, r.i3]),
     mgr: [...S.map].map(([k, v]) => [v.t, k, v.m]), tasks: S.tasks, codes: S.codes,
-    rmgr: [...S.rmap].map(([k, v]) => { const [b, i] = k.split('\u0001'); return [v.t, b, i, v.m]; }) };
+    rmgr: [...S.rmap].map(([k, v]) => { const [b, i] = k.split('\u0001'); return [v.t, b, i, v.m]; }), omap: [...S.omap] };
   const js = JSON.stringify(data).replace(/</g, '\\u003c');
   const src = window.__SRC;
   const a = src.indexOf('<script id="appdata" type="application/json">'), b = src.indexOf('<\/script>', a);
@@ -1609,6 +1737,8 @@ function amtLabels() {
     exe: ex ? (ilsang ? '일상경비지급액' : '지출금액') : (ilsang ? '일상경비지급원인행위액' : '원인행위금액'),
     bal: ex ? '지출 잔액' : '원인행위 잔액' };
 }
+const xAcct = () => S.school ? '학교회계' : '충청남도교육비특별회계';
+const xTitle = () => `${new Date().getFullYear()}년도 ${xAcct()} 세출 예산 편성 및 집행 현황`;
 const PRINT_LAND = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.25, right: 0.25, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 } };
 
 // ===== 상세사항 =====
@@ -1632,9 +1762,8 @@ function xDetail(wb, list, filtNote) {
   });
   ws.getColumn(n + 1).width = 21;
   ws.getRow(1).height = 30; ws.getRow(2).height = 20.25; ws.getRow(3).height = 17.25;
-  const year = new Date().getFullYear();
   ws.mergeCells(`A1:${L.mgr}1`);
-  put(ws, 'A1', { formula: 'YEAR(TODAY())&"년도 충청남도교육비특별회계 세출 예산 편성 및 집행 현황"', result: `${year}년도 충청남도교육비특별회계 세출 예산 편성 및 집행 현황` },
+  put(ws, 'A1', { formula: `YEAR(TODAY())&"년도 ${xAcct()} 세출 예산 편성 및 집행 현황"`, result: xTitle() },
     { font: { size: 20, bold: true }, align: { horizontal: 'center', vertical: 'middle' } });
   // 부서 색 범례 C2:G2
   for (let i = 0; i < 5; i++) {
@@ -1700,9 +1829,8 @@ function xDeptSheet(wb, list, L) {
   const n = depts.length, tot = 5 + n;
   ws.getRow(1).height = 39.95; ws.getRow(2).height = 30; ws.getRow(3).height = 17.25;
   for (let r = 4; r <= tot; r++) ws.getRow(r).height = 30;
-  const year = new Date().getFullYear();
   ws.mergeCells('A1:G1');
-  put(ws, 'A1', { formula: '상세사항!A1', result: `${year}년도 충청남도교육비특별회계 세출 예산 편성 및 집행 현황` }, { font: { size: 20, bold: true }, align: { horizontal: 'center', vertical: 'middle' } });
+  put(ws, 'A1', { formula: '상세사항!A1', result: xTitle() }, { font: { size: 20, bold: true }, align: { horizontal: 'center', vertical: 'middle' } });
   put(ws, 'I1', '검색어'); put(ws, 'I2', word, { fill: 'FFFFFF00' });
   put(ws, 'A3', { formula: '상세사항!A3', result: S.base }, { font: { bold: true, color: BLUE }, align: { horizontal: 'left', vertical: 'middle' } });
   put(ws, 'G3', '(금액단위: 원)', { align: { horizontal: 'right', vertical: 'middle' } });
@@ -1847,7 +1975,7 @@ function xCodes(wb) {
   ws.getRow(1).height = 33.75;
   put(ws, 'A1', '원가통계목명', { font: { bold: true }, fill: 'FFFCE4D6', border: bdX('thick', 'thin', 'thick', 'thin'), align: { horizontal: 'center', vertical: 'middle', wrapText: true } });
   put(ws, 'B1', '원가통계비목코드', { font: { bold: true }, fill: 'FFFCE4D6', border: bdX('thin', 'thick', 'thick', 'thin'), align: { vertical: 'middle', wrapText: true } });
-  Object.entries(S.codes).forEach(([nm, cd], i) => {
+  Object.entries(S.school ? Object.assign({}, S.codes, S.scodes) : S.codes).forEach(([nm, cd], i) => {
     put(ws, 'A' + (2 + i), nm, { border: bdX('thick', 'thin', 'thin', 'thin'), align: { horizontal: 'center', vertical: 'middle', shrinkToFit: true } });
     put(ws, 'B' + (2 + i), cd, { border: bdX('thin', 'thick', 'thin', null), align: { vertical: 'middle', shrinkToFit: true } });
   });
@@ -1907,11 +2035,14 @@ async function buildXlsx(onlyFiltered) {
   const g1 = $('g1').value, g2 = $('g2').value;
   if (S.src === 'detail' && !(g1 === 'dept' && !g2)) xGroupSheet(wb, list);
   xDetail(wb, list, onlyFiltered ? fd : '');
-  xReas(wb, onlyFiltered);
+  if (!(S.school && !S.rrows.length)) xReas(wb, onlyFiltered); // 학교회계는 재배정이 없으면 시트 생략
   xPivot(wb, filtered());
   xCodes(wb);
   if (!S.school) xMgr(wb);
   if (S.rrows.length) xRMgr(wb);
+  // 다시 넣을 때 기관·학교회계를 알 수 있도록(숨김)
+  const wi = wb.addWorksheet('정보', { state: 'hidden' });
+  wi.addRows([['항목', '값'], ['기관', S.org || ''], ['학교회계', S.school ? 'Y' : 'N'], ['기준 시각', S.base || '']]);
   const buf = await fixDefaultFont(await wb.xlsx.writeBuffer());
   return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
@@ -1932,11 +2063,10 @@ async function init() {
 }
 document.addEventListener('DOMContentLoaded', init);
 </script>
-<script>window.__SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;</script>
 <!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
 <script>
 (function () {
-  var APP_ID = '집행실적안내', APP_VER = '1.0.1';
+  var APP_ID = '집행실적안내', APP_VER = '1.0.2';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
@@ -1952,5 +2082,6 @@ document.addEventListener('DOMContentLoaded', init);
   }).catch(function () {});
 })();
 </script>
+<script>window.__SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; /* 안내용 HTML 내보내기용 원본(버전 확인 코드까지 포함되게 맨 끝에서) */</script>
 </body>
 </html>

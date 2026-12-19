@@ -47,7 +47,7 @@
     <tr><td style="border:1px solid #000;padding:10px 12px;"><b>상세사항</b></td><td style="border:1px solid #000;padding:10px 12px;">102-B 원본 한 줄 한 줄 (예전 '상세사항')</td></tr>
     <tr><td style="border:1px solid #000;padding:10px 12px;"><b>재배정받은예산</b></td><td style="border:1px solid #000;padding:10px 12px;">102-C 원본 (예전 '재배정받은예산')</td></tr>
     <tr><td style="border:1px solid #000;padding:10px 12px;"><b>예산 잔액 현황</b></td><td style="border:1px solid #000;padding:10px 12px;">행 = [원가통계비목코드]비목명, 열 = 2레벨·세부사업·부서·담당자 중 선택 (예전 '예산 잔액 현황')</td></tr>
-    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>담당자 관리</b></td><td style="border:1px solid #000;padding:10px 12px;">2레벨별 담당자·주요업무 입력 (예전 '담당자')</td></tr>
+    <tr><td style="border:1px solid #000;padding:10px 12px;"><b>담당자 관리</b></td><td style="border:1px solid #000;padding:10px 12px;">2레벨별 담당자·주요업무 입력, 줄별로 바꾼 담당자 모아 보기 (예전 '담당자')</td></tr>
   </table>
 
   <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#A0E7E5;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 1. 파일 열기</h2>
@@ -110,6 +110,22 @@
   </div>
 
   <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:16px 20px;margin:16px 0;background:#fff;">
+    <div style="display:inline-block;font-weight:800;font-size:16px;margin-bottom:10px;background:#FFDE59;border:2px solid #000;padding:0 8px;">한 줄만 담당자 바꾸기 (줄별 지정)</div>
+    <p style="margin:6px 0;">담당자는 보통 <b>2레벨</b>마다 정해지지만, 같은 2레벨 안에서 <b>일부 줄만 담당자가 다를 때</b>(예: 그 2레벨 중 '예산설명회' 줄만 내 예산) 상세사항·재배정받은예산 표에서 그 줄만 따로 정할 수 있습니다.</p>
+    <ol style="margin:0;">
+      <li>표의 <b>담당자 칸을 누르면</b> 입력칸이 열립니다(칸에 마우스를 올리면 테두리가 보임).</li>
+      <li>이름을 넣고 <span style="display:inline-block;background:#fff;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;font-family:monospace;">Enter</span> → 그 줄만 그 담당자가 됩니다. <span style="display:inline-block;background:#fff;border:2px solid #000;border-right-width:3px;border-bottom-width:3px;border-radius:4px;padding:0 6px;margin:2px 0;font-family:monospace;">Esc</span>는 취소.</li>
+      <li>바꾼 칸은 <b style="color:#2F6BFF;">✎ 파란 글자</b>로 표시됩니다.</li>
+    </ol>
+    <ul style="margin:8px 0 0;">
+      <li>칸을 <b>비우고</b> Enter → 원래 담당자(2레벨 담당자)로 돌아갑니다.</li>
+      <li><b>-</b> (빼기)를 넣으면 → 그 줄은 <b>담당자 없음</b>이 됩니다(다른 사람 2레벨인데 이 줄만 빼고 싶을 때).</li>
+      <li>바꾼 담당자는 <b>담당자 필터·집계·예산 잔액 현황·엑셀 비고 열</b>에 모두 그대로 쓰입니다.</li>
+      <li>바꾼 줄은 <b>담당자 관리 → 구분 「줄별 지정」</b>에서 모아 보고 고치거나 지울 수 있습니다.</li>
+    </ul>
+  </div>
+
+  <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:16px 20px;margin:16px 0;background:#fff;">
     <div style="display:inline-block;font-weight:800;font-size:16px;margin-bottom:10px;background:#FFDE59;border:2px solid #000;padding:0 8px;">예산 잔액 현황</div>
     <p style="margin:6px 0;">행은 <b>[원가통계비목코드]비목명</b>, 열은 <b>2레벨 / 세부사업 / 부서 / 담당자</b> 중에서 고릅니다. 값은 <b>잔액 / 예산(기준액) / 집행액</b> 중 선택합니다.</p>
     <ul style="margin:0;">
@@ -121,7 +137,7 @@
   <h2 style="font-size:18px;font-weight:800;color:#fff;letter-spacing:-0.02em;background:#2F6FE0;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 5. 담당자 관리</h2>
   <p>2레벨마다 <b>담당자</b>와 <b>주요업무</b>를 적어 두면 모든 표의 담당자 열과 필터에 쓰입니다.</p>
   <ul>
-    <li><b>구분</b> : 상세사항(부서+사업항목명1+2레벨 기준) / 재배정받은예산(세부사업+사업항목명1 기준)</li>
+    <li><b>구분</b> : 상세사항(부서+사업항목명1+2레벨 기준) / 재배정받은예산(세부사업+사업항목명1 기준) / <b>줄별 지정</b>(상세사항·재배정 표에서 한 줄만 바꾼 담당자 목록. 지정 담당자 칸을 비우면 원래대로, "-"는 담당자 없음)</li>
     <li><b>담당자 빈 것만</b>, <b>현재 데이터에 있는 2레벨만</b>, <b>여러 곳에 있는 2레벨만</b>(같은 이름이 여러 부서·사업에 있는 경우) 체크로 걸러 봅니다.</li>
     <li><b>노란 줄</b> = 이번 자료에서 새로 생긴 2레벨입니다. 담당자를 채워 주세요.</li>
     <li>위쪽 <b>주요업무 목록</b>에 업무 이름을 추가해 두면 목록에서 골라 넣을 수 있습니다.</li>
@@ -129,7 +145,8 @@
     <li><b>[담당자 엑셀 불러오기] / [담당자 엑셀 내려받기]</b> : 담당자 목록을 엑셀로 주고받습니다.</li>
   </ul>
   <div style="border:3px solid #000;border-right-width:7px;border-bottom-width:7px;background:#FFF3B0;padding:14px 18px;margin:24px 0;font-size:14px;">
-    ※ 입력한 담당자는 이 브라우저에 자동 보관됩니다. 저장 폴더를 연결해 두면 <b>[담당자 저장]</b>·<b>[내보내기]</b> 때 그 폴더의 <b>담당자연결.xlsx</b>에도 쌓여서, 다음 달 자료나 다른 PC에서도 그대로 이어 쓸 수 있습니다.
+    ※ 입력한 담당자는 이 브라우저에 자동 보관됩니다. 저장 폴더를 연결해 두면 <b>[담당자 저장]</b>·<b>[내보내기]</b> 때 그 폴더의 <b>담당자연결.xlsx</b>에도 쌓여서(줄별 지정은 '줄별담당자' 시트), 다음 달 자료나 다른 PC에서도 그대로 이어 쓸 수 있습니다.<br>
+    ※ 화면에서 고친 담당자는 폴더에 저장하기 전까지 폴더의 옛 값으로 덮이지 않습니다. 왼쪽 저장 폴더 줄에 <b>「폴더에 저장 안 한 변경 N건」</b>이 보이면 <b>[담당자 저장]</b>을 눌러 폴더에도 넣어 주세요(지운 담당자도 그대로 지워진 채 저장됩니다).
   </div>
 
   <h2 style="font-size:18px;font-weight:800;color:#000;letter-spacing:-0.02em;background:#FF6B6B;border:3px solid #000;border-right-width:7px;border-bottom-width:7px;padding:10px 16px;margin:40px 0 16px;">STEP 6. 저장 폴더 연결하고 [내보내기]</h2>
