@@ -636,9 +636,9 @@ table.xl-table td.neg{color:#c00;}
     <select class="scope" data-for="ganji"></select>
     <select class="zoom"><option value=".45">45%</option><option value=".6" selected>60%</option><option value=".8">80%</option><option value="1">100%</option></select>
     <span class="grow" style="font-size:12.5px;color:var(--mute)">노란색으로 바뀌는 글자는 눌러서 고칠 수 있습니다(지우면 자동값으로 돌아감) · A4 세로, 배율 100%, 여백 없음으로 인쇄</span>
-    <button class="btn primary" data-print="ganji">인쇄</button>
+    <button class="btn ghost" data-cdl="pdf" data-kind="ganji">⬇ PDF 저장</button><button class="btn ghost" data-cdl="xlsx" data-kind="ganji">⬇ 엑셀 저장</button><button class="btn primary" data-print="ganji">인쇄</button>
   </div></div>
-  <div class="preview"><div class="pages" id="pv-ganji"></div></div>
+  <div class="cdl-msg" style="font-size:13px;margin:-6px 0 10px;min-height:1em"></div><div class="preview"><div class="pages" id="pv-ganji"></div></div>
 </section>
 
 <section class="tab" id="tab-front">
@@ -646,9 +646,9 @@ table.xl-table td.neg{color:#c00;}
     <select class="scope" data-for="front"></select>
     <select class="zoom"><option value=".45">45%</option><option value=".6" selected>60%</option><option value=".8">80%</option><option value="1">100%</option></select>
     <span class="grow" style="font-size:12.5px;color:var(--mute)">책마다 1장 · A4 세로, 배율 100%, 여백 없음으로 인쇄</span>
-    <button class="btn primary" data-print="front">인쇄</button>
+    <button class="btn ghost" data-cdl="pdf" data-kind="front">⬇ PDF 저장</button><button class="btn ghost" data-cdl="xlsx" data-kind="front">⬇ 엑셀 저장</button><button class="btn primary" data-print="front">인쇄</button>
   </div></div>
-  <div class="preview"><div class="pages" id="pv-front"></div></div>
+  <div class="cdl-msg" style="font-size:13px;margin:-6px 0 10px;min-height:1em"></div><div class="preview"><div class="pages" id="pv-front"></div></div>
 </section>
 
 <section class="tab" id="tab-side">
@@ -658,11 +658,11 @@ table.xl-table td.neg{color:#c00;}
       <select class="zoom"><option value=".45">45%</option><option value=".6" selected>60%</option><option value=".8">80%</option><option value="1">100%</option></select>
       <label style="font-size:13px">옆면 높이 <input type="number" data-k="sideH" step="0.1" min="10" max="20" style="width:70px"> cm</label>
       <span class="grow" style="font-size:12.5px;color:var(--mute)">A4 가로에 폭대로 나란히 배치 · 배율 100%(실제 크기), 여백 없음으로 인쇄해야 cm가 맞습니다</span>
-      <button class="btn primary" data-print="side">인쇄</button>
+      <button class="btn ghost" data-cdl="pdf" data-kind="side">⬇ PDF 저장</button><button class="btn ghost" data-cdl="xlsx" data-kind="side">⬇ 엑셀 저장</button><button class="btn primary" data-print="side">인쇄</button>
     </div>
     <div id="sideWidths"></div>
   </div>
-  <div class="preview"><div class="pages" id="pv-side"></div></div>
+  <div class="cdl-msg" style="font-size:13px;margin:-6px 0 10px;min-height:1em"></div><div class="preview"><div class="pages" id="pv-side"></div></div>
 </section>
 </div>
 <div id="xv" style="display:none">
@@ -1390,6 +1390,37 @@ document.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>{
   setTimeout(()=>window.print(),50);
 });
 window.addEventListener('afterprint',()=>{ document.body.classList.remove('printing'); $('printRoot').innerHTML=''; });
+/* 계약증빙서 PDF·엑셀 저장 — 지출증빙서 메뉴의 저장 모듈(XVDL)을 같이 씀 */
+const CDL_NAME={ganji:'간지',front:'앞면',side:'옆면'};
+function cdlFileName(kind,ext){
+  const s=state.settings;
+  let n=[s.org||'기관', s.year?`${s.year}회계연도`:'', '계약증빙서', CDL_NAME[kind]].filter(Boolean).join('_');
+  n=n.replace(/[\\\/:*?"<>|\u0000-\u001f]/g,'').replace(/\s+/g,' ').trim().slice(0,80)||('계약증빙서_'+CDL_NAME[kind]);
+  return n+'.'+ext;
+}
+document.querySelectorAll('[data-cdl]').forEach(btn=>btn.onclick=async()=>{
+  const kind=btn.dataset.kind, fmt=btn.dataset.cdl, sec=btn.closest('section'), msg=sec.querySelector('.cdl-msg');
+  const ps=BUILD[kind]();
+  if(!ps.length){ msg.textContent='출력할 권이 없습니다'; return; }
+  if(!window.XVDL){ msg.textContent='저장 기능을 불러오지 못했습니다. 새로고침 후 다시 해 주십시오.'; return; }
+  const group=[...sec.querySelectorAll('[data-cdl]')]; group.forEach(b=>b.disabled=true);
+  msg.textContent=`만드는 중… (${ps.length}쪽)`;
+  const box=document.createElement('div');
+  box.style.cssText='position:fixed;left:-20000px;top:0;width:auto;';
+  box.innerHTML=ps.map(p=>p.html).join('').replace(/contenteditable data-ed="[^"]*"/g,'');
+  document.body.appendChild(box);
+  try{
+    await new Promise(r=>setTimeout(r,30));
+    const pages=[...box.querySelectorAll('.pg')];
+    let blob;
+    if(fmt==='pdf') blob=await XVDL.pdf(pages);
+    else { const geoms=pages.map(p=>XVDL.extractGeom(p)); blob=XVDL.xlsx(geoms, geoms.map((_,i)=>`${CDL_NAME[kind]} ${i+1}`)); }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=cdlFileName(kind,fmt);
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },5000);
+    msg.textContent='저장을 완료했습니다. 다운로드 폴더를 확인하시기 바랍니다.';
+  }catch(e){ msg.textContent='저장하지 못했습니다: '+(e&&e.message?e.message:e); }
+  box.remove(); group.forEach(b=>b.disabled=false);
+});
 
 const dz=$('dropzone');
 $('pdfFile').onchange=e=>{ handleFiles(e.target.files); e.target.value=''; };
@@ -3122,12 +3153,17 @@ const DL = (function(){
   const cs0=el=>getComputedStyle(el);
   function extractGeom(page){
     const pr=page.getBoundingClientRect();
-    const side=page.classList.contains('side-print-page');
+    const side=page.classList.contains('side-print-page') || page.classList.contains('l');
     const W=side?297:210, H=side?210:297;
     const kx=W/pr.width, ky=H/pr.height, ptK = kx/(25.4/96)*0.75;     // px → mm, px → pt
     const R=el=>{ const b=el.getBoundingClientRect(); return {x:(b.left-pr.left)*kx, y:(b.top-pr.top)*ky, w:b.width*kx, h:b.height*ky}; };
     const g={W,H,lines:[],fills:[],texts:[]};
-    page.querySelectorAll('.fc-r').forEach(el=>{
+    page.querySelectorAll('.bx').forEach(el=>{          // 계약증빙서 테두리 상자
+      const r=R(el), lw=parseFloat(getComputedStyle(el).borderTopWidth)*kx;
+      g.lines.push({x1:r.x,y1:r.y+lw/2,x2:r.x+r.w,y2:r.y+lw/2,lw},{x1:r.x,y1:r.y+r.h-lw/2,x2:r.x+r.w,y2:r.y+r.h-lw/2,lw},
+                   {x1:r.x+lw/2,y1:r.y,x2:r.x+lw/2,y2:r.y+r.h,lw},{x1:r.x+r.w-lw/2,y1:r.y,x2:r.x+r.w-lw/2,y2:r.y+r.h,lw});
+    });
+    page.querySelectorAll('.fc-r, .pg > .r').forEach(el=>{
       const cs=getComputedStyle(el), m=cs.backgroundColor.match(/[\d.]+/g); if(!m || (m.length>3 && +m[3]===0)) return;
       const [cr,cg,cb]=m.map(Number); if(cr>240&&cg>240&&cb>240) return;
       const r=R(el);
@@ -3136,12 +3172,12 @@ const DL = (function(){
       else if(r.w<1.2){ const x=r.x+r.w/2; g.lines.push({x1:x,y1:r.y,x2:x,y2:r.y+r.h,lw:r.w}); }
       else g.fills.push({...r,color:'111111'});
     });
-    page.querySelectorAll('.fc-t,.fc-c').forEach(el=>{
+    page.querySelectorAll('.fc-t,.fc-c,.pg > .t,.pg > .c').forEach(el=>{
       const txt = (el.children.length && cs0(el).display==='flex') ? [...el.children].map(c=>c.textContent.trim()).filter(Boolean).join('  ') : el.textContent.trim();
       if(!txt) return;
       const cs=getComputedStyle(el), inner=el.querySelector('.reg-fit')||el;
       const pt = parseFloat(getComputedStyle(inner).fontSize)*ptK;
-      const center = el.classList.contains('fc-c') || cs.justifyContent==='center' || cs.textAlign==='center';
+      const center = el.classList.contains('fc-c') || el.classList.contains('c') || cs.justifyContent==='center' || cs.textAlign==='center';
       g.texts.push({...R(el), text:txt, pt, align:center?'center':'left'});
     });
     page.querySelectorAll('svg').forEach(svg=>{
@@ -3220,7 +3256,7 @@ const DL = (function(){
           const bi = (top||bot||lf||rt) ? idx(borders,`<border>${bside('left',lf)}${bside('right',rt)}${bside('top',top)}${bside('bottom',bot)}<diagonal/></border>`) : 0;
           let fo=0, al='';
           if(o){ fo=idx(fonts,`<font><b/><sz val="${Math.round(o.pt*2)/2}"/><name val="맑은 고딕"/></font>`);
-                 al=`<alignment horizontal="${o.align}" vertical="center"/>`; }
+                 al=`<alignment horizontal="${o.align}" vertical="center"${/\n/.test(o.text)?' wrapText="1"':''}/>`; }
           const xf=`<xf numFmtId="0" fontId="${fo}" fillId="${fi}" borderId="${bi}" xfId="0" applyFont="1" applyFill="1" applyBorder="1"${al?' applyAlignment="1">'+al+'</xf>':'/>'}`;
           const s=idx(xfs,xf);
           cs.push(`<c r="${colName(c)}${r+1}" s="${s}"${master?` t="inlineStr"><is><t xml:space="preserve">${xesc(o.text)}</t></is></c>`:'/>'}`);
@@ -3246,7 +3282,7 @@ const DL = (function(){
 
   // ---------- PDF (화면 그대로 이미지로 담음) ----------
   async function pageCanvas(page, dpi){
-    const side=page.classList.contains('side-print-page'), Wmm=side?297:210, Hmm=side?210:297;
+    const side=page.classList.contains('side-print-page') || page.classList.contains('l'), Wmm=side?297:210, Hmm=side?210:297;
     const clone=page.cloneNode(true);
     clone.style.cssText+=';margin:0;box-shadow:none;border:none;transform:none;position:relative;';
     clone.style.width=Wmm+'mm'; clone.style.height=Hmm+'mm';
@@ -3285,6 +3321,7 @@ const DL = (function(){
   }
   return { extractGeom, xlsx, pdf };
 })();
+window.XVDL = DL;
 
 function dlFileName(kind, ext){
   const s=state.settings;
@@ -3511,7 +3548,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(curM
 <!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
 <script>
 (function () {
-  var APP_ID = '증빙서표지', APP_VER = '1.0.7';
+  var APP_ID = '증빙서표지', APP_VER = '1.0.8';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
