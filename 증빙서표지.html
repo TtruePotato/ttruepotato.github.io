@@ -73,8 +73,8 @@ table.docs input.ttl{width:100%;font-size:12.8px;padding:3px 5px;}
 .pg.p{width:210mm;height:297mm;} .pg.l{width:297mm;height:210mm;}
 .pg .t{position:absolute;white-space:nowrap;line-height:1;}
 .pg .c{position:absolute;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1;text-align:center;}
-.pg .r{position:absolute;}
-.pg .bx{position:absolute;border-style:solid;border-color:#000;}
+.pg .r{position:absolute;pointer-events:none;}
+.pg .bx{position:absolute;border-style:solid;border-color:#000;pointer-events:none;}
 .pg [contenteditable]{outline:none;cursor:text;}
 .pg [contenteditable]:hover{background:rgba(255,230,120,.35);}
 .pg [contenteditable]:focus{background:rgba(255,230,120,.6);}
@@ -642,7 +642,7 @@ table.xl-table td.neg{color:#c00;}
   <div class="card"><div class="bar">
     <select class="scope" data-for="front"></select>
     <select class="zoom"><option value=".45">45%</option><option value=".6" selected>60%</option><option value=".8">80%</option><option value="1">100%</option></select>
-    <span class="grow" style="font-size:12.5px;color:var(--mute)">책마다 1장 · A4 세로, 배율 100%, 여백 없음으로 인쇄</span>
+    <span class="grow" style="font-size:12.5px;color:var(--mute)">노란색으로 바뀌는 글자는 눌러서 고칠 수 있습니다(지우면 자동값으로 돌아감) · 책마다 1장 · A4 세로, 배율 100%, 여백 없음으로 인쇄</span>
     <button class="btn ghost" data-cdl="pdf" data-kind="front">⬇ PDF 저장</button><button class="btn ghost" data-cdl="xlsx" data-kind="front">⬇ 엑셀 저장</button><button class="btn primary" data-print="front">인쇄</button>
   </div></div>
   <div class="cdl-msg" style="font-size:13px;margin:-6px 0 10px;min-height:1em"></div><div class="preview"><div class="pages" id="pv-front"></div></div>
@@ -654,7 +654,7 @@ table.xl-table td.neg{color:#c00;}
       <select class="scope" data-for="side"></select>
       <select class="zoom"><option value=".45">45%</option><option value=".6" selected>60%</option><option value=".8">80%</option><option value="1">100%</option></select>
       <label style="font-size:13px">옆면 높이 <input type="number" data-k="sideH" step="0.1" min="10" max="20" style="width:70px"> cm</label>
-      <span class="grow" style="font-size:12.5px;color:var(--mute)">A4 가로에 폭대로 나란히 배치 · 배율 100%(실제 크기), 여백 없음으로 인쇄해야 cm가 맞습니다</span>
+      <span class="grow" style="font-size:12.5px;color:var(--mute)">관리번호·회계연도·보존기간·기관명은 눌러서 고칠 수 있습니다(제목은 건 목록·간지에서) · A4 가로에 폭대로 나란히 배치 · 배율 100%(실제 크기), 여백 없음으로 인쇄해야 cm가 맞습니다</span>
       <button class="btn ghost" data-cdl="pdf" data-kind="side">⬇ PDF 저장</button><button class="btn ghost" data-cdl="xlsx" data-kind="side">⬇ 엑셀 저장</button><button class="btn primary" data-print="side">인쇄</button>
     </div>
     <div id="sideWidths"></div>
@@ -1015,6 +1015,7 @@ const sel=new Set(); let lastClick=null;
 const matched=new Set();   // 결의목록과 겹친 건 id
 function load(){ try{ const s=JSON.parse(localStorage.getItem(SKEY)||'null'); if(s&&s.docs){ state=s; state.settings={...DEF_SET,...(s.settings||{})}; } }catch(e){} }
 let saveT=null; function save(){ clearTimeout(saveT); saveT=setTimeout(()=>{ try{ localStorage.setItem(SKEY,JSON.stringify(state)); }catch(e){} },300); }
+window.addEventListener('pagehide',()=>{ if(saveT){ clearTimeout(saveT); saveT=null; try{ localStorage.setItem(SKEY,JSON.stringify(state)); }catch(e){} } });
 const docById=id=>state.docs.find(d=>d.id===id);
 const volOf=id=>state.vols.findIndex(v=>v.docIds.includes(id));
 const titleOf=d=>(d.ovr&&d.ovr.title!=null&&d.ovr.title!=='')?d.ovr.title:d.title;
@@ -1266,6 +1267,22 @@ document.addEventListener('focusout',e=>{
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.ed){ e.preventDefault(); e.target.blur(); } });
 
+/* 앞면·옆면 직접 고치기: 책(b)마다 b.ovr[key]에 저장, 비우면 자동값 */
+function FE(v,bi,key,auto){
+  const b=v.books[bi], o=b.ovr&&b.ovr[key];
+  return { t:(o!=null&&o!=='')?o:auto, ed:`contenteditable data-fe="${v.id}|${bi}|${key}" data-auto="${esc(auto)}"` };
+}
+document.addEventListener('focusout',e=>{
+  const t=e.target; if(!t.dataset||!t.dataset.fe) return;
+  const [vid,bi,key]=t.dataset.fe.split('|'), v=state.vols.find(x=>x.id===+vid), b=v&&v.books[+bi]; if(!b) return;
+  const val=t.innerText.replace(/\n+/g,' ').trim();
+  if(key==='cnt') b.count=val.replace(/[^\d]/g,'');
+  else if(key==='mgmt') b.mgmt=val;
+  else { b.ovr=b.ovr||{}; if(!val||val===t.dataset.auto) delete b.ovr[key]; else b.ovr[key]=val; }
+  save(); renderVols(); renderOutputs();
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.fe){ e.preventDefault(); e.target.blur(); } });
+
 /* ============ ③ 앞면 (책마다 A4 세로) ============ */
 function buildFront(v,b,bi){
   const s=state.settings, ds=volDocs(v), n=v.books.length, U='text-decoration:none;';
@@ -1276,31 +1293,31 @@ function buildFront(v,b,bi){
   for(let i=1;i<4;i++) h+=R(tx,ty+rh*i,tw,0.3);
   const dept=s.dept||'';
   const rows=[['등록번호',b.regNo?`${dept}-${b.regNo}`:''],['등록일자',dotDate(b.regDate)],['처 리 과',[...dept].length<=4?sp(dept):dept],['공개여부',s.disclosure||'']];
-  rows.forEach(([lb,val],i)=>{ h+=C(tx,ty+rh*i,c1,rh,10,lb,FONT.ui,'font-weight:700;'); h+=C(tx+c1,ty+rh*i,tw-c1,rh,fitPt(val,10.5,tw-c1-2,6,FONT.ui,true),val,FONT.ui,'font-weight:700;'); });
+  rows.forEach(([lb,val0],i)=>{ const f=FE(v,bi,'reg'+i,val0), val=f.t; h+=C(tx,ty+rh*i,c1,rh,10,lb,FONT.ui,'font-weight:700;'); h+=C(tx+c1,ty+rh*i,tw-c1,rh,fitPt(val,10.5,tw-c1-2,6,FONT.ui,true),val,FONT.ui,'font-weight:700;',f.ed); });
   const ul=(cx,y,w)=>R(cx-w/2,y,w,0.35);
-  const y1=`${s.year||''} 회계연도`, y2=monthLabel(ds);
-  h+=C(15,83,180,9,20,y1)+ul(105,91.4,mw(y1,20)+2);
-  h+=C(15,97,180,9,20,y2)+ul(105,105.4,mw(y2,20)+2);
-  const ttl='계 약 증 빙 서';
-  h+=C(10,118,190,26,fitPt(ttl,58,175,30,FONT.head,true),ttl,FONT.head,'letter-spacing:2mm;font-weight:700;');
-  const amt=`금액  ￦${won(volAmt(v))}`, ap=fitPt(amt,24,130,12,FONT.ui,true), aw=Math.max(mw(amt,ap,FONT.ui,true)+2,82.3);
-  h+=C(15,176.5,180,11,ap,amt,FONT.ui,'font-weight:700;')+ul(105,186.4,aw);
-  const tb=`전   ${n}책중   ${bi+1}책`;
-  h+=C(15,195,180,9,20,tb)+ul(105,203.5,53);
+  const f1=FE(v,bi,'y1',`${s.year||''} 회계연도`), f2=FE(v,bi,'y2',monthLabel(ds)), y1=f1.t, y2=f2.t;
+  h+=C(15,83,180,9,20,y1,undefined,'',f1.ed)+ul(105,91.4,mw(y1,20)+2);
+  h+=C(15,97,180,9,20,y2,undefined,'',f2.ed)+ul(105,105.4,mw(y2,20)+2);
+  const ft=FE(v,bi,'ttl','계 약 증 빙 서'), ttl=ft.t;
+  h+=C(10,118,190,26,fitPt(ttl,58,175,30,FONT.head,true),ttl,FONT.head,'letter-spacing:2mm;font-weight:700;',ft.ed);
+  const fa=FE(v,bi,'amt',`금액  ￦${won(volAmt(v))}`), amt=fa.t, ap=fitPt(amt,24,130,12,FONT.ui,true), aw=Math.max(mw(amt,ap,FONT.ui,true)+2,82.3);
+  h+=C(15,176.5,180,11,ap,amt,FONT.ui,'font-weight:700;',fa.ed)+ul(105,186.4,aw);
+  const fb=FE(v,bi,'tb',`전   ${n}책중   ${bi+1}책`), tb=fb.t;
+  h+=C(15,195,180,9,20,tb,undefined,'',fb.ed)+ul(105,203.5,Math.max(53,mw(tb,20)+2));
   if(s.jiju!=='hide'){
     h+=T(75,211.9,20,'지주')+T(127.8,211.9,20,'장')+ul(105,219,60);
-    if(b.count) h+=C(92,210.5,26,9,20,String(b.count));
+    h+=C(92,210.5,26,9,20,String(b.count||''),undefined,'',`contenteditable data-fe="${v.id}|${bi}|cnt" data-auto=""`);
   }
-  const on=s.org||'', lp=23, lw=mw('기관명: ',lp,FONT.ui,true), op=fitPt(on,23,150-lw,10,FONT.head,true), ow=lw+mw(on,op,FONT.head,true);
+  const fo=FE(v,bi,'org',s.org||''), on=fo.t, lp=23, lw=mw('기관명: ',lp,FONT.ui,true), op=fitPt(on,23,150-lw,10,FONT.head,true), ow=lw+mw(on,op,FONT.head,true);
   const ox=105-ow/2;
-  h+=T(ox,226.5,lp,'기관명: ',FONT.ui,'font-weight:700;')+T(ox+lw,226.5+(23-op)*PT*0.5,op,on,FONT.head,'font-weight:700;')+R(ox,235.4,ow,0.35);
+  h+=T(ox,226.5,lp,'기관명: ',FONT.ui,'font-weight:700;')+T(ox+lw,226.5+(23-op)*PT*0.5,op,on,FONT.head,'font-weight:700;',fo.ed)+R(ox,235.4,ow,0.35);
   // 결재란
   const names=String(s.a3||'').trim() ? [s.a1,s.a2,s.a3] : [s.a1,s.a2], nc=names.length;   // 셋째 칸이 비면 2칸
   const lw2=8.8, cw=(82.7-lw2)/3, aw2=lw2+cw*nc, ax=63.6+(82.7-aw2)/2, ay=254.9, hh=8.0, bh=17.9;
   h+=B(ax,ay,aw2,hh+bh,0.3)+R(ax+lw2,ay+hh,aw2-lw2,0.3);
   for(let i=0;i<nc;i++) h+=R(ax+lw2+cw*i,ay,0.3,hh+bh);
   h+=C(ax,ay+3,lw2,6,11,'결',FONT.myj)+C(ax,ay+hh+bh-9,lw2,6,11,'재',FONT.myj);
-  names.forEach((nm,i)=>{ h+=C(ax+lw2+cw*i,ay,cw,hh,fitPt(nm||'',11,cw-2,7,FONT.myj),nm||'',FONT.myj); });
+  names.forEach((nm0,i)=>{ const f=FE(v,bi,'ap'+i,nm0||''), nm=f.t; h+=C(ax+lw2+cw*i,ay,cw,hh,fitPt(nm||'',11,cw-2,7,FONT.myj),nm||'',FONT.myj,'',f.ed); });
   return `<div class="pg p">${h}</div>`;
 }
 function frontPages(){ const out=[]; scopeVols('front').forEach(v=>v.books.forEach((b,bi)=>out.push({html:buildFront(v,b,bi),cap:`${vno(v)}권 · ${v.books.length}책 중 ${bi+1}책`}))); return out; }
@@ -1315,11 +1332,13 @@ function layoutTitles(docs,tw,dw,avail){
     if(sum<=avail+0.01||pt<=5.5){ const ok=sum<=avail+0.01; rows.forEach(r=>r.h= ok ? r.need+(avail-sum)*(r.need/sum) : r.need*avail/sum); return {pt,lh,dpt,rows,ok}; }
   }
 }
-function buildStrip(x0,y0,w,H,v,b){
+function buildStrip(x0,y0,w,H,v,b,bi){
   const s=state.settings; let h='', y=0; const lines=[];
-  const ctr=(yy,hh,pt,t,fam,ex)=>C(x0,y0+yy,w,hh,fitPt(t,pt,w-2,6,fam),t,fam,ex);
-  const fixed=[['관리번호',7.6,'lab'],[b.mgmt||'',8.6,'val'],['회계연도',8.9,'lab'],[s.year?`${s.year}년`:'',9.6,'val'],['보존기간',9.4,'lab'],['10년',9.6,'val'],['제    목',10.2,'lab']];
-  fixed.forEach(([t,rh,k])=>{ if(k==='lab') h+=R(x0,y0+y,w,rh,'#d9d9d9')+ctr(y,rh,13,t,FONT.myj); else h+=ctr(y,rh,15,t,FONT.gb,'font-weight:700;'); y+=rh; lines.push(y); });
+  const ctr=(yy,hh,pt,t,fam,ex,ed)=>C(x0,y0+yy,w,hh,fitPt(t,pt,w-2,6,fam),t,fam,ex,ed);
+  const fixed=[['관리번호',7.6,'lab'],[b.mgmt||'',8.6,'val','mgmt'],['회계연도',8.9,'lab'],[s.year?`${s.year}년`:'',9.6,'val','syear'],['보존기간',9.4,'lab'],['10년',9.6,'val','sret'],['제    목',10.2,'lab']];
+  fixed.forEach(([t,rh,k,key])=>{ if(k==='lab') h+=R(x0,y0+y,w,rh,'#d9d9d9')+ctr(y,rh,13,t,FONT.myj);
+    else { const f = key==='mgmt' ? {t, ed:`contenteditable data-fe="${v.id}|${bi}|mgmt" data-auto=""`} : FE(v,bi,key,t); h+=ctr(y,rh,15,f.t,FONT.gb,'font-weight:700;',f.ed); }
+    y+=rh; lines.push(y); });
   const ohH=9.6, orgH=12.6, listTop=y, listH=H-listTop-ohH-orgH;
   const dw=Math.min(14,Math.max(10,w*0.24)), tw=w-dw, ds=volDocs(v);
   if(ds.length){
@@ -1335,9 +1354,9 @@ function buildStrip(x0,y0,w,H,v,b){
   const oy=H-ohH-orgH;
   h+=R(x0,y0+oy,w,ohH,'#d9d9d9')+ctr(oy,ohH,13,'기 관 명',FONT.myj);
   const org=s.org||'', m=org.match(/^(충청남도|충청북도|경상남도|경상북도|전라남도|전북특별자치도|강원특별자치도|제주특별자치도|경기도|서울특별시|부산광역시|대구광역시|인천광역시|광주광역시|대전광역시|울산광역시|세종특별자치시)(.+)$/);
-  const o1=m?[...m[1]].join(' '):'', o2=m?m[2]:org, op=Math.min(fitPt(o1,13,w-2,6,FONT.gb,true),fitPt(o2,13,w-2,6,FONT.gb,true));
-  if(o1){ h+=C(x0,y0+oy+ohH+0.6,w,orgH/2-0.6,op,o1,FONT.gb,'font-weight:700;')+C(x0,y0+oy+ohH+orgH/2,w,orgH/2-0.6,op,o2,FONT.gb,'font-weight:700;'); }
-  else h+=C(x0,y0+oy+ohH,w,orgH,op,o2,FONT.gb,'font-weight:700;');
+  const fo1=FE(v,bi,'so1',m?[...m[1]].join(' '):''), fo2=FE(v,bi,'so2',m?m[2]:org), o1=fo1.t, o2=fo2.t, op=Math.min(fitPt(o1,13,w-2,6,FONT.gb,true),fitPt(o2,13,w-2,6,FONT.gb,true));
+  if(o1){ h+=C(x0,y0+oy+ohH+0.6,w,orgH/2-0.6,op,o1,FONT.gb,'font-weight:700;',fo1.ed)+C(x0,y0+oy+ohH+orgH/2,w,orgH/2-0.6,op,o2,FONT.gb,'font-weight:700;',fo2.ed); }
+  else h+=C(x0,y0+oy+ohH,w,orgH,op,o2,FONT.gb,'font-weight:700;',fo2.ed);
   lines.push(oy,oy+ohH);
   lines.forEach(ly=>{ h+=R(x0,y0+ly-0.125,w,0.25); });
   h+=B(x0,y0,w,H,0.5);
@@ -1349,7 +1368,7 @@ function sidePages(){
   const pages=[]; let cur=[], x=SIDE_M;
   strips.forEach(it=>{ const w=(it.b.width||4.5)*10; if(x+w>297-SIDE_M&&cur.length){ pages.push(cur); cur=[]; x=SIDE_M; } cur.push({...it,x,w}); x+=w+SIDE_GAP; });
   if(cur.length) pages.push(cur);
-  return pages.map(pg=>({html:`<div class="pg l">${pg.map(it=>buildStrip(it.x,y0,it.w,H,it.v,it.b)).join('')}</div>`,cap:pg.map(it=>`${vno(it.v)}권${it.v.books.length>1?`(${it.bi+1}책)`:''} ${(it.w/10).toFixed(1)}cm`).join(' · ')}));
+  return pages.map(pg=>({html:`<div class="pg l">${pg.map(it=>buildStrip(it.x,y0,it.w,H,it.v,it.b,it.bi)).join('')}</div>`,cap:pg.map(it=>`${vno(it.v)}권${it.v.books.length>1?`(${it.bi+1}책)`:''} ${(it.w/10).toFixed(1)}cm`).join(' · ')}));
 }
 function renderSideWidths(){
   const vs=scopeVols('side');
@@ -1382,7 +1401,7 @@ document.querySelectorAll('[data-print]').forEach(b=>b.onclick=()=>{
   if(!ps.length) return alert('출력할 권이 없습니다');
   document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
   $('pageStyle').textContent=`@page{size:A4 ${kind==='side'?'landscape':'portrait'};margin:0;}`;
-  $('printRoot').innerHTML=BUILD[kind]().map(p=>p.html).join('').replace(/contenteditable data-ed="[^"]*"/g,'');
+  $('printRoot').innerHTML=BUILD[kind]().map(p=>p.html).join('').replace(/contenteditable data-(?:ed|fe)="[^"]*"(?: data-auto="[^"]*")?/g,'');
   document.body.classList.add('printing');
   setTimeout(()=>window.print(),50);
 });
@@ -1404,7 +1423,7 @@ document.querySelectorAll('[data-cdl]').forEach(btn=>btn.onclick=async()=>{
   msg.textContent=`만드는 중… (${ps.length}쪽)`;
   const box=document.createElement('div');
   box.style.cssText='position:fixed;left:-20000px;top:0;width:auto;';
-  box.innerHTML=ps.map(p=>p.html).join('').replace(/contenteditable data-ed="[^"]*"/g,'');
+  box.innerHTML=ps.map(p=>p.html).join('').replace(/contenteditable data-(?:ed|fe)="[^"]*"(?: data-auto="[^"]*")?/g,'');
   document.body.appendChild(box);
   try{
     await new Promise(r=>setTimeout(r,30));
@@ -3545,7 +3564,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(curM
 <!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
 <script>
 (function () {
-  var APP_ID = '증빙서표지', APP_VER = '1.0.9';
+  var APP_ID = '증빙서표지', APP_VER = '1.0.10';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
