@@ -348,6 +348,14 @@ table.xl-table td.neg{color:#c00;}
   #printRoot .print-page:last-child,#printRoot .side-print-page:last-child{break-after:auto;page-break-after:auto;}
 }
 </style>
+<style id="xeStyle">
+@media screen{
+  #xv-printArea .xe:hover,#xv-sidePrintArea .xe:hover{background:rgba(255,222,89,.6);cursor:text;outline:1px dashed #b8860b;}
+  #xv-printArea text.xe:hover,#xv-sidePrintArea text.xe:hover{fill:#B8860B;cursor:text;}
+  .xe-input{border:3px solid #1A1C2C;background:#FFF8D6;color:#000;padding:2px 6px;font-family:"맑은 고딕",sans-serif;box-shadow:4px 4px 0 rgba(0,0,0,.4);}
+  .xe-hint{color:#73EFF7;font-size:12px;margin:0 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+}
+</style>
 <style id="modeStyle">
 .modesw{display:flex;gap:6px;flex-wrap:wrap;}
 .modesw button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer;color:#6b665c;text-align:left;line-height:1.25;}
@@ -823,6 +831,7 @@ table.xl-table td.neg{color:#c00;}
       <button class="btn primary" id="xv-printBtn">🖨️ 앞표지 전체 인쇄</button>
       <div class="dl-group"><button class="btn ghost" data-dl="pdf" data-scope="front">⬇ PDF 저장</button><button class="btn ghost" data-dl="xlsx" data-scope="front">⬇ 엑셀 저장</button><span class="dl-msg"></span></div>
     </div>
+    <div class="xe-hint">표지의 글자를 누르면 그 자리에서 고칠 수 있습니다(Enter 확정 · Esc 취소 · 비우면 자동값) <button class="btn ghost sm" id="xv-resetFront">고친 글자 모두 되돌리기</button></div>
     <div class="paper-wrap" id="xv-printArea"></div>
   </section>
 
@@ -838,6 +847,7 @@ table.xl-table td.neg{color:#c00;}
       <button class="btn primary" id="xv-sidePrintBtn">🖨️ 옆표지 인쇄 (가로 1장)</button>
       <div class="dl-group"><button class="btn ghost" data-dl="pdf" data-scope="side">⬇ PDF 저장</button><button class="btn ghost" data-dl="xlsx" data-scope="side">⬇ 엑셀 저장</button><span class="dl-msg"></span></div>
     </div>
+    <div class="xe-hint">표지의 글자를 누르면 그 자리에서 고칠 수 있습니다(Enter 확정 · Esc 취소 · 비우면 자동값) <button class="btn ghost sm" id="xv-resetSide">고친 글자 모두 되돌리기</button></div>
     <div class="paper-wrap" id="xv-sidePrintArea"></div>
   </section>
 
@@ -2600,6 +2610,7 @@ function renderPreview(){
     <div class="page-label">미리보기 ${ctx.volNum} / ${totalVols}책</div>
     ${skin.page(r, ctx)}`;
   }).join('');
+  applyXvEdits(area, 'front');
   applySkinFit(area);
 }
 /* ============================================================
@@ -2843,6 +2854,53 @@ function fitSideCells(root){
 }
 function applySkinFit(root){ fitSideSvg(root); fitRegCells(root); fitSideCells(root); }
 
+/* ---------- 앞표지·옆표지 글자 직접 고치기 (모든 서식 공통) ----------
+   쪽마다 「자동 글자#몇 번째」를 열쇠로 settings.edits[front|side][쪽번호]에 저장. 비우면 자동값으로 */
+function xvEdits(kind){ const s=state.settings; s.edits=s.edits||{front:{},side:{}}; s.edits[kind]=s.edits[kind]||{}; return s.edits[kind]; }
+function applyXvEdits(area, kind){
+  const store = xvEdits(kind);
+  area.querySelectorAll(kind==='front' ? '.print-page' : '.side-print-page').forEach((pg,pi)=>{
+    const ov = store[pi] || {}, seen = {};
+    pg.querySelectorAll('.fc-t, .fc-c, .fc-t *, .fc-c *, svg text').forEach(el=>{
+      if(el.children.length) return;
+      const auto = el.textContent.trim(); if(!auto) return;
+      const n = seen[auto] = (seen[auto]||0)+1, key = auto+'#'+n;
+      el.classList.add('xe'); el.dataset.xk = key; el.dataset.xp = pi; el.dataset.xa = auto; el.dataset.xkind = kind;
+      if(ov[key]!=null) el.textContent = ov[key];
+    });
+  });
+}
+let xeBox = null;
+function openXvEdit(el){
+  if(xeBox) xeBox.remove();
+  const r = el.getBoundingClientRect(), inp = document.createElement('input');
+  inp.type='text'; inp.value = el.textContent.trim(); inp.className='xe-input';
+  inp.style.cssText = `position:fixed;left:${r.left-4}px;top:${r.top+r.height/2-14}px;width:${Math.max(r.width+60,120)}px;height:28px;z-index:9999;font-size:14px;`;
+  document.body.appendChild(inp); inp.focus(); inp.select(); xeBox = inp;
+  let done = false;
+  const commit = (ok)=>{
+    if(done) return; done = true;
+    const kind = el.dataset.xkind, store = xvEdits(kind), pi = el.dataset.xp, key = el.dataset.xk, val = inp.value.trim();
+    inp.remove(); xeBox = null;
+    if(!ok) return;
+    store[pi] = store[pi] || {};
+    if(!val || val===el.dataset.xa) delete store[pi][key]; else store[pi][key] = val;
+    if(!Object.keys(store[pi]).length) delete store[pi];
+    xsave();
+    if(kind==='front') renderPreview(); else renderSidePreview();
+  };
+  inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); commit(true); } else if(e.key==='Escape'){ commit(false); } });
+  inp.addEventListener('blur', ()=>commit(true));
+}
+['printArea','sidePrintArea'].forEach(id=>xid(id).addEventListener('click', e=>{
+  const el = e.target.closest('.xe'); if(el) openXvEdit(el);
+}));
+function resetXvEdits(kind){
+  const st = xvEdits(kind); if(!Object.keys(st).length){ alert('고친 글자가 없습니다.'); return; }
+  if(!confirm('이 화면에서 직접 고친 글자를 모두 자동값으로 되돌릴까요?')) return;
+  state.settings.edits[kind] = {}; xsave(); if(kind==='front') renderPreview(); else renderSidePreview();
+}
+
 function fmtMD(iso){                              // 2026-07-01 → 07.01.
   const m = String(iso).match(/^\d{4}-(\d{1,2})-(\d{1,2})/);
   return m ? `${String(m[1]).padStart(2,'0')}.${String(m[2]).padStart(2,'0')}.` : '';
@@ -2923,6 +2981,7 @@ function renderSidePreview(){
   meta.textContent = `${school} · ${yearLabel} · ${monthLabel}월분 · 전 ${totalVols}책 (가로 1장에 모두 출력) · ${skin.short}` + (usedMm>292 ? ` · ⚠ 폭 합계가 A4 가로(297mm)를 넘어 오른쪽이 잘립니다(${Math.round(usedMm)}mm)` : '');
 
   area.innerHTML = skin.page(sorted, { school, yearLabel, monthLabel, totalVols, abbr: state.settings.abbr });
+  applyXvEdits(area, 'side');
   applySkinFit(area);
 }
 
@@ -3409,6 +3468,8 @@ function xprint(kind){
   setTimeout(()=>window.print(), 50);
 }
 xid('printBtn').addEventListener('click', ()=>xprint('front'));
+xid('resetFront').addEventListener('click', ()=>resetXvEdits('front'));
+xid('resetSide').addEventListener('click', ()=>resetXvEdits('side'));
 xid('sidePrintBtn').addEventListener('click', ()=>xprint('side'));
 
 /* ---------- 지출목록 (엑셀 「2.지출목록(당월)」) ----------
@@ -3564,7 +3625,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{ if(curM
 <!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
 <script>
 (function () {
-  var APP_ID = '증빙서표지', APP_VER = '1.0.10';
+  var APP_ID = '증빙서표지', APP_VER = '1.0.11';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
