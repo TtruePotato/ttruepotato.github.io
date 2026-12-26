@@ -7,77 +7,88 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root {
-    --fg: #111; --muted: #6b6b6b; --line: #e8e8e8; --bg: #fff; --accent: #2f6bff;
-    --r: 8px; --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px; --s6: 48px; --s8: 64px;
+    --fg: #111; --muted: #6b6b6b; --line: #e8e8e8; --bg: #fff; --hover: #f6f7f9; --accent: #2f6bff;
     --font: "Pretendard Variable", Pretendard, "Malgun Gothic", system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 400 15px/1.6 var(--font); word-break: keep-all; }
-  main { max-width: 1080px; margin: 0 auto; padding: var(--s8) var(--s3); }
-  h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 var(--s1); }
-  h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; margin: var(--s8) 0 var(--s1); }
-  .note { color: var(--muted); font-size: 13px; margin: 0 0 var(--s3); max-width: 720px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s2); }
-  .card { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); transition: border-color .15s; }
-  .card:hover { border-color: var(--fg); }
-  .head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
-  .head a { font-size: 17px; font-weight: 600; color: var(--fg); text-decoration: none; }
-  .ver { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .card p { margin: 0; flex: 1; color: #333; }
-  .acts { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s1); }
-  .btn { display: inline-block; padding: var(--s1) var(--s2); border-radius: 6px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
-  .btn:hover { background: #1f55dd; }
-  .link { color: var(--muted); text-decoration: none; }
-  .link:hover { color: var(--fg); text-decoration: underline; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 400 14px/1.5 var(--font); word-break: keep-all; }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 20px 48px; }
+  header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+  .note { color: var(--muted); font-size: 12.5px; margin: 0; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 20px 18px; align-items: start; }
+  section h2 { font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: .02em; margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .tool { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; }
+  .tool:hover { background: var(--hover); }
+  .mk { flex: none; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 15px; color: #fff; background: var(--c, #555); }
+  .tx { min-width: 0; flex: 1; }
+  .nm { display: flex; align-items: baseline; gap: 6px; }
+  .nm a { font-weight: 600; color: var(--fg); text-decoration: none; white-space: nowrap; }
+  .nm a::after { content: ""; position: absolute; inset: 0; border-radius: 8px; } /* 줄 전체를 누르면 열림 */
+  .ver { color: #9a9a9a; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .ds { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .man { position: relative; z-index: 1; flex: none; font-size: 12px; color: var(--muted); text-decoration: none; padding: 2px 6px; border-radius: 5px; opacity: 0; }
+  .tool:hover .man, .man:focus-visible { opacity: 1; }
+  .man:hover { color: var(--fg); background: #e9ebef; }
+  @media (hover: none) { .man { opacity: 1; } }
+  .budget { --c: #2f6bff; } .acct { --c: #0f9d76; } .edu { --c: #e8890c; } .hr { --c: #8b5cf6; } .etc { --c: #e0457b; } .exe { --c: #4b5563; }
+  .exe-sec { margin-top: 32px; }
+  .exe-sec .groups { grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 0 18px; }
+  .exe-sec h2 { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .exe-sec h2 span { font-weight: 400; letter-spacing: 0; }
   a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  @media (max-width: 480px) { main { padding: var(--s6) var(--s2); } h1 { font-size: 26px; } }
-  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+  @media (max-width: 480px) { main { padding: 28px 14px; } }
 </style>
 </head>
 <body>
 <main>
-<h1>업무 도구 모음</h1>
-<p class="note">웹 도구는 브라우저에서 바로 씁니다. 이 주소로 열면 항상 최신판입니다. 파일로 받아 쓰는 경우에도 새 버전이 나오면 화면 위에 안내가 뜹니다.</p>
+<header>
+  <h1>업무 도구 모음</h1>
+  <p class="note">줄을 누르면 열립니다 · 이 주소로 열면 항상 최신판 · 설명서는 줄 위에 마우스를 올리면 보입니다</p>
+</header>
 
-<h2>예산</h2>
-<div class="grid">
-  <div class="card"><div class="head"><a href="집행실적안내.html">집행실적안내</a><span class="ver" data-id="집행실적안내"></span></div><p>예산 집행실적(102-B·102-C) 불러와 부서·담당자별로 보기</p><div class="acts"><a class="btn" href="집행실적안내.html">열기</a><a class="link" href="설명서/집행실적안내.html">설명서</a></div></div>
-  <div class="card"><div class="head"><a href="세출각목증감비교.html">세출각목증감비교</a><span class="ver" data-id="세출각목증감비교"></span></div><p>세출 각목 PDF로 본예산·추경 증감 비교</p><div class="acts"><a class="btn" href="세출각목증감비교.html">열기</a><a class="link" href="설명서/세출각목증감비교.html">설명서</a></div></div>
-  <div class="card"><div class="head"><a href="의회용.html">의회용</a><span class="ver" data-id="의회용웹"></span></div><p>사업설명서·예상질의답변서(PDF·한글) 검색 뷰어. 검색어가 나온 사업·질의 쪽을 묶어 보기, 영역 이미지·글자 복사, jpg 저장. 한글 프로그램 없이 hwp·hwpx도 읽음</p><div class="acts"><a class="btn" href="의회용.html">열기</a><a class="link" href="설명서/의회용.html">설명서</a></div></div>
+<div class="groups">
+  <section class="budget">
+    <h2>예산</h2>
+    <div class="tool" title="예산 집행실적(102-B·102-C)을 불러와 부서·담당자별로 보기"><span class="mk">집</span><div class="tx"><div class="nm"><a href="집행실적안내.html">집행실적안내</a><span class="ver" data-id="집행실적안내"></span></div><div class="ds">집행실적 부서·담당자별 보기</div></div><a class="man" href="설명서/집행실적안내.html">설명서</a></div>
+    <div class="tool" title="세출 각목 PDF로 본예산·추경 증감 비교"><span class="mk">증</span><div class="tx"><div class="nm"><a href="세출각목증감비교.html">세출각목증감비교</a><span class="ver" data-id="세출각목증감비교"></span></div><div class="ds">본예산·추경 각목 증감</div></div><a class="man" href="설명서/세출각목증감비교.html">설명서</a></div>
+    <div class="tool" title="사업설명서·예상질의답변서(PDF·한글) 검색 뷰어. 한글 프로그램 없이 hwp·hwpx도 읽음"><span class="mk">의</span><div class="tx"><div class="nm"><a href="의회용.html">의회용</a><span class="ver" data-id="의회용웹"></span></div><div class="ds">사업설명서·예답서 검색</div></div><a class="man" href="설명서/의회용.html">설명서</a></div>
+  </section>
+
+  <section class="acct">
+    <h2>회계·지출·물품</h2>
+    <div class="tool" title="계약·지출 증빙서 간지, 앞면·옆면 표지 만들기"><span class="mk">표</span><div class="tx"><div class="nm"><a href="증빙서표지.html">증빙서표지</a><span class="ver" data-id="증빙서표지"></span></div><div class="ds">증빙서 간지·표지</div></div><a class="man" href="설명서/증빙서표지.html">설명서</a></div>
+    <div class="tool" title="수당·여비 산정, 지급 파일·등록부·기안문 만들기"><span class="mk">여</span><div class="tx"><div class="nm"><a href="수당여비정산.html">수당여비정산</a><span class="ver" data-id="수당여비정산"></span></div><div class="ds">수당·여비 산정·지급 파일</div></div><a class="man" href="설명서/수당여비정산.html">설명서</a></div>
+    <div class="tool" title="물품목록 엑셀 검색·내용연수 초과품, 조달청 사진 보기(사진은 공공데이터포털 인증키를 [설정]에 입력)"><span class="mk">물</span><div class="tx"><div class="nm"><a href="물품조회.html">물품조회</a><span class="ver" data-id="물품조회웹"></span></div><div class="ds">물품 검색·사진 보기</div></div><a class="man" href="설명서/물품조회.html">설명서</a></div>
+    <div class="tool" title="재택일지(PDF·한글) 날짜·요일·시간 검증, 개인별 합계. 스캔본 글자 인식(OCR)은 비밀번호 필요 - 보령교육지원청 천세준에게 연락"><span class="mk">재</span><div class="tx"><div class="nm"><a href="재택일지검증기.html">재택일지검증기</a><span class="ver" data-id="재택일지검증기웹"></span></div><div class="ds">재택일지 날짜·시간 검증 · OCR은 비밀번호 필요*</div></div><a class="man" href="설명서/재택일지검증기.html">설명서</a></div>
+  </section>
+
+  <section class="edu">
+    <h2>교육</h2>
+    <div class="tool" title="이수증 PDF(스캔본·사진 포함)만 넣으면 이수현황 명단 자동 작성, 엑셀 저장"><span class="mk">교</span><div class="tx"><div class="nm"><a href="교육결과증빙.html">교육결과증빙</a><span class="ver" data-id="교육결과증빙"></span></div><div class="ds">이수증 → 이수현황 명단</div></div><a class="man" href="설명서/교육결과증빙.html">설명서</a></div>
+  </section>
+
+  <section class="hr">
+    <h2>인사</h2>
+    <div class="tool" title="인사발령 엑셀 여러 개에서 지역·학교·기관 이름이 든 행만 골라 한 파일로(원본 서식 유지)"><span class="mk">인</span><div class="tx"><div class="nm"><a href="인사추리기.html">인사추리기</a><span class="ver" data-id="인사추리기"></span></div><div class="ds">인사발령에서 우리 지역만</div></div></div>
+  </section>
+
+  <section class="etc">
+    <h2>기타</h2>
+    <div class="tool" title="팀 식사비를 날짜별로 적으면 개인별 입금액 계산, 선납 잔액 관리, 엑셀 저장"><span class="mk">식</span><div class="tx"><div class="nm"><a href="식사취합.html">식사취합</a><span class="ver" data-id="식사취합"></span></div><div class="ds">팀 식사비 개인별 정산</div></div></div>
+  </section>
 </div>
 
-<h2>회계·지출·물품</h2>
-<div class="grid">
-  <div class="card"><div class="head"><a href="증빙서표지.html">증빙서표지</a><span class="ver" data-id="증빙서표지"></span></div><p>계약·지출 증빙서 간지, 앞면·옆면 표지 만들기</p><div class="acts"><a class="btn" href="증빙서표지.html">열기</a><a class="link" href="설명서/증빙서표지.html">설명서</a></div></div>
-  <div class="card"><div class="head"><a href="수당여비정산.html">수당여비정산</a><span class="ver" data-id="수당여비정산"></span></div><p>수당·여비 산정, 지급 파일·등록부·기안문 만들기</p><div class="acts"><a class="btn" href="수당여비정산.html">열기</a><a class="link" href="설명서/수당여비정산.html">설명서</a></div></div>
-  <div class="card"><div class="head"><a href="물품조회.html">물품조회</a><span class="ver" data-id="물품조회웹"></span></div><p>물품목록 엑셀 검색·내용연수 초과품·상세조건, 조달청 사진 보기, 사진 넣은 인쇄용 엑셀 출력. 사진은 공공데이터포털 인증키를 각자 발급받아 [설정]에 입력</p><div class="acts"><a class="btn" href="물품조회.html">열기</a><a class="link" href="설명서/물품조회.html">설명서</a></div></div>
-  <div class="card"><div class="head"><a href="재택일지검증기.html">재택일지검증기</a><span class="ver" data-id="재택일지검증기웹"></span></div><p>재택일지(PDF·한글) 날짜·요일·시간 검증, 개인별 시간 합계. 한글 프로그램 없이 hwp·hwpx도 읽음. 스캔본 글자 인식은 담당자에게 받은 OCR 비밀번호 필요</p><div class="acts"><a class="btn" href="재택일지검증기.html">열기</a><a class="link" href="설명서/재택일지검증기.html">설명서</a></div></div>
-</div>
-
-<h2>교육</h2>
-<div class="grid">
-  <div class="card"><div class="head"><a href="교육결과증빙.html">교육결과증빙</a><span class="ver" data-id="교육결과증빙"></span></div><p>이수증 PDF만 넣으면 이수현황 명단(기관명·교육방법·이수기관·과정명·교육시간·이수번호·이수일자) 자동 작성, 엑셀로 저장. 여러 번 나눠 넣어도 이어서 쌓임, 과정명 필터</p><div class="acts"><a class="btn" href="교육결과증빙.html">열기</a><a class="link" href="설명서/교육결과증빙.html">설명서</a></div></div>
-</div>
-
-<h2>인사</h2>
-<div class="grid">
-  <div class="card"><div class="head"><a href="인사추리기.html">인사추리기</a><span class="ver" data-id="인사추리기"></span></div><p>인사발령 엑셀 여러 개에서 지역·학교·기관 이름이 들어간 행만 골라 한 파일로 저장(원본 서식 유지). "보령"을 넣으면 보령 관내 유·초·중·고·직속기관까지 약칭으로 찾음. 파일은 내 PC 브라우저 안에서만 읽음</p><div class="acts"><a class="btn" href="인사추리기.html">열기</a></div></div>
-</div>
-
-<h2>기타</h2>
-<div class="grid">
-  <div class="card"><div class="head"><a href="식사취합.html">식사취합</a><span class="ver" data-id="식사취합"></span></div><p>팀 식사비를 날짜별로 적으면 개인별 입금액을 계산. 공통메뉴 나누기, 대신 결제, 선납 잔액 관리, 정산 안내문 복사, 엑셀 저장. 기록은 내 PC 브라우저에만 저장됨</p><div class="acts"><a class="btn" href="식사취합.html">열기</a></div></div>
-</div>
-
-<h2>PC 프로그램 (exe)</h2>
-<p class="note">처음 한 번만 받으면 됩니다. 실행할 때 새 버전이 있으면 업데이트할지 묻고, 자동으로 바꾼 뒤 다시 실행합니다. 받은 파일 이름은 원하는 대로 바꿔도 됩니다.</p>
-<div class="grid">
-  <div class="card"><div class="head"><a href="https://github.com/TtruePotato/ttruepotato.github.io/releases/download/uihoe-v1.0.0/uihoe.exe" data-dl="의회용">의회용</a><span class="ver" data-id="의회용"></span></div><p>웹판과 같은 기능의 PC 프로그램. 웹판을 권장 (한글 파일을 한글 프로그램으로 PDF 변환해 읽음)</p><div class="acts"><a class="btn" href="https://github.com/TtruePotato/ttruepotato.github.io/releases/download/uihoe-v1.0.0/uihoe.exe" data-dl="의회용">받기</a><a class="link" href="설명서/의회용.html">설명서</a></div></div>
-  <div class="card"><div class="head"><a href="https://github.com/TtruePotato/ttruepotato.github.io/releases/download/budget-reorder-v1.0.0/budget-reorder.exe" data-dl="예산편성재정렬도구">예산편성재정렬도구</a><span class="ver" data-id="예산편성재정렬도구"></span></div><p>세출요구서·사업설명서 재정렬과 검토</p><div class="acts"><a class="btn" href="https://github.com/TtruePotato/ttruepotato.github.io/releases/download/budget-reorder-v1.0.0/budget-reorder.exe" data-dl="예산편성재정렬도구">받기</a><a class="link" href="설명서/예산편성재정렬도구.html">설명서</a></div></div>
-  <div class="card"><div class="head"><a href="https://github.com/TtruePotato/ttruepotato.github.io/releases/download/jaetaek-checker-v1.0.0/jaetaek-checker.exe" data-dl="재택일지검증기">재택일지검증기</a><span class="ver" data-id="재택일지검증기"></span></div><p>웹판과 같은 기능의 PC 프로그램. 웹판을 권장</p><div class="acts"><a class="btn" href="https://github.com/TtruePotato/ttruepotato.github.io/releases/download/jaetaek-checker-v1.0.0/jaetaek-checker.exe" data-dl="재택일지검증기">받기</a><a class="link" href="설명서/재택일지검증기.html">설명서</a></div></div>
-  <div class="card"><div class="head"><a href="https://github.com/TtruePotato/ttruepotato.github.io/releases/download/mulpoom-v1.0.1/mulpoom.exe" data-dl="물품조회">물품조회</a><span class="ver" data-id="물품조회"></span></div><p>웹판과 같은 기능의 PC 프로그램. 웹판을 권장</p><div class="acts"><a class="btn" href="https://github.com/TtruePotato/ttruepotato.github.io/releases/download/mulpoom-v1.0.1/mulpoom.exe" data-dl="물품조회">받기</a><a class="link" href="설명서/물품조회.html">설명서</a></div></div>
-</div>
-<p class="note" style="margin-top:var(--s2)">Windows가 "PC 보호" 창을 띄우면 [추가 정보] → [실행]을 누르세요.</p>
+<section class="exe exe-sec">
+  <h2>PC 프로그램 (exe) <span>처음 한 번 받으면 새 버전은 실행할 때 자동 업데이트 · "PC 보호" 창이 뜨면 [추가 정보] → [실행]</span></h2>
+  <div class="groups">
+    <div class="tool" title="웹판과 같은 기능의 PC 프로그램(웹판 권장)"><span class="mk">의</span><div class="tx"><div class="nm"><a href="https://github.com/TtruePotato/ttruepotato.github.io/releases/download/uihoe-v1.0.0/uihoe.exe" data-dl="의회용">의회용</a><span class="ver" data-id="의회용"></span></div><div class="ds">받기 · 웹판 권장</div></div><a class="man" href="설명서/의회용.html">설명서</a></div>
+    <div class="tool" title="세출요구서·사업설명서 재정렬과 검토"><span class="mk">정</span><div class="tx"><div class="nm"><a href="https://github.com/TtruePotato/ttruepotato.github.io/releases/download/budget-reorder-v1.0.0/budget-reorder.exe" data-dl="예산편성재정렬도구">예산편성재정렬도구</a><span class="ver" data-id="예산편성재정렬도구"></span></div><div class="ds">받기 · 세출요구서 재정렬</div></div><a class="man" href="설명서/예산편성재정렬도구.html">설명서</a></div>
+    <div class="tool" title="웹판과 같은 기능의 PC 프로그램(웹판 권장)"><span class="mk">재</span><div class="tx"><div class="nm"><a href="https://github.com/TtruePotato/ttruepotato.github.io/releases/download/jaetaek-checker-v1.0.0/jaetaek-checker.exe" data-dl="재택일지검증기">재택일지검증기</a><span class="ver" data-id="재택일지검증기"></span></div><div class="ds">받기 · 웹판 권장</div></div><a class="man" href="설명서/재택일지검증기.html">설명서</a></div>
+    <div class="tool" title="웹판과 같은 기능의 PC 프로그램(웹판 권장)"><span class="mk">물</span><div class="tx"><div class="nm"><a href="https://github.com/TtruePotato/ttruepotato.github.io/releases/download/mulpoom-v1.0.1/mulpoom.exe" data-dl="물품조회">물품조회</a><span class="ver" data-id="물품조회"></span></div><div class="ds">받기 · 웹판 권장</div></div><a class="man" href="설명서/물품조회.html">설명서</a></div>
+  </div>
+</section>
+<p class="note" style="margin-top:28px">* 재택일지검증기의 스캔본 글자 인식(OCR) 비밀번호는 <b>보령교육지원청 천세준</b>에게 연락해 주세요.</p>
 </main>
 
 <script>
