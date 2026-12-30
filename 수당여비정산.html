@@ -242,7 +242,7 @@ table.reg tr > :first-child{border-left:2px solid #000}
     </div>
     <div class="panel">
       <h2>공제정보 파일 만들기</h2>
-      <p class="hint">위 지급대상자정보와 같은 순번으로 소득세·지방소득세를 계산해 바로 만듭니다(에듀파인 공제정보 양식). 기타소득은 지급액×40%×20%, 사업소득은 3%, 지방소득세는 소득세의 10%이며 10원 미만은 버립니다. 기타소득 125,000원 이하(과세최저한)와 소득세 1,000원 미만(소액부징수)은 넣지 않습니다.</p>
+      <p class="hint">위 지급대상자정보와 같은 순번으로 소득세·지방소득세를 계산해 바로 만듭니다(에듀파인 공제정보 양식). 기타소득은 지급액×40%×20%, 사업소득은 3%(2027년 1월 지급분부터 2%), 지방소득세는 소득세의 10%이며 10원 미만은 버립니다. 기타소득 125,000원 이하(과세최저한)와 소득세 1,000원 미만(소액부징수)은 넣지 않습니다.</p>
       <div class="ev-grid">
         <div class="field"><label>공제지급구분(빈칸일 때)</label><input data-bind="ded.F"></div>
         <div class="field"><label>공제수령인</label><input data-bind="ded.G"></div>
@@ -454,6 +454,9 @@ const PRICE_KEY = {휘발유:'휘발유', 하이브리드:'휘발유', 플러그
 const DAILY = 25000, MEAL = 25000, LOCAL = 20000;
 const MS_PRICE = {한글:14000, PPT:10000, 녹음제작:100000};
 const INC_ETC = '거주자기타소득', INC_BIZ = '거주자사업소득';
+// 사업소득 원천징수 세율: 2027년 1월 지급(귀속)분부터 3% → 2% (지방소득세는 소득세의 10%)
+const BIZ_RATE = () => (new Date() >= new Date(2027, 0, 1) ? 0.02 : 0.03);
+const bizPct = () => Math.round(BIZ_RATE() * 110 * 10) / 10; // 3.3 또는 2.2 (소득세+지방소득세)
 const INC_DETAIL = {[INC_ETC]:['필요경비 발생소득(원고료 등)','필요경비 발생소득(강의료 및 수당 등)','필요경비 발생소득(자문료 등)'], [INC_BIZ]:['기타자영업']};
 const INC_DEFAULT = {[INC_ETC]:'필요경비 발생소득(강의료 및 수당 등)', [INC_BIZ]:'기타자영업'};
 const BANKS = ['농협은행','지역농협','국민은행','신한은행','우리은행','하나은행','기업은행','새마을금고','신협','우체국','카카오뱅크','토스뱅크','케이뱅크','SC제일은행','iM뱅크(대구)','부산은행','경남은행','광주은행','전북은행','수협은행','산업은행','씨티은행'];
@@ -538,7 +541,7 @@ function defaultState(){
     fuel:{휘발유:'',경유:'',LPG:'',전기:'',수소:''},
     rows:Array.from({length:5}, blankRow),
     allow:null,
-    ded:{F:'세외계좌',G:'충청남도교육청교육과정평가정보원',H:'충청남도교육청교육과정평가정보원',I:'농협은행',J:'43001004554'},
+    ded:{F:'세외계좌',G:'충남초등학교',H:'충남초등학교',I:'농협은행',J:'123-4567-89-01'},
     form:{desc:'위 설문의 개인정보는 수당, 여비 등을 지급한 후 지체없이 파기합니다.',q0:'소속기관',q1:'성명',q2:'지급은행',q3:'지급계좌번호',q5:'',mcTitle:'유종',mcChoices:'휘발유,경유,LPG,하이브리드,전기,수소',editors:'',respUrl:'',editUrl:''},
     exp:{payBasis:'AG', travelBasis:'AG', regBlank:5, regFill:false, regQR:false}
   };
@@ -1419,7 +1422,7 @@ function renderPay(){
     h += `<tr data-i="${x.i}"${amt?'':' style="color:#999"'}><td class="r">${j+1}</td><td>${esc(x.r.name)}</td><td>${esc(x.r.bank)}</td><td>${esc(x.r.acct)}</td><td class="r">${fmt0(amt)}</td>
     <td class="chk"><select data-p="incType">${[INC_ETC,INC_BIZ].map(o=>`<option${o===x.r.incType?' selected':''}>${o}</option>`).join('')}</select></td>
     <td class="chk"><select data-p="incDetail">${(INC_DETAIL[x.r.incType]||[]).map(o=>`<option${o===x.r.incDetail?' selected':''}>${esc(o)}</option>`).join('')}</select></td>
-    <td>${taxable(x.r,amt)}</td><td class="r">${x.r.incType===INC_BIZ?'3.3':''}</td></tr>`;
+    <td>${taxable(x.r,amt)}</td><td class="r">${x.r.incType===INC_BIZ?bizPct():''}</td></tr>`;
   });
   if (!list.length) h += '<tr><td colspan="9" class="hint">성명이 입력된 행이 없습니다</td></tr>';
   $('#payTable').innerHTML = h; renderDed();
@@ -1438,7 +1441,7 @@ function taxOf(r, amt){
   const f10 = v => Math.floor(v/10 + 1e-9) * 10;
   let inc = 0;
   if (r.incType===INC_ETC) { if (amt <= 125000) return null; inc = f10(amt * 0.4 * 0.2); }
-  else inc = f10(amt * 0.03);
+  else inc = f10(amt * BIZ_RATE());
   if (inc < 1000) return null;
   return {inc, local: f10(inc * 0.1)};
 }
@@ -1470,7 +1473,7 @@ async function expPay(){
   if (!await preExport()) return;
   const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('지급대상자정보');
   ws.addRow(["", "* 지급대상자순번", "* 지급대상자", "금융기관", "* 계좌번호", "예금주명", "* 소득구분", "소득구분상세(소득구분 근로소득이 아닐 경우 필수)", "과세여부(예/아니오)", "필요경비율(%)", "세율(%)", "* 지급총액", "* 공제총액(금액이 없을경우 0 입력)", "* 실지급액(금액이 없을경우 0 입력)", "* 기관부담금(금액이 없을경우 0 입력)"]);
-  list.forEach((x,j)=>{ const amt = payAmount(x.c,basis); ws.addRow(['', j+1, x.r.name, x.r.bank, x.r.acct, x.r.name, x.r.incType, x.r.incDetail, taxable(x.r,amt), null, x.r.incType===INC_BIZ?3.3:null, amt, 0, 0, 0]); });
+  list.forEach((x,j)=>{ const amt = payAmount(x.c,basis); ws.addRow(['', j+1, x.r.name, x.r.bank, x.r.acct, x.r.name, x.r.incType, x.r.incDetail, taxable(x.r,amt), null, x.r.incType===INC_BIZ?bizPct():null, amt, 0, 0, 0]); });
   styleSimple(ws, 15, [2,12,18,12,16,16,14,28,10,10,10,14,12,12,14], {hl:[7,8], text:[5], money:[12]});
   for (let r=2;r<=ws.rowCount;r++) { const c = ws.getCell(r,11); if (c.value!=null) c.numFmt='0.0'; }
   await saveWB(wb, `지급대상자정보_${state.ev.title||'행사'}.xlsx`);
@@ -1991,7 +1994,7 @@ acctInit();
 <!-- 버전 확인: 배포 저장소의 version.json과 비교해 새 버전이 있으면 위에 띠를 띄운다 -->
 <script>
 (function () {
-  var APP_ID = '수당여비정산', APP_VER = '1.0.0';
+  var APP_ID = '수당여비정산', APP_VER = '1.0.1';
   var URL = 'https://ttruepotato.github.io/version.json';
   function v(s) { return String(s).replace(/^v/i, '').split('.').map(function (x) { return parseInt(x, 10) || 0; }); }
   function newer(a, b) { a = v(a); b = v(b); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; }
